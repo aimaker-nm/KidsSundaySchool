@@ -1,0 +1,12 @@
+# Copy to apps/api/.dev.vars (git-ignored). `wrangler dev` loads it as the Worker's secrets.
+# In production these are set with `npx wrangler secret put <NAME>` from apps/api.
+
+# HMAC key for session JWTs. Any long random string, e.g. `openssl rand -hex 32`.
+JWT_SECRET=replace-with-a-long-random-string
+
+# Brevo transactional-email API key (magic links to parents, password resets).
+# Leave empty locally: emails are skipped and the API returns emailSent=false / the reset endpoint 502s.
+BREVO_API_KEY=
+
+# One-time secret required by POST /superadmin/setup to create the first super admin.
+SETUP_SECRET=replace-with-another-random-string

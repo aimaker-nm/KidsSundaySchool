@@ -753,7 +753,7 @@ export default function SuperAdminClient() {
               ) : (
                 <div className="divide-y divide-slate-800">
                   {resetRequests.map((r: any) => {
-                    const resetUrl = `${typeof window !== "undefined" ? window.location.origin : "https://kids-sunday-school.pages.dev"}/reset-password?token=${r.token}`;
+                    const resetUrl = `${typeof window !== "undefined" ? window.location.origin : "https://thegrowingdisciples.com"}/reset-password?token=${r.token}`;
                     const expiresIn = Math.max(0, Math.round((r.expires_at - Date.now() / 1000) / 60));
                     return (
                       <div key={r.id} className="px-6 py-4 flex items-start gap-4">

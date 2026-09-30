@@ -10,3 +10,7 @@ dist
 
 # build output (Pages deploys from CI/wrangler, not git)
 apps/web/out
+backups
+
+# wrangler local secrets (copy from apps/api/.dev.vars.example)
+.dev.vars

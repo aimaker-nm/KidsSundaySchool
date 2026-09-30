@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Baked into the static export by apps/web/next.config.ts; the build refuses to run without it.
+      NEXT_PUBLIC_API_URL: https://api.thegrowingdisciples.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck API (incl. tests)
+        run: npx tsc --noEmit -p apps/api
+
+      - name: Typecheck web
+        run: npx tsc --noEmit -p apps/web
+
+      - name: API tests (workerd + D1 with migrations)
+        run: npm test
+
+      - name: Build web (static export)
+        run: npx next build
+        working-directory: apps/web

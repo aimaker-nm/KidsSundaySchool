@@ -1,3 +1,11 @@
 name = "kss-wildcard"
 main = "src/index.ts"
 compatibility_date = "2024-11-06"
+
+# Upstream hosts the proxy forwards to. The worker is bound to *.thegrowingdisciples.com
+# via a route configured in the Cloudflare dashboard (not in this file).
+#   api.thegrowingdisciples.com   -> API_HOST   (the kss-api Worker)
+#   <anything-else>.thegrowingdisciples.com -> PAGES_HOST (the kids-sunday-school Pages project)
+[vars]
+PAGES_HOST = "kids-sunday-school.pages.dev"
+API_HOST = "kss-api.holarwhaley2.workers.dev"
