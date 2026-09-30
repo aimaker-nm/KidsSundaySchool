@@ -1,8 +1,8 @@
 import { Hono } from "hono";
-import { Env } from "../index";
+import { AppEnv } from "../index";
 import { getStudentByToken, getCompletionsByStudent, getLessonByWeekAndAgeGroup, getLatestWeek, getWeek } from "@kss/db";
 
-export const magicLinkRoutes = new Hono<{ Bindings: Env }>();
+export const magicLinkRoutes = new Hono<AppEnv>();
 
 magicLinkRoutes.get("/:token", async (c) => {
   const { token } = c.req.param();

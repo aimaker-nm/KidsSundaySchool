@@ -131,8 +131,25 @@ export async function deleteTeacher(db: D1Database, teacherId: string, churchId:
   return db.prepare("DELETE FROM teachers WHERE id = ? AND church_id = ?").bind(teacherId, churchId).run();
 }
 
-export async function linkTeacherToClass(db: D1Database, teacherId: string, classId: string | null) {
-  return db.prepare("UPDATE teachers SET class_id = ? WHERE id = ?").bind(classId, teacherId).run();
+/**
+ * Link (or unlink with null) a teacher to a class. Both the teacher and the class must belong to
+ * `churchId`; returns false (and changes nothing) otherwise.
+ */
+export async function linkTeacherToClass(
+  db: D1Database,
+  teacherId: string,
+  classId: string | null,
+  churchId: string
+): Promise<boolean> {
+  if (classId !== null) {
+    const cls = await getClassById(db, classId, churchId);
+    if (!cls) return false;
+  }
+  const res = await db
+    .prepare("UPDATE teachers SET class_id = ? WHERE id = ? AND church_id = ?")
+    .bind(classId, teacherId, churchId)
+    .run();
+  return (res.meta?.changes ?? 0) > 0;
 }
 
 /* ─── CHURCHES ─── */
@@ -232,8 +249,9 @@ export async function deleteClass(db: D1Database, classId: string, churchId: str
   return db.prepare("DELETE FROM classes WHERE id = ? AND church_id = ?").bind(classId, churchId).run();
 }
 
-export async function getClassById(db: D1Database, classId: string) {
-  return db.prepare("SELECT * FROM classes WHERE id = ?").bind(classId).first();
+/** Fetch a class, scoped to its church. Returns null when the class is not in `churchId`. */
+export async function getClassById(db: D1Database, classId: string, churchId: string) {
+  return db.prepare("SELECT * FROM classes WHERE id = ? AND church_id = ?").bind(classId, churchId).first();
 }
 
 /* ─── STUDENTS ─── */
@@ -251,11 +269,26 @@ export async function getStudentsByChurch(db: D1Database, churchId: string) {
     .all();
 }
 
-export async function getStudentsByClass(db: D1Database, classId: string) {
+export async function getStudentsByClass(db: D1Database, classId: string, churchId: string) {
   return db
-    .prepare("SELECT * FROM students WHERE class_id = ? ORDER BY name")
-    .bind(classId)
+    .prepare("SELECT * FROM students WHERE class_id = ? AND church_id = ? ORDER BY name")
+    .bind(classId, churchId)
     .all();
+}
+
+/** A single student, only if they are currently in `classId`. */
+export async function getStudentInClass(db: D1Database, studentId: string, classId: string) {
+  return db
+    .prepare("SELECT * FROM students WHERE id = ? AND class_id = ?")
+    .bind(studentId, classId)
+    .first();
+}
+
+export async function unassignStudentsFromClass(db: D1Database, classId: string, churchId: string) {
+  return db
+    .prepare("UPDATE students SET class_id = NULL WHERE class_id = ? AND church_id = ?")
+    .bind(classId, churchId)
+    .run();
 }
 
 export async function getStudentsByTeacher(db: D1Database, teacherId: string) {
@@ -291,16 +324,25 @@ export async function createStudent(
   return { id, magicToken };
 }
 
+/**
+ * Assign (or unassign with null) a student to a class. Both must belong to `churchId`;
+ * returns false (and changes nothing) otherwise.
+ */
 export async function assignStudentToClass(
   db: D1Database,
   studentId: string,
   classId: string | null,
   churchId: string
-) {
-  return db
+): Promise<boolean> {
+  if (classId !== null) {
+    const cls = await getClassById(db, classId, churchId);
+    if (!cls) return false;
+  }
+  const res = await db
     .prepare("UPDATE students SET class_id = ? WHERE id = ? AND church_id = ?")
     .bind(classId, studentId, churchId)
     .run();
+  return (res.meta?.changes ?? 0) > 0;
 }
 
 export async function autoAssignStudentsByAge(db: D1Database, churchId: string) {
@@ -412,11 +454,20 @@ export async function getAttendanceByClassAndWeek(db: D1Database, classId: strin
     .all();
 }
 
+/**
+ * Mark a student present. The row is only inserted when the student is currently in `classId`,
+ * so callers cannot record attendance for students of another class/church.
+ */
 export async function markAttendance(db: D1Database, studentId: string, classId: string, weekId: number) {
   const id = crypto.randomUUID();
   return db
-    .prepare("INSERT OR IGNORE INTO attendance (id, student_id, class_id, week_id) VALUES (?, ?, ?, ?)")
-    .bind(id, studentId, classId, weekId)
+    .prepare(`
+      INSERT OR IGNORE INTO attendance (id, student_id, class_id, week_id)
+      SELECT ?, s.id, s.class_id, ?
+      FROM students s
+      WHERE s.id = ? AND s.class_id = ?
+    `)
+    .bind(id, weekId, studentId, classId)
     .run();
 }
 
@@ -440,10 +491,17 @@ export async function getCompletionsByStudent(db: D1Database, studentId: string)
     .all();
 }
 
-export async function markComplete(db: D1Database, studentId: string, weekId: number) {
+/**
+ * Mark a lesson week complete for a student. The student must currently be in `classId`;
+ * returns false (and inserts nothing) otherwise.
+ */
+export async function markComplete(db: D1Database, studentId: string, weekId: number, classId: string): Promise<boolean> {
+  const student = await getStudentInClass(db, studentId, classId);
+  if (!student) return false;
   const id = crypto.randomUUID();
-  return db
+  await db
     .prepare("INSERT OR IGNORE INTO completions (id, student_id, week_id) VALUES (?, ?, ?)")
     .bind(id, studentId, weekId)
     .run();
+  return true;
 }

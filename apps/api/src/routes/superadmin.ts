@@ -1,6 +1,8 @@
 import { Hono } from "hono";
-import { Env } from "../index";
+import { AppEnv } from "../index";
 import { authMiddleware, superAdminMiddleware, signJWT } from "../middleware/auth";
+import { hashPassword, verifyPassword, isLegacyHash, passwordError, constantTimeEqual } from "../lib/password";
+import { rateLimit } from "../lib/ratelimit";
 import {
   getSuperAdminByEmail, countSuperAdmins, createSuperAdmin,
   getAllChurchesWithStats, getAllLessons, getAllWeeks,
@@ -8,48 +10,64 @@ import {
   deleteChurchCascade,
 } from "@kss/db";
 
-export const superAdminRoutes = new Hono<{ Bindings: Env; Variables: { teacherId: string; role: string } }>();
+export const superAdminRoutes = new Hono<AppEnv>();
 
-/* ── Check (always open during development) ── */
+/* ── Check: does the first super admin still need to be created? ── */
 superAdminRoutes.get("/check", async (c) => {
-  return c.json({ needsSetup: true }); // always show setup option during dev
+  const count = await countSuperAdmins(c.env.DB);
+  return c.json({ needsSetup: count === 0 });
 });
 
-/* ── Setup: create or replace the super admin ── */
-superAdminRoutes.post("/setup", async (c) => {
-  const { name, email, password } = await c.req.json<{ name: string; email: string; password: string }>();
-  if (!name || !email || !password || password.length < 8) {
-    return c.json({ error: "Name, email and password (min 8 chars) required" }, 400);
+/* ── Setup: create the FIRST super admin (one-time, gated by SETUP_SECRET) ── */
+superAdminRoutes.post("/setup", rateLimit({ limit: 10, windowMs: 60_000 }), async (c) => {
+  // Refuse outright once any super admin exists — this endpoint can never replace or delete one.
+  if ((await countSuperAdmins(c.env.DB)) > 0) {
+    return c.json({ error: "Setup already completed" }, 403);
   }
+
+  const body = await c.req.json<{ name: string; email: string; password: string; setupSecret?: string }>();
+  const { name, email, password } = body;
+
+  const configured = c.env.SETUP_SECRET;
+  if (!configured) {
+    console.error("[superadmin] SETUP_SECRET is not configured; refusing setup");
+    return c.json({ error: "Setup is not enabled on this server" }, 403);
+  }
+  const provided = c.req.header("X-Setup-Secret") ?? body.setupSecret ?? "";
+  if (!(await constantTimeEqual(provided, configured))) {
+    return c.json({ error: "Invalid setup secret" }, 403);
+  }
+
+  if (!name?.trim() || !email?.trim() || !password) {
+    return c.json({ error: "Name, email and password required" }, 400);
+  }
+  const pwErr = passwordError(password);
+  if (pwErr) return c.json({ error: pwErr }, 400);
 
   const passwordHash = await hashPassword(password);
   const normalEmail  = email.toLowerCase().trim();
 
-  // Replace existing super admin if one exists
-  const existing = await getSuperAdminByEmail(c.env.DB, normalEmail) as any;
-  let id: string;
-  if (existing) {
-    id = existing.id;
-    await c.env.DB.prepare("UPDATE super_admins SET name = ?, password_hash = ? WHERE id = ?")
-      .bind(name.trim(), passwordHash, id).run();
-  } else {
-    // Delete any previous super admin (only one allowed)
-    await c.env.DB.prepare("DELETE FROM super_admins").run();
-    id = await createSuperAdmin(c.env.DB, { name: name.trim(), email: normalEmail, passwordHash });
-  }
+  const id = await createSuperAdmin(c.env.DB, { name: name.trim(), email: normalEmail, passwordHash });
 
   const token = await signJWT({ sub: id, email: normalEmail, role: "superadmin" }, c.env.JWT_SECRET);
   return c.json({ token, name: name.trim(), email: normalEmail, message: "Super admin ready" }, 201);
 });
 
 /* ── Login ── */
-superAdminRoutes.post("/login", async (c) => {
+superAdminRoutes.post("/login", rateLimit({ limit: 10, windowMs: 60_000 }), async (c) => {
   const { email, password } = await c.req.json<{ email: string; password: string }>();
+  if (!email || !password) return c.json({ error: "Invalid credentials" }, 401);
   const sa = await getSuperAdminByEmail(c.env.DB, email.toLowerCase().trim()) as any;
   if (!sa) return c.json({ error: "Invalid credentials" }, 401);
 
   const valid = await verifyPassword(password, sa.password_hash);
   if (!valid) return c.json({ error: "Invalid credentials" }, 401);
+
+  // Transparently upgrade legacy (unsalted SHA-256) rows to PBKDF2 on successful login
+  if (isLegacyHash(sa.password_hash)) {
+    await c.env.DB.prepare("UPDATE super_admins SET password_hash = ? WHERE id = ?")
+      .bind(await hashPassword(password), sa.id).run();
+  }
 
   const token = await signJWT({ sub: sa.id, email: sa.email, role: "superadmin" }, c.env.JWT_SECRET);
   return c.json({ token, name: sa.name, email: sa.email });
@@ -146,7 +164,8 @@ superAdminRoutes.put("/data/profile", async (c) => {
 
   if (newPassword) {
     if (!currentPassword) return c.json({ error: "Current password required to set a new one" }, 400);
-    if (newPassword.length < 8) return c.json({ error: "New password must be at least 8 characters" }, 400);
+    const pwErr = passwordError(newPassword, "New password");
+    if (pwErr) return c.json({ error: pwErr }, 400);
     const valid = await verifyPassword(currentPassword, sa.password_hash);
     if (!valid) return c.json({ error: "Current password is incorrect" }, 401);
     updates.push("password_hash = ?"); vals.push(await hashPassword(newPassword));
@@ -193,24 +212,3 @@ superAdminRoutes.post("/data/weeks", async (c) => {
   await createWeekWithLessons(c.env.DB, nextId, title.trim(), theme.trim(), bigTruth?.trim() ?? title.trim());
   return c.json({ weekId: nextId, title: title.trim() }, 201);
 });
-
-/* ── Password helpers ── */
-async function hashPassword(password: string): Promise<string> {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const hash = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100_000, hash: "SHA-256" }, key, 256);
-  const hex = (b: Uint8Array) => Array.from(b).map(x => x.toString(16).padStart(2,"0")).join("");
-  return `pbkdf2:${hex(salt)}:${hex(new Uint8Array(hash))}`;
-}
-
-async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  if (!stored.startsWith("pbkdf2:")) {
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(password));
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("") === stored;
-  }
-  const [, saltHex, hashHex] = stored.split(":");
-  const salt = new Uint8Array((saltHex.match(/.{2}/g) ?? []).map(h => parseInt(h,16)));
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const hash = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100_000, hash: "SHA-256" }, key, 256);
-  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2,"0")).join("") === hashHex;
-}

@@ -6,5 +6,14 @@ compatibility_date = "2024-09-25"
 binding = "DB"
 database_name = "kss-db"
 database_id = "b95345e1-64cf-48fc-b821-f09676951b0a"
+migrations_dir = "../../packages/db/migrations"
 
-# JWT_SECRET is stored as a Wrangler secret (not here)
+# Plain (non-secret) config. Links in emails are always built from APP_BASE_URL
+# (church subdomains become https://{slug}.thegrowingdisciples.com) — never from the request host.
+[vars]
+APP_BASE_URL = "https://thegrowingdisciples.com"
+
+# Secrets (set with `wrangler secret put <NAME>`, never stored here):
+#   JWT_SECRET     — HMAC key for session tokens
+#   BREVO_API_KEY  — transactional email
+#   SETUP_SECRET   — one-time secret required by POST /superadmin/setup to create the first super admin

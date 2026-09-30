@@ -9,13 +9,37 @@ import { superAdminRoutes } from "./routes/superadmin";
 
 export type Env = {
   DB: D1Database;
-  JWT_SECRET: string;
-  BREVO_API_KEY: string;
+  JWT_SECRET: string;       // wrangler secret
+  BREVO_API_KEY: string;    // wrangler secret
+  SETUP_SECRET: string;     // wrangler secret — required once to create the first super admin
+  APP_BASE_URL: string;     // [vars] in wrangler.toml — base URL used for links in emails
 };
 
-const app = new Hono<{ Bindings: Env }>();
+/** Request-scoped variables set by authMiddleware. */
+export type Variables = {
+  teacherId: string;
+  churchId: string;
+  role: string;
+  slug: string;
+};
 
-app.use("*", cors({ origin: "*" }));
+export type AppEnv = { Bindings: Env; Variables: Variables };
+
+const app = new Hono<AppEnv>();
+
+const ALLOWED_ORIGINS = new Set(["https://thegrowingdisciples.com", "http://localhost:3000"]);
+const CHURCH_SUBDOMAIN = /^https:\/\/[a-z0-9-]+\.thegrowingdisciples\.com$/;
+
+app.use("*", cors({
+  origin: (origin) => {
+    if (!origin) return null;
+    if (ALLOWED_ORIGINS.has(origin) || CHURCH_SUBDOMAIN.test(origin)) return origin;
+    return null;
+  },
+  allowMethods: ["GET", "HEAD", "PUT", "POST", "DELETE", "PATCH", "OPTIONS"],
+  allowHeaders: ["Authorization", "Content-Type", "X-Setup-Secret"],
+  maxAge: 600,
+}));
 
 app.get("/", (c) => c.json({ status: "ok", app: "Kids Sunday School API" }));
 

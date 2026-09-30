@@ -1,22 +1,20 @@
 import { Hono } from "hono";
-import { Env } from "../index";
+import { AppEnv } from "../index";
 import { authMiddleware, adminMiddleware } from "../middleware/auth";
 import {
   getClassesByChurch, getClassCountByChurch, createClass, deleteClass, getClassById,
   getStudentsByChurch, getStudentsByClass, createStudent, assignStudentToClass,
-  autoAssignStudentsByAge, deleteStudent, updateStudent,
+  autoAssignStudentsByAge, deleteStudent, updateStudent, unassignStudentsFromClass,
   createTeacher, deleteTeacher, getTeachersByChurch, linkTeacherToClass,
   updateTeacherPassword,
   getAllWeeks, getAttendanceByClassAndWeek, markAttendance, unmarkAttendance,
   getChurchById, getChurchByName, updateChurch, slugify,
 } from "@kss/db";
-import { hashPassword } from "./auth";
+import { hashPassword, passwordError } from "../lib/password";
 import { sendEmail, magicLinkEmail } from "../lib/email";
+import { appUrl } from "../lib/url";
 
-export const adminRoutes = new Hono<{
-  Bindings: Env;
-  Variables: { teacherId: string; churchId: string; role: string };
-}>();
+export const adminRoutes = new Hono<AppEnv>();
 
 adminRoutes.use("*", authMiddleware);
 adminRoutes.use("*", adminMiddleware);
@@ -76,16 +74,19 @@ adminRoutes.post("/students", async (c) => {
     name: name.trim(), parentName: parentName.trim(),
     parentEmail: parentEmail.toLowerCase().trim(), ageGroup,
   });
-  const origin = c.req.header("Origin") ?? "https://thegrowingdisciples.com";
-  const magicLink = `${origin}/child?token=${magicToken}`;
-  const emailPromise = sendEmail(
+  const magicLink = `${appUrl(c.env, c.get("slug"))}/child?token=${encodeURIComponent(magicToken)}`;
+  const emailSent = await sendEmail(
     c.env.BREVO_API_KEY,
     { email: parentEmail.toLowerCase().trim(), name: parentName.trim() },
     `${name.trim()}'s lesson access link`,
     magicLinkEmail(name.trim(), parentName.trim(), magicLink),
-  ).catch((err) => console.error("magic-link email failed:", err));
-  try { c.executionCtx.waitUntil(emailPromise); } catch { /* ignore if no ctx */ }
-  return c.json({ id, magicLink }, 201);
+  );
+  if (!emailSent) console.error("magic-link email failed for student", id);
+  // Student is created either way; the UI should surface emailSent=false so the admin can share the link manually.
+  return c.json({
+    id, magicLink, emailSent,
+    ...(emailSent ? {} : { warning: "Student created, but the email to the parent could not be sent. Share the link manually." }),
+  }, 201);
 });
 
 adminRoutes.put("/students/:id", async (c) => {
@@ -114,14 +115,17 @@ adminRoutes.post("/teachers", async (c) => {
     name: string; email: string; password: string; ageGroup: string; classId?: string;
   }>();
   if (!name?.trim() || !email?.trim() || !password) return c.json({ error: "Name, email and password required" }, 400);
-  if (password.length < 6) return c.json({ error: "Password must be at least 6 characters" }, 400);
+  const pwErr = passwordError(password);
+  if (pwErr) return c.json({ error: pwErr }, 400);
   if (!["0-4", "5-9", "10-12", "13-19"].includes(ageGroup)) return c.json({ error: "Invalid age group" }, 400);
+  // Verify the target class belongs to this church before creating anything
+  if (classId && !(await getClassById(c.env.DB, classId, churchId))) return c.json({ error: "Class not found" }, 404);
   try {
     const ph = await hashPassword(password);
     const teacherId = await createTeacher(c.env.DB, {
       churchId, name: name.trim(), email: email.toLowerCase().trim(), passwordHash: ph, ageGroup,
     });
-    if (classId) await linkTeacherToClass(c.env.DB, teacherId, classId);
+    if (classId) await linkTeacherToClass(c.env.DB, teacherId, classId, churchId);
     return c.json({ id: teacherId, name: name.trim(), email: email.toLowerCase().trim(), ageGroup }, 201);
   } catch (err: any) {
     if (err?.message?.includes("UNIQUE")) return c.json({ error: "Teacher email already exists" }, 409);
@@ -136,7 +140,9 @@ adminRoutes.delete("/teachers/:id", async (c) => {
 
 adminRoutes.put("/teachers/:id/class", async (c) => {
   const { classId } = await c.req.json<{ classId: string | null }>();
-  await linkTeacherToClass(c.env.DB, c.req.param("id"), classId ?? null);
+  // linkTeacherToClass verifies both the teacher and the class belong to this church
+  const ok = await linkTeacherToClass(c.env.DB, c.req.param("id"), classId ?? null, c.get("churchId"));
+  if (!ok) return c.json({ error: "Teacher or class not found" }, 404);
   return c.json({ success: true });
 });
 
@@ -145,7 +151,8 @@ adminRoutes.put("/teachers/:id/password", async (c) => {
   const churchId  = c.get("churchId");
   const { id }    = c.req.param();
   const { password } = await c.req.json<{ password: string }>();
-  if (!password || password.length < 6) return c.json({ error: "Password must be at least 6 characters" }, 400);
+  const pwErr = passwordError(password);
+  if (pwErr) return c.json({ error: pwErr }, 400);
   const teachers = await getTeachersByChurch(c.env.DB, churchId) as any;
   if (!teachers.results?.find((t: any) => t.id === id)) return c.json({ error: "Teacher not found" }, 404);
   const hash = await hashPassword(password);
@@ -155,7 +162,9 @@ adminRoutes.put("/teachers/:id/password", async (c) => {
 
 adminRoutes.put("/students/:id/class", async (c) => {
   const { classId } = await c.req.json<{ classId: string | null }>();
-  await assignStudentToClass(c.env.DB, c.req.param("id"), classId ?? null, c.get("churchId"));
+  // assignStudentToClass verifies both the student and the class belong to this church
+  const ok = await assignStudentToClass(c.env.DB, c.req.param("id"), classId ?? null, c.get("churchId"));
+  if (!ok) return c.json({ error: "Student or class not found" }, 404);
   return c.json({ success: true });
 });
 
@@ -190,14 +199,15 @@ adminRoutes.post("/classes", async (c) => {
 
   let teacherId: string | null = null;
   if (teacherName && teacherEmail && teacherPassword) {
-    if (teacherPassword.length < 6) return c.json({ error: "Teacher password must be at least 6 characters" }, 400);
+    const pwErr = passwordError(teacherPassword, "Teacher password");
+    if (pwErr) return c.json({ error: pwErr }, 400);
     try {
       const ph = await hashPassword(teacherPassword);
       teacherId = await createTeacher(c.env.DB, {
         churchId, name: teacherName.trim(),
         email: teacherEmail.toLowerCase().trim(), passwordHash: ph, ageGroup,
       });
-      await linkTeacherToClass(c.env.DB, teacherId, classId);
+      await linkTeacherToClass(c.env.DB, teacherId, classId, churchId);
     } catch (err: any) {
       if (err?.message?.includes("UNIQUE")) {
         return c.json({ error: "Teacher email already exists" }, 409);
@@ -213,8 +223,10 @@ adminRoutes.delete("/classes/:id", async (c) => {
   const churchId = c.get("churchId");
   const classId = c.req.param("id");
 
-  // Unassign all students from this class
-  await c.env.DB.prepare("UPDATE students SET class_id = NULL WHERE class_id = ?").bind(classId).run();
+  if (!(await getClassById(c.env.DB, classId, churchId))) return c.json({ error: "Class not found" }, 404);
+
+  // Unassign all students from this class (scoped to this church)
+  await unassignStudentsFromClass(c.env.DB, classId, churchId);
 
   // Delete assigned teacher
   const teachers = await getTeachersByChurch(c.env.DB, churchId) as any;
@@ -226,7 +238,10 @@ adminRoutes.delete("/classes/:id", async (c) => {
 });
 
 adminRoutes.get("/classes/:id/students", async (c) => {
-  const res = await getStudentsByClass(c.env.DB, c.req.param("id")) as any;
+  const churchId = c.get("churchId");
+  const classId = c.req.param("id");
+  if (!(await getClassById(c.env.DB, classId, churchId))) return c.json({ error: "Class not found" }, 404);
+  const res = await getStudentsByClass(c.env.DB, classId, churchId) as any;
   return c.json(res.results ?? []);
 });
 
@@ -234,18 +249,24 @@ adminRoutes.get("/classes/:id/students", async (c) => {
 
 adminRoutes.get("/classes/:id/attendance/:weekId", async (c) => {
   const { id, weekId } = c.req.param();
+  if (!(await getClassById(c.env.DB, id, c.get("churchId")))) return c.json({ error: "Class not found" }, 404);
   const res = await getAttendanceByClassAndWeek(c.env.DB, id, Number(weekId)) as any;
   return c.json((res.results ?? []).map((r: any) => r.student_id));
 });
 
 adminRoutes.post("/classes/:id/attendance", async (c) => {
   const classId = c.req.param("id");
+  if (!(await getClassById(c.env.DB, classId, c.get("churchId")))) return c.json({ error: "Class not found" }, 404);
   const { weekId, presentIds, absentIds } = await c.req.json<{
-    weekId: number; presentIds: string[]; absentIds: string[];
+    weekId: number; presentIds?: string[]; absentIds?: string[];
   }>();
+  if (!Number.isInteger(weekId)) return c.json({ error: "weekId required" }, 400);
+  const present = Array.isArray(presentIds) ? presentIds.filter((s) => typeof s === "string") : [];
+  const absent  = Array.isArray(absentIds)  ? absentIds.filter((s) => typeof s === "string")  : [];
+  // markAttendance only inserts rows for students currently in this class; other ids are ignored.
   await Promise.all([
-    ...presentIds.map((sid) => markAttendance(c.env.DB, sid, classId, weekId)),
-    ...absentIds.map((sid) => unmarkAttendance(c.env.DB, sid, classId, weekId)),
+    ...present.map((sid) => markAttendance(c.env.DB, sid, classId, weekId)),
+    ...absent.map((sid) => unmarkAttendance(c.env.DB, sid, classId, weekId)),
   ]);
   return c.json({ success: true });
 });

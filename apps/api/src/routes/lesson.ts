@@ -1,9 +1,9 @@
 import { Hono } from "hono";
-import { Env } from "../index";
+import { AppEnv } from "../index";
 import { authMiddleware } from "../middleware/auth";
 import { getLessonByWeekAndAgeGroup, getWeek } from "@kss/db";
 
-export const lessonRoutes = new Hono<{ Bindings: Env }>();
+export const lessonRoutes = new Hono<AppEnv>();
 
 lessonRoutes.use("*", authMiddleware);
 
