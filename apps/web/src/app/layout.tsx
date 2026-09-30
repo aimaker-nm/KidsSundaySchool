@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Little Disciples",
+  title: "The Growing Disciples",
   description: "Kids Sunday School curriculum — Teach, Engage, Equip, Impact",
 };
 

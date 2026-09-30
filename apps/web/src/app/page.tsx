@@ -1,6 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { getChurchSlugFromHost, churchUrl } from "@/lib/subdomain";
+import { ChurchLoginClient } from "./church-login/ChurchLoginClient";
 
 /* ─── SVG CHARACTERS (unchanged) ─── */
 function Amara() {
@@ -146,15 +148,23 @@ function PricingCard({
 
 /* ─── PAGE ─── */
 export default function Home() {
+  const [subdomainSlug, setSubdomainSlug] = useState<string | null | undefined>(undefined);
+  useEffect(() => { setSubdomainSlug(getChurchSlugFromHost()); }, []);
+  if (subdomainSlug === undefined) return <div className="min-h-screen bg-purple-900" />;
+  if (subdomainSlug) return <ChurchLoginClient slug={subdomainSlug} />;
+  return <MarketingHome />;
+}
+
+function MarketingHome() {
   const router = useRouter();
-  const [tab, setTab] = useState<"login" | "signup">("login");
+  const [tab, setTab] = useState<"login" | "signup" | "forgot">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [church, setChurch] = useState("");
-  const [ageGroup, setAgeGroup] = useState("5-9");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resetLink, setResetLink] = useState("");
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -167,8 +177,28 @@ export default function Home() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Login failed");
-      localStorage.setItem("kss_token", data.token);
-      router.push("/dashboard");
+      const slug = data.slug ?? data.teacher?.slug ?? "";
+      if (slug) {
+        window.location.href = churchUrl(slug, `/dashboard#token=${encodeURIComponent(data.token)}`);
+      } else {
+        localStorage.setItem("kss_token", data.token);
+        router.push("/dashboard");
+      }
+    } catch (err: any) { setError(err.message); setLoading(false); }
+  }
+
+  async function handleForgot(e: React.FormEvent) {
+    e.preventDefault(); setLoading(true); setError(""); setResetLink("");
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Failed");
+      // Signal success — link is ONLY visible to super admin, not here
+      setResetLink("submitted");
     } catch (err: any) { setError(err.message); }
     finally { setLoading(false); }
   }
@@ -180,14 +210,18 @@ export default function Home() {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, church, email, password, ageGroup }),
+        body: JSON.stringify({ name, church, email, password }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Registration failed");
-      localStorage.setItem("kss_token", data.token);
-      router.push("/dashboard");
-    } catch (err: any) { setError(err.message); }
-    finally { setLoading(false); }
+      const slug = data.slug ?? data.teacher?.slug ?? "";
+      if (slug) {
+        window.location.href = churchUrl(slug, `/dashboard#token=${encodeURIComponent(data.token)}`);
+      } else {
+        localStorage.setItem("kss_token", data.token);
+        router.push("/dashboard");
+      }
+    } catch (err: any) { setError(err.message); setLoading(false); }
   }
 
   const plans = [
@@ -195,7 +229,7 @@ export default function Home() {
       name: "Free",
       price: "$0",
       period: "/ forever",
-      description: "Perfect for trying out Little Disciples with one class.",
+      description: "Perfect for trying out The Growing Disciples with one class.",
       color: "bg-gray-500",
       features: [
         "1 class • up to 10 students",
@@ -239,236 +273,249 @@ export default function Home() {
   ];
 
   return (
-    <main className="min-h-screen bg-yellow-400 font-sans overflow-x-hidden">
+    <main className="min-h-screen font-sans overflow-x-hidden">
 
-      {/* ── TOP BANNER ── */}
-      <div className="bg-purple-800 text-white text-center py-2 px-4 text-xs font-black tracking-widest">
-        ✝&nbsp;&nbsp;ROOTED IN GOD&apos;S WORD • BUILT ON FAITH • GROWING IN JESUS&nbsp;&nbsp;✝
-      </div>
+      {/* ══════════════════════════════════════════════════
+          HERO — split screen: purple brand | white auth
+      ══════════════════════════════════════════════════ */}
+      <div className="flex flex-col md:flex-row min-h-screen">
 
-      {/* ══════════════════════════════
-          MOBILE HERO (hidden on desktop)
-      ══════════════════════════════ */}
-      <div className="md:hidden px-4 pt-5 pb-3">
-        {/* Logo compact */}
-        <div className="flex items-center gap-3 mb-4">
-          <img src="/logo.jpg" alt="Little Disciples" className="w-20 h-12 object-cover rounded-xl shadow-xl flex-shrink-0" />
-          <div>
-            <span className="inline-block bg-green-500 text-white text-xs font-bold px-2.5 py-1 rounded-full">
-              Sunday School Curriculum
-            </span>
-            <p className="text-purple-700 text-xs font-semibold mt-1">Raising Disciples of Jesus Christ</p>
+        {/* ── LEFT: Brand panel ── */}
+        <div className="bg-purple-900 md:w-[55%] flex flex-col">
+
+          {/* Top strip */}
+          <div className="bg-purple-950 text-purple-300 text-center py-2 px-4 text-xs font-black tracking-widest">
+            ✝&nbsp; ROOTED IN GOD&apos;S WORD • BUILT ON FAITH &nbsp;✝
           </div>
-        </div>
 
-        {/* Characters — compact row */}
-        <div className="relative flex items-end justify-around mb-0 pt-2">
-          <span className="sparkle absolute top-0 left-1/3 text-yellow-300 text-xl">★</span>
-          <span className="sparkle absolute top-2 right-1/4 text-orange-300 text-base" style={{ animationDelay: "0.6s" }}>✦</span>
-          <div className="kid-float"><Amara /></div>
-          <div className="kid-jump" style={{ animationDelay: "0.3s" }}><Noah /></div>
-          <div className="kid-float-2" style={{ animationDelay: "0.6s" }}><Marcus /></div>
-        </div>
-        <div className="h-3 bg-green-500 rounded-b-xl mb-4" />
+          <div className="flex-1 flex flex-col px-6 md:px-12 py-6 md:py-10">
 
-        {/* Age pills */}
-        <div className="flex gap-1.5 flex-wrap mb-4">
-          {[
-            { label: "Ages 0–4", bg: "bg-orange-500" },
-            { label: "Ages 5–9", bg: "bg-green-600" },
-            { label: "Ages 10–12", bg: "bg-blue-600" },
-            { label: "Ages 13–19", bg: "bg-pink-600" },
-          ].map((g) => (
-            <span key={g.label} className={`${g.bg} text-white text-xs font-bold px-2.5 py-1 rounded-full`}>{g.label}</span>
-          ))}
-        </div>
-
-        {/* Bible verse */}
-        <div className="bg-purple-800 bg-opacity-10 border-l-4 border-purple-700 rounded-xl px-3 py-2.5 mb-4">
-          <p className="text-purple-900 text-xs font-bold italic leading-snug">
-            &ldquo;Train up a child in the way he should go…&rdquo;
-          </p>
-          <p className="text-purple-600 text-xs font-black mt-0.5">— Proverbs 22:6</p>
-        </div>
-      </div>
-
-      {/* ══════════════════════════════
-          MAIN CONTENT — 2 cols desktop / single col mobile
-      ══════════════════════════════ */}
-      <div className="w-full max-w-6xl mx-auto px-4 md:px-10 md:pt-8 pb-6">
-        <div className="flex flex-col md:flex-row gap-6 md:gap-10 items-start">
-
-          {/* ── LEFT COL (desktop only) ── */}
-          <div className="hidden md:flex flex-1 flex-col gap-4">
-            {/* Logo */}
-            <div className="flex items-center gap-4">
-              <div className="relative flex-shrink-0">
-                <img src="/logo.jpg" alt="Little Disciples" className="w-36 h-20 object-cover rounded-2xl shadow-2xl" />
-              </div>
-              <div>
-                <span className="inline-block bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow">
-                  Sunday School Curriculum
-                </span>
-                <p className="text-purple-800 text-xs font-semibold mt-1">Raising Disciples of Jesus Christ</p>
-              </div>
+            {/* Logo + title */}
+            <div className="mb-6 md:mb-8 inline-block">
+              <img src="/logo.png?v=5" alt="The Growing Disciples" className="h-16 md:h-20 w-auto object-contain drop-shadow-2xl" />
+              <p className="text-purple-300 text-xs md:text-sm font-semibold mt-2 tracking-widest uppercase">Sunday School Curriculum</p>
             </div>
+
             {/* Characters */}
-            <div className="relative">
-              <span className="sparkle absolute top-2 left-1/4 text-yellow-300 text-2xl z-10">★</span>
-              <span className="sparkle absolute top-0 right-1/4 text-orange-300 text-lg z-10" style={{ animationDelay: "0.7s" }}>✦</span>
-              <div className="flex items-end justify-around pt-4">
+            <div className="relative flex-shrink-0">
+              <span className="sparkle absolute top-0 left-1/4 text-yellow-300 text-xl md:text-3xl z-10">★</span>
+              <span className="sparkle absolute top-2 right-1/3 text-orange-300 text-base md:text-2xl z-10" style={{ animationDelay: "0.7s" }}>✦</span>
+              <div className="flex items-end justify-around">
                 <div className="kid-float"><Amara /></div>
                 <div className="kid-jump" style={{ animationDelay: "0.3s" }}><Noah /></div>
                 <div className="kid-float-2" style={{ animationDelay: "0.6s" }}><Marcus /></div>
               </div>
-              <div className="h-4 bg-green-500 rounded-b-2xl" />
+              <div className="h-3 md:h-4 bg-green-500 rounded-b-2xl" />
             </div>
+
             {/* Age pills */}
-            <div className="flex gap-2 flex-wrap">
+            <div className="flex gap-2 flex-wrap mt-5">
               {[
-                { label: "Ages 0–4", bg: "bg-orange-500" },
-                { label: "Ages 5–9", bg: "bg-green-600" },
-                { label: "Ages 10–12", bg: "bg-blue-600" },
-                { label: "Ages 13–19", bg: "bg-pink-600" },
+                { label: "Ages 0–4",   bg: "bg-orange-500" },
+                { label: "Ages 5–9",   bg: "bg-green-500"  },
+                { label: "Ages 10–12", bg: "bg-blue-500"   },
+                { label: "Ages 13–19", bg: "bg-pink-500"   },
               ].map((g) => (
-                <span key={g.label} className={`${g.bg} text-white text-sm font-bold px-3 py-1.5 rounded-full shadow-sm`}>{g.label}</span>
+                <span key={g.label} className={`${g.bg} text-white text-xs md:text-sm font-bold px-3 py-1.5 rounded-full shadow`}>
+                  {g.label}
+                </span>
               ))}
             </div>
-            {/* Features */}
-            <div className="grid grid-cols-4 gap-2">
+
+            {/* Feature icons — desktop only */}
+            <div className="hidden md:grid grid-cols-4 gap-3 mt-6">
               {[
                 { icon: "✝️", label: "Bible Truth" },
                 { icon: "🙏", label: "Prayer" },
                 { icon: "🎵", label: "Worship" },
                 { icon: "📖", label: "Scripture" },
               ].map((f) => (
-                <div key={f.label} className="bg-white rounded-xl py-3 text-center shadow-sm">
+                <div key={f.label} className="bg-purple-800 rounded-xl py-3 text-center">
                   <div className="text-2xl">{f.icon}</div>
-                  <div className="text-xs font-bold text-gray-600 mt-1">{f.label}</div>
+                  <div className="text-xs font-bold text-purple-200 mt-1">{f.label}</div>
                 </div>
               ))}
             </div>
+
             {/* Bible verse */}
-            <div className="bg-purple-800 bg-opacity-10 border-l-4 border-purple-700 rounded-xl px-4 py-3">
-              <p className="text-purple-900 text-sm font-bold italic leading-snug">
-                &ldquo;Train up a child in the way he should go, and when he is old he will not depart from it.&rdquo;
+            <div className="border-l-4 border-yellow-400 pl-4 mt-5 md:mt-6">
+              <p className="text-white text-sm md:text-base font-bold italic leading-snug">
+                &ldquo;Train up a child in the way he should go…&rdquo;
               </p>
-              <p className="text-purple-600 text-xs font-black mt-1">— Proverbs 22:6</p>
+              <p className="text-yellow-400 text-xs font-black mt-1">— Proverbs 22:6</p>
             </div>
           </div>
+        </div>
 
-          {/* ── RIGHT COL (full width on mobile) ── */}
-          <div className="w-full md:flex-1 flex flex-col gap-4">
+        {/* ── RIGHT: Auth panel ── */}
+        <div className="bg-gray-50 md:flex-1 flex items-center justify-center px-5 py-8 md:py-0">
+          <div className="w-full max-w-md">
 
-            {/* Login / Sign Up card */}
-            <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-              {/* Tabs */}
-              <div className="flex border-b border-gray-100">
-                <button
-                  onClick={() => { setTab("login"); setError(""); }}
-                  className={`flex-1 py-3.5 text-sm font-black transition ${tab === "login" ? "bg-purple-800 text-white" : "text-gray-400 hover:text-gray-700"}`}
-                >
-                  👩‍🏫 Login
-                </button>
-                <button
-                  onClick={() => { setTab("signup"); setError(""); }}
-                  className={`flex-1 py-3.5 text-sm font-black transition ${tab === "signup" ? "bg-purple-800 text-white" : "text-gray-400 hover:text-gray-700"}`}
-                >
-                  ✨ Create Account
-                </button>
-              </div>
-
-              <div className="p-5">
-                {tab === "login" ? (
-                  <form onSubmit={handleLogin} className="space-y-3">
-                    <div>
-                      <label className="block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wider">Email</label>
-                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                        placeholder="your@email.com"
-                        className="w-full border-2 border-gray-100 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50" required />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wider">Password</label>
-                      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full border-2 border-gray-100 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50" required />
-                    </div>
-                    {error && <p className="text-red-500 text-xs font-semibold bg-red-50 rounded-xl px-3 py-2">{error}</p>}
-                    <button type="submit" disabled={loading}
-                      className="w-full bg-purple-800 hover:bg-purple-900 disabled:opacity-50 text-white font-black py-3.5 rounded-xl text-base shadow-lg transition active:scale-95">
-                      {loading ? "Logging in…" : "Login →"}
-                    </button>
-                    <p className="text-center text-xs text-gray-400">
-                      No account?{" "}
-                      <button type="button" onClick={() => setTab("signup")} className="text-purple-600 font-bold">Create one free</button>
-                    </p>
-                  </form>
-                ) : (
-                  <form onSubmit={handleSignup} className="space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wider">Your Name</label>
-                        <input type="text" value={name} onChange={(e) => setName(e.target.value)}
-                          placeholder="Pastor Grace"
-                          className="w-full border-2 border-gray-100 focus:border-purple-500 rounded-xl px-3 py-3 text-sm outline-none transition bg-gray-50" required />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wider">Church</label>
-                        <input type="text" value={church} onChange={(e) => setChurch(e.target.value)}
-                          placeholder="Grace Chapel"
-                          className="w-full border-2 border-gray-100 focus:border-purple-500 rounded-xl px-3 py-3 text-sm outline-none transition bg-gray-50" required />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wider">Age Group You Teach</label>
-                      <select value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)}
-                        className="w-full border-2 border-gray-100 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50">
-                        {["0-4", "5-9", "10-12", "13-19"].map((g) => (
-                          <option key={g} value={g}>Ages {g}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wider">Email</label>
-                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                        placeholder="your@email.com"
-                        className="w-full border-2 border-gray-100 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50" required />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-gray-400 mb-1 uppercase tracking-wider">Password</label>
-                      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Min 8 characters"
-                        className="w-full border-2 border-gray-100 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50" required />
-                    </div>
-                    {error && <p className="text-red-500 text-xs font-semibold bg-red-50 rounded-xl px-3 py-2">{error}</p>}
-                    <button type="submit" disabled={loading}
-                      className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-black py-3.5 rounded-xl text-base shadow-lg transition active:scale-95">
-                      {loading ? "Creating account…" : "Create Free Account →"}
-                    </button>
-                    <p className="text-center text-xs text-gray-400">
-                      Already have an account?{" "}
-                      <button type="button" onClick={() => setTab("login")} className="text-purple-600 font-bold">Login</button>
-                    </p>
-                  </form>
-                )}
-              </div>
+            {/* Tab switcher */}
+            <div className={`flex bg-white rounded-2xl shadow-sm border border-gray-200 p-1 mb-6 ${tab === "forgot" ? "hidden" : ""}`}>
+              <button onClick={() => { setTab("login"); setError(""); setResetLink(""); }}
+                className={`flex-1 py-2.5 rounded-xl text-sm font-black transition ${
+                  tab === "login" ? "bg-purple-800 text-white shadow" : "text-gray-400 hover:text-gray-700"
+                }`}>
+                🔑 Sign In
+              </button>
+              <button onClick={() => { setTab("signup"); setError(""); setResetLink(""); }}
+                className={`flex-1 py-2.5 rounded-xl text-sm font-black transition ${
+                  tab === "signup" ? "bg-purple-800 text-white shadow" : "text-gray-400 hover:text-gray-700"
+                }`}>
+                ⛪ Register Church
+              </button>
             </div>
 
-            {/* What's inside (desktop only in right col) */}
-            <div className="hidden md:block bg-white rounded-2xl p-4 shadow">
-              <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-3">What&apos;s Inside Each Lesson</p>
-              <div className="space-y-2">
-                {[
-                  { color: "bg-orange-500", label: "Bible Teaching — Memory Verse + Scripture Study" },
-                  { color: "bg-green-600",  label: "Worship & Prayer — Songs + Guided Prayer Time" },
-                  { color: "bg-blue-600",   label: "Faith in Action — Activities & Life Application" },
-                ].map((item) => (
-                  <div key={item.label} className="flex items-center gap-3">
-                    <div className={`${item.color} w-3 h-3 rounded-full flex-shrink-0`} />
-                    <span className="text-xs text-gray-700 font-medium">{item.label}</span>
+            {/* Auth card */}
+            <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 md:p-8">
+
+              {tab === "forgot" ? (
+                <>
+                  <div className="mb-5">
+                    <button onClick={() => { setTab("login"); setError(""); setResetLink(""); }}
+                      className="text-sm text-gray-400 hover:text-gray-700 flex items-center gap-1 mb-3">
+                      ← Back to login
+                    </button>
+                    <h2 className="text-xl font-black text-gray-900">Reset your password</h2>
+                    <p className="text-gray-400 text-sm mt-1">Enter your email and we'll send you a reset link.</p>
                   </div>
-                ))}
-              </div>
+
+                  {resetLink === "submitted" ? (
+                    <div className="space-y-4 text-center">
+                      <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+                        <span className="text-3xl">✅</span>
+                      </div>
+                      <div>
+                        <p className="text-gray-900 font-black text-lg">Check your email</p>
+                        <p className="text-gray-500 text-sm mt-2 leading-relaxed">
+                          If that email is registered, we've sent you a reset link. It expires in 1 hour. Check your inbox (and spam folder).
+                        </p>
+                      </div>
+                      <button onClick={() => { setTab("login"); setResetLink(""); setEmail(""); }}
+                        className="w-full bg-purple-800 hover:bg-purple-900 text-white font-black py-3 rounded-xl text-sm transition">
+                        Back to Login
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleForgot} className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Email Address</label>
+                        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                          placeholder="your@email.com" required
+                          className="w-full border-2 border-gray-200 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50" />
+                      </div>
+                      <div className="bg-blue-50 border border-blue-100 rounded-xl p-3">
+                        <p className="text-blue-700 text-xs">✉️ We'll email a secure reset link to the address on file. Link expires in 1 hour.</p>
+                      </div>
+                      {error && (
+                        <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex items-center gap-2">
+                          <span className="text-red-500">⚠</span>
+                          <p className="text-red-600 text-sm font-semibold">{error}</p>
+                        </div>
+                      )}
+                      <button type="submit" disabled={loading}
+                        className="w-full bg-purple-800 hover:bg-purple-900 disabled:opacity-50 text-white font-black py-3.5 rounded-xl text-base shadow transition">
+                        {loading ? "Sending…" : "Send Reset Link →"}
+                      </button>
+                    </form>
+                  )}
+                </>
+              ) : tab === "login" ? (
+                <>
+                  <div className="mb-6">
+                    <h2 className="text-xl font-black text-gray-900">Welcome back</h2>
+                    <p className="text-gray-400 text-sm mt-1">Admins and teachers — sign in with your email</p>
+                  </div>
+                  <form onSubmit={handleLogin} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Email Address</label>
+                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                        placeholder="your@email.com"
+                        className="w-full border-2 border-gray-200 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50" required />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Password</label>
+                      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full border-2 border-gray-200 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50" required />
+                    </div>
+                    {error && (
+                      <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex items-center gap-2">
+                        <span className="text-red-500">⚠</span>
+                        <p className="text-red-600 text-sm font-semibold">{error}</p>
+                      </div>
+                    )}
+                    <button type="submit" disabled={loading}
+                      className="w-full bg-purple-800 hover:bg-purple-900 disabled:opacity-50 text-white font-black py-3.5 rounded-xl text-base shadow transition active:scale-95 mt-2">
+                      {loading ? "Signing in…" : "Sign In →"}
+                    </button>
+                  </form>
+                  <div className="flex items-center justify-between mt-5">
+                    <p className="text-sm text-gray-400">
+                      New church?{" "}
+                      <button type="button" onClick={() => setTab("signup")} className="text-purple-600 font-bold hover:underline">
+                        Register free
+                      </button>
+                    </p>
+                    <button type="button" onClick={() => { setTab("forgot"); setError(""); setResetLink(""); }}
+                      className="text-sm text-gray-400 hover:text-purple-600 transition">
+                      Forgot password?
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="mb-5">
+                    <h2 className="text-xl font-black text-gray-900">Register your church</h2>
+                    <p className="text-gray-400 text-sm mt-1">Creates an admin account. Add teachers from the dashboard.</p>
+                  </div>
+                  <form onSubmit={handleSignup} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Your Name</label>
+                        <input type="text" value={name} onChange={(e) => setName(e.target.value)}
+                          placeholder="Pastor Grace"
+                          className="w-full border-2 border-gray-200 focus:border-purple-500 rounded-xl px-3 py-3 text-sm outline-none transition bg-gray-50" required />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Church Name</label>
+                        <input type="text" value={church} onChange={(e) => setChurch(e.target.value)}
+                          placeholder="Grace Chapel"
+                          className="w-full border-2 border-gray-200 focus:border-purple-500 rounded-xl px-3 py-3 text-sm outline-none transition bg-gray-50" required />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Email Address</label>
+                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                        placeholder="pastor@church.com"
+                        className="w-full border-2 border-gray-200 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50" required />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Password</label>
+                      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Min 8 characters"
+                        className="w-full border-2 border-gray-200 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50" required />
+                    </div>
+                    {error && (
+                      <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex items-center gap-2">
+                        <span className="text-red-500">⚠</span>
+                        <p className="text-red-600 text-sm font-semibold">{error}</p>
+                      </div>
+                    )}
+                    <button type="submit" disabled={loading}
+                      className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-black py-3.5 rounded-xl text-base shadow transition active:scale-95 mt-2">
+                      {loading ? "Creating account…" : "Register Church →"}
+                    </button>
+                  </form>
+                  <p className="text-center text-sm text-gray-400 mt-5">
+                    Already registered?{" "}
+                    <button type="button" onClick={() => setTab("login")} className="text-purple-600 font-bold hover:underline">
+                      Sign in
+                    </button>
+                  </p>
+                </>
+              )}
             </div>
           </div>
         </div>

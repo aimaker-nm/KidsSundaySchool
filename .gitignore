@@ -7,3 +7,6 @@ dist
 .cache
 *.tsbuildinfo
 .claude/settings.local.json
+
+# build output (Pages deploys from CI/wrangler, not git)
+apps/web/out

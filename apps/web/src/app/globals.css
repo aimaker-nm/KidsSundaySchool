@@ -59,6 +59,21 @@
 .sparkle     { animation: sparkle-spin 2s  ease-in-out infinite; }
 
 @media print {
-  .no-print { display: none; }
-  .print-page { page-break-after: always; }
+  /* Hide everything by default, then reveal only the workbook */
+  body > * { display: none !important; }
+  .workbook-print-root { display: flex !important; flex-direction: column; }
+
+  /* Preserve Tailwind color utilities in print */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide chrome that shouldn't appear in the PDF */
+  .no-print { display: none !important; }
+
+  @page {
+    size: A4;
+    margin: 1cm;
+  }
 }

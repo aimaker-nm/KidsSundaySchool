@@ -1,0 +1,5 @@
+# Each church gets /{slug}/dashboard → served by /dashboard
+/:slug/dashboard /dashboard 200
+
+# Church-scoped lesson routes
+/:slug/lesson/:rest* /lesson/:rest 200

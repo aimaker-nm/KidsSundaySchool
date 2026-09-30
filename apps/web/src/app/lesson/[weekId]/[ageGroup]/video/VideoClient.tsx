@@ -212,7 +212,7 @@ export default function VideoClient() {
 
       {/* FOOTER */}
       <div className="bg-amber-300 py-2 px-6 text-center">
-        <p className="text-sm font-bold text-gray-700">Little Disciples – Walking with Jesus Every Day</p>
+        <p className="text-sm font-bold text-gray-700">The Growing Disciples – Walking with Jesus Every Day</p>
       </div>
     </div>
   );

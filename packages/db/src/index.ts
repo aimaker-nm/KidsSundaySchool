@@ -1,44 +1,90 @@
 export type D1Database = import("@cloudflare/workers-types").D1Database;
 
-export async function getStudentByToken(db: D1Database, token: string) {
-  return db.prepare("SELECT * FROM students WHERE magic_token = ?").bind(token).first();
+/* ─── SUPER ADMINS ─── */
+
+export async function getSuperAdminByEmail(db: D1Database, email: string) {
+  return db.prepare("SELECT * FROM super_admins WHERE email = ?").bind(email).first();
 }
 
-export async function getCompletionsByStudent(db: D1Database, studentId: string) {
-  return db
-    .prepare(`
-      SELECT c.*, w.title as week_title
-      FROM completions c
-      JOIN weeks w ON w.id = c.week_id
-      WHERE c.student_id = ?
-      ORDER BY c.week_id DESC
-    `)
-    .bind(studentId)
-    .all();
+export async function countSuperAdmins(db: D1Database): Promise<number> {
+  const r = await db.prepare("SELECT COUNT(*) as c FROM super_admins").first<{ c: number }>();
+  return r?.c ?? 0;
 }
 
-export async function getLessonByWeekAndAgeGroup(db: D1Database, weekId: number, ageGroup: string) {
-  return db
-    .prepare("SELECT * FROM lessons WHERE week_id = ? AND age_group = ?")
-    .bind(weekId, ageGroup)
-    .first();
+export async function createSuperAdmin(
+  db: D1Database,
+  { name, email, passwordHash }: { name: string; email: string; passwordHash: string }
+): Promise<string> {
+  const id = crypto.randomUUID();
+  await db
+    .prepare("INSERT INTO super_admins (id, name, email, password_hash) VALUES (?, ?, ?, ?)")
+    .bind(id, name, email, passwordHash)
+    .run();
+  return id;
 }
+
+export async function getAllChurchesWithStats(db: D1Database) {
+  return db.prepare(`
+    SELECT
+      ch.id, ch.name, ch.created_at,
+      (SELECT email FROM teachers WHERE church_id = ch.id AND role = 'admin' LIMIT 1) as admin_email,
+      (SELECT name  FROM teachers WHERE church_id = ch.id AND role = 'admin' LIMIT 1) as admin_name,
+      (SELECT COUNT(*) FROM teachers WHERE church_id = ch.id AND role = 'teacher') as teacher_count,
+      (SELECT COUNT(*) FROM students  WHERE church_id = ch.id) as student_count,
+      (SELECT COUNT(*) FROM classes   WHERE church_id = ch.id) as class_count
+    FROM churches ch
+    ORDER BY ch.created_at DESC
+  `).all();
+}
+
+export async function getAllLessons(db: D1Database) {
+  return db.prepare("SELECT id, week_id, age_group, memory_verse_ref, youtube_url FROM lessons ORDER BY week_id, age_group").all();
+}
+
+export async function updateLesson(
+  db: D1Database,
+  weekId: number,
+  ageGroup: string,
+  fields: {
+    memory_verse?: string;
+    memory_verse_ref?: string;
+    bible_teaching?: string;
+    key_points?: string;
+    life_application?: string;
+    youtube_url?: string;
+    workbook?: string;
+    teaching_extra?: string;
+  }
+) {
+  const sets: string[] = [];
+  const vals: any[] = [];
+  for (const [k, v] of Object.entries(fields)) {
+    if (v !== undefined) { sets.push(`${k} = ?`); vals.push(v); }
+  }
+  if (sets.length === 0) return;
+  vals.push(weekId, ageGroup);
+  return db.prepare(`UPDATE lessons SET ${sets.join(", ")} WHERE week_id = ? AND age_group = ?`).bind(...vals).run();
+}
+
+/* ─── WEEKS & LESSONS ─── */
 
 export async function getWeek(db: D1Database, weekId: number) {
   return db.prepare("SELECT * FROM weeks WHERE id = ?").bind(weekId).first();
+}
+
+export async function getAllWeeks(db: D1Database) {
+  return db.prepare("SELECT * FROM weeks ORDER BY id").all();
 }
 
 export async function getLatestWeek(db: D1Database) {
   return db.prepare("SELECT * FROM weeks ORDER BY id DESC LIMIT 1").first();
 }
 
-export async function markComplete(db: D1Database, studentId: string, weekId: number) {
-  const id = crypto.randomUUID();
-  return db
-    .prepare("INSERT OR IGNORE INTO completions (id, student_id, week_id) VALUES (?, ?, ?)")
-    .bind(id, studentId, weekId)
-    .run();
+export async function getLessonByWeekAndAgeGroup(db: D1Database, weekId: number, ageGroup: string) {
+  return db.prepare("SELECT * FROM lessons WHERE week_id = ? AND age_group = ?").bind(weekId, ageGroup).first();
 }
+
+/* ─── TEACHERS ─── */
 
 export async function getTeacherByEmail(db: D1Database, email: string) {
   return db.prepare("SELECT * FROM teachers WHERE email = ?").bind(email).first();
@@ -48,56 +94,356 @@ export async function getTeacherById(db: D1Database, id: string) {
   return db.prepare("SELECT * FROM teachers WHERE id = ?").bind(id).first();
 }
 
+export async function getTeachersByChurch(db: D1Database, churchId: string) {
+  return db
+    .prepare("SELECT id, name, email, role, age_group, class_id FROM teachers WHERE church_id = ? ORDER BY created_at")
+    .bind(churchId)
+    .all();
+}
+
+export async function createAdminTeacher(
+  db: D1Database,
+  { churchId, name, email, passwordHash }: { churchId: string; name: string; email: string; passwordHash: string }
+): Promise<string> {
+  const id = crypto.randomUUID();
+  await db
+    .prepare("INSERT INTO teachers (id, church_id, name, email, password_hash, role, age_group) VALUES (?, ?, ?, ?, ?, 'admin', '0-4')")
+    .bind(id, churchId, name, email, passwordHash)
+    .run();
+  return id;
+}
+
+export async function createTeacher(
+  db: D1Database,
+  { churchId, name, email, passwordHash, ageGroup }: {
+    churchId: string; name: string; email: string; passwordHash: string; ageGroup: string;
+  }
+): Promise<string> {
+  const id = crypto.randomUUID();
+  await db
+    .prepare("INSERT INTO teachers (id, church_id, name, email, password_hash, role, age_group) VALUES (?, ?, ?, ?, ?, 'teacher', ?)")
+    .bind(id, churchId, name, email, passwordHash, ageGroup)
+    .run();
+  return id;
+}
+
+export async function deleteTeacher(db: D1Database, teacherId: string, churchId: string) {
+  return db.prepare("DELETE FROM teachers WHERE id = ? AND church_id = ?").bind(teacherId, churchId).run();
+}
+
+export async function linkTeacherToClass(db: D1Database, teacherId: string, classId: string | null) {
+  return db.prepare("UPDATE teachers SET class_id = ? WHERE id = ?").bind(classId, teacherId).run();
+}
+
+/* ─── CHURCHES ─── */
+
+export function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .slice(0, 40);
+}
+
+export async function getChurchBySlug(db: D1Database, slug: string) {
+  return db.prepare("SELECT * FROM churches WHERE slug = ?").bind(slug).first();
+}
+
+export async function getChurchByName(db: D1Database, name: string) {
+  return db.prepare("SELECT * FROM churches WHERE LOWER(name) = LOWER(?)").bind(name.trim()).first();
+}
+
+export async function getChurchById(db: D1Database, id: string) {
+  return db.prepare("SELECT * FROM churches WHERE id = ?").bind(id).first();
+}
+
+export async function updateChurch(
+  db: D1Database,
+  id: string,
+  name: string,
+  slug: string
+) {
+  return db.prepare("UPDATE churches SET name = ?, slug = ? WHERE id = ?").bind(name, slug, id).run();
+}
+
+export async function deleteChurchCascade(db: D1Database, churchId: string) {
+  // Order matters: delete children before parents
+  await db.prepare(`DELETE FROM attendance WHERE class_id IN (SELECT id FROM classes WHERE church_id = ?)`).bind(churchId).run();
+  await db.prepare(`DELETE FROM completions WHERE student_id IN (SELECT id FROM students WHERE church_id = ?)`).bind(churchId).run();
+  await db.prepare(`DELETE FROM password_reset_tokens WHERE teacher_id IN (SELECT id FROM teachers WHERE church_id = ?)`).bind(churchId).run();
+  await db.prepare("DELETE FROM students WHERE church_id = ?").bind(churchId).run();
+  await db.prepare("DELETE FROM classes  WHERE church_id = ?").bind(churchId).run();
+  await db.prepare("DELETE FROM teachers WHERE church_id = ?").bind(churchId).run();
+  await db.prepare("DELETE FROM churches WHERE id = ?").bind(churchId).run();
+}
+
+export async function createChurch(db: D1Database, name: string): Promise<{ id: string; slug: string }> {
+  const id = crypto.randomUUID();
+  const baseSlug = slugify(name) || "church";
+  // Make slug unique by appending short ID suffix if base slug is taken
+  const existing = await db.prepare("SELECT id FROM churches WHERE slug = ?").bind(baseSlug).first();
+  const slug = existing ? `${baseSlug}-${id.slice(0, 6)}` : baseSlug;
+  await db.prepare("INSERT INTO churches (id, name, slug) VALUES (?, ?, ?)").bind(id, name, slug).run();
+  return { id, slug };
+}
+
+/* ─── CLASSES ─── */
+
+export async function getClassesByChurch(db: D1Database, churchId: string) {
+  return db
+    .prepare(`
+      SELECT cl.*,
+             t.id   as teacher_id,
+             t.name as teacher_name,
+             t.email as teacher_email,
+             (SELECT COUNT(*) FROM students s WHERE s.class_id = cl.id) as student_count
+      FROM classes cl
+      LEFT JOIN teachers t ON t.class_id = cl.id AND t.role = 'teacher'
+      WHERE cl.church_id = ?
+      ORDER BY cl.created_at
+    `)
+    .bind(churchId)
+    .all();
+}
+
+export async function getClassCountByChurch(db: D1Database, churchId: string): Promise<number> {
+  const r = await db
+    .prepare("SELECT COUNT(*) as count FROM classes WHERE church_id = ?")
+    .bind(churchId)
+    .first<{ count: number }>();
+  return r?.count ?? 0;
+}
+
+export async function createClass(
+  db: D1Database,
+  { churchId, name, ageGroup }: { churchId: string; name: string; ageGroup: string }
+): Promise<string> {
+  const id = crypto.randomUUID();
+  await db
+    .prepare("INSERT INTO classes (id, church_id, name, age_group, class_code) VALUES (?, ?, ?, ?, ?)")
+    .bind(id, churchId, name, ageGroup, ageGroup.toUpperCase().replace("-", ""))
+    .run();
+  return id;
+}
+
+export async function deleteClass(db: D1Database, classId: string, churchId: string) {
+  return db.prepare("DELETE FROM classes WHERE id = ? AND church_id = ?").bind(classId, churchId).run();
+}
+
+export async function getClassById(db: D1Database, classId: string) {
+  return db.prepare("SELECT * FROM classes WHERE id = ?").bind(classId).first();
+}
+
+/* ─── STUDENTS ─── */
+
+export async function getStudentsByChurch(db: D1Database, churchId: string) {
+  return db
+    .prepare(`
+      SELECT s.*, cl.name as class_name, cl.age_group as class_age_group
+      FROM students s
+      LEFT JOIN classes cl ON cl.id = s.class_id
+      WHERE s.church_id = ?
+      ORDER BY s.name
+    `)
+    .bind(churchId)
+    .all();
+}
+
+export async function getStudentsByClass(db: D1Database, classId: string) {
+  return db
+    .prepare("SELECT * FROM students WHERE class_id = ? ORDER BY name")
+    .bind(classId)
+    .all();
+}
+
 export async function getStudentsByTeacher(db: D1Database, teacherId: string) {
   return db
-    .prepare("SELECT * FROM students WHERE teacher_id = ? ORDER BY name")
+    .prepare(`
+      SELECT s.* FROM students s
+      JOIN teachers t ON t.class_id = s.class_id
+      WHERE t.id = ?
+      ORDER BY s.name
+    `)
     .bind(teacherId)
     .all();
 }
 
 export async function createStudent(
   db: D1Database,
-  teacherId: string,
-  name: string,
-  ageGroup: string
-) {
+  { churchId, name, parentName, parentEmail, ageGroup }: {
+    churchId: string; name: string; parentName: string; parentEmail: string; ageGroup: string;
+  }
+): Promise<{ id: string; magicToken: string }> {
   const id = crypto.randomUUID();
   const magicToken = crypto.randomUUID();
+  const anyTeacher = await db
+    .prepare("SELECT id FROM teachers WHERE church_id = ? LIMIT 1")
+    .bind(churchId)
+    .first<{ id: string }>();
+  if (!anyTeacher) throw new Error("Church has no teachers — cannot create student");
   await db
-    .prepare("INSERT INTO students (id, teacher_id, name, age_group, magic_token) VALUES (?, ?, ?, ?, ?)")
-    .bind(id, teacherId, name, ageGroup, magicToken)
+    .prepare(`INSERT INTO students (id, church_id, name, parent_name, parent_email, age_group, magic_token, teacher_id)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, churchId, name, parentName, parentEmail, ageGroup, magicToken, anyTeacher.id)
     .run();
   return { id, magicToken };
 }
 
-export async function createChurch(db: D1Database, name: string): Promise<string> {
-  const id = crypto.randomUUID();
-  await db.prepare("INSERT INTO churches (id, name) VALUES (?, ?)").bind(id, name).run();
-  return id;
+export async function assignStudentToClass(
+  db: D1Database,
+  studentId: string,
+  classId: string | null,
+  churchId: string
+) {
+  return db
+    .prepare("UPDATE students SET class_id = ? WHERE id = ? AND church_id = ?")
+    .bind(classId, studentId, churchId)
+    .run();
 }
 
-export async function createTeacher(
-  db: D1Database,
-  {
-    churchId,
-    name,
-    email,
-    passwordHash,
-    ageGroup,
-  }: {
-    churchId: string;
-    name: string;
-    email: string;
-    passwordHash: string;
-    ageGroup: string;
-  }
-): Promise<string> {
-  const id = crypto.randomUUID();
-  await db
-    .prepare(
-      "INSERT INTO teachers (id, church_id, name, email, password_hash, age_group) VALUES (?, ?, ?, ?, ?, ?)"
-    )
-    .bind(id, churchId, name, email, passwordHash, ageGroup)
+export async function autoAssignStudentsByAge(db: D1Database, churchId: string) {
+  // Assign each unclassed student to the class matching their age group (if one exists)
+  return db
+    .prepare(`
+      UPDATE students
+      SET class_id = (
+        SELECT id FROM classes
+        WHERE church_id = students.church_id
+          AND age_group = students.age_group
+        LIMIT 1
+      )
+      WHERE church_id = ?
+        AND class_id IS NULL
+        AND EXISTS (
+          SELECT 1 FROM classes WHERE church_id = ? AND age_group = students.age_group
+        )
+    `)
+    .bind(churchId, churchId)
     .run();
-  return id;
+}
+
+export async function updateStudent(
+  db: D1Database,
+  studentId: string,
+  churchId: string,
+  fields: { name?: string; parentName?: string; parentEmail?: string; ageGroup?: string }
+) {
+  const sets: string[] = [];
+  const vals: any[] = [];
+  if (fields.name        !== undefined) { sets.push("name = ?");         vals.push(fields.name); }
+  if (fields.parentName  !== undefined) { sets.push("parent_name = ?");  vals.push(fields.parentName); }
+  if (fields.parentEmail !== undefined) { sets.push("parent_email = ?"); vals.push(fields.parentEmail); }
+  if (fields.ageGroup    !== undefined) { sets.push("age_group = ?");    vals.push(fields.ageGroup); }
+  if (sets.length === 0) return;
+  vals.push(studentId, churchId);
+  return db.prepare(`UPDATE students SET ${sets.join(", ")} WHERE id = ? AND church_id = ?`).bind(...vals).run();
+}
+
+export async function deleteStudent(db: D1Database, studentId: string, churchId: string) {
+  return db
+    .prepare("DELETE FROM students WHERE id = ? AND church_id = ?")
+    .bind(studentId, churchId)
+    .run();
+}
+
+export async function updateTeacherPassword(db: D1Database, teacherId: string, passwordHash: string) {
+  return db.prepare("UPDATE teachers SET password_hash = ? WHERE id = ?").bind(passwordHash, teacherId).run();
+}
+
+export async function createResetToken(db: D1Database, teacherId: string): Promise<string> {
+  const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+  const expiresAt = Math.floor(Date.now() / 1000) + 3600; // 1 hour
+  const id = crypto.randomUUID();
+  // Invalidate any existing unused tokens for this teacher
+  await db.prepare("UPDATE password_reset_tokens SET used = 1 WHERE teacher_id = ? AND used = 0")
+    .bind(teacherId).run();
+  await db.prepare("INSERT INTO password_reset_tokens (id, teacher_id, token, expires_at) VALUES (?, ?, ?, ?)")
+    .bind(id, teacherId, token, expiresAt).run();
+  return token;
+}
+
+export async function getResetToken(db: D1Database, token: string) {
+  return db.prepare("SELECT * FROM password_reset_tokens WHERE token = ? AND used = 0").bind(token).first();
+}
+
+export async function consumeResetToken(db: D1Database, token: string) {
+  return db.prepare("UPDATE password_reset_tokens SET used = 1 WHERE token = ?").bind(token).run();
+}
+
+export async function createWeekWithLessons(
+  db: D1Database,
+  weekId: number,
+  title: string,
+  theme: string,
+  bigTruth: string
+) {
+  await db.prepare("INSERT INTO weeks (id, title, theme, big_truth) VALUES (?, ?, ?, ?)")
+    .bind(weekId, title, theme, bigTruth).run();
+
+  const defaultLesson = (ag: string) => ({
+    bible_teaching: JSON.stringify(["To be added"]),
+    key_points:     JSON.stringify(["To be added"]),
+    workbook:       JSON.stringify({ activity: "Activity", prompt: "Prompt", prayerGuide: "Prayer guide" }),
+    teaching_extra: "{}",
+  });
+
+  for (const ag of ["0-4", "5-9", "10-12", "13-19"]) {
+    const id = crypto.randomUUID();
+    const dl = defaultLesson(ag);
+    await db.prepare(`
+      INSERT INTO lessons (id, week_id, age_group, memory_verse, memory_verse_ref, bible_teaching, key_points, life_application, workbook, teaching_extra)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(id, weekId, ag, "Verse to be added", "Reference", dl.bible_teaching, dl.key_points, "Life application to be added", dl.workbook, dl.teaching_extra).run();
+  }
+}
+
+export async function getStudentByToken(db: D1Database, token: string) {
+  return db.prepare("SELECT * FROM students WHERE magic_token = ?").bind(token).first();
+}
+
+/* ─── ATTENDANCE ─── */
+
+export async function getAttendanceByClassAndWeek(db: D1Database, classId: string, weekId: number) {
+  return db
+    .prepare("SELECT student_id FROM attendance WHERE class_id = ? AND week_id = ?")
+    .bind(classId, weekId)
+    .all();
+}
+
+export async function markAttendance(db: D1Database, studentId: string, classId: string, weekId: number) {
+  const id = crypto.randomUUID();
+  return db
+    .prepare("INSERT OR IGNORE INTO attendance (id, student_id, class_id, week_id) VALUES (?, ?, ?, ?)")
+    .bind(id, studentId, classId, weekId)
+    .run();
+}
+
+export async function unmarkAttendance(db: D1Database, studentId: string, classId: string, weekId: number) {
+  return db
+    .prepare("DELETE FROM attendance WHERE student_id = ? AND class_id = ? AND week_id = ?")
+    .bind(studentId, classId, weekId)
+    .run();
+}
+
+/* ─── COMPLETIONS (parent view) ─── */
+
+export async function getCompletionsByStudent(db: D1Database, studentId: string) {
+  return db
+    .prepare(`
+      SELECT c.*, w.title as week_title
+      FROM completions c JOIN weeks w ON w.id = c.week_id
+      WHERE c.student_id = ? ORDER BY c.week_id DESC
+    `)
+    .bind(studentId)
+    .all();
+}
+
+export async function markComplete(db: D1Database, studentId: string, weekId: number) {
+  const id = crypto.randomUUID();
+  return db
+    .prepare("INSERT OR IGNORE INTO completions (id, student_id, week_id) VALUES (?, ?, ?)")
+    .bind(id, studentId, weekId)
+    .run();
 }

@@ -34,7 +34,7 @@ export default function LoginPage() {
     <main className="min-h-screen flex items-center justify-center bg-gradient-to-b from-yellow-50 to-orange-50 p-6">
       <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm space-y-6">
         <div className="text-center">
-          <h1 className="text-3xl font-extrabold text-orange-500">Little Disciples</h1>
+          <h1 className="text-3xl font-extrabold text-orange-500">The Growing Disciples</h1>
           <p className="text-gray-500 text-sm mt-1">Teacher Login</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
