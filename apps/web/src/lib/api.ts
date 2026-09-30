@@ -2,6 +2,28 @@ import { authHeaders, getToken } from "./auth";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
+/**
+ * User-facing message for a failed response. Prefers the API's JSON `{ error }`; when the body is
+ * not JSON (e.g. a plain-text 500 or a proxy/HTML error page) falls back to a friendly message
+ * instead of surfacing "Request failed: 500".
+ */
+function errorMessage(status: number, data: unknown): string {
+  if (data && typeof data === "object" && typeof (data as any).error === "string" && (data as any).error) {
+    return (data as any).error;
+  }
+  if (status === 401) return "Unauthorized";
+  if (status === 403) return "You don't have access to that.";
+  if (status === 404) return "We couldn't find that. It may have been removed.";
+  if (status === 429) return "Too many attempts. Please wait a moment and try again.";
+  if (status >= 500) return "Something went wrong on our side. Please try again in a moment.";
+  return "Something went wrong. Please try again.";
+}
+
+function parseBody(body: string): unknown {
+  if (!body) return null;
+  try { return JSON.parse(body); } catch { return null; }
+}
+
 async function req<T = any>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     ...init,
@@ -12,9 +34,10 @@ async function req<T = any>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   const body = await res.text();
-  const data = body ? (() => { try { return JSON.parse(body); } catch { return body; } })() : null;
-  if (!res.ok) throw new Error((data && data.error) || `Request failed: ${res.status}`);
-  return data as T;
+  const data = parseBody(body);
+  if (!res.ok) throw new Error(errorMessage(res.status, data));
+  // A 2xx with a non-JSON body is passed through as text (previous behaviour).
+  return (data ?? (body || null)) as T;
 }
 
 export const api = {
@@ -52,12 +75,12 @@ async function childReq<T>(path: string, token: string): Promise<ChildResult<T>>
   const sep = path.includes("?") ? "&" : "?";
   const res = await fetch(`${BASE}${path}${sep}token=${encodeURIComponent(token)}`);
   const body = await res.text();
-  const data = body ? (() => { try { return JSON.parse(body); } catch { return null; } })() : null;
+  const data = parseBody(body) as any;
   if (!res.ok) {
     return {
       ok: false,
       status: res.status,
-      error: (data && data.error) || `Request failed: ${res.status}`,
+      error: errorMessage(res.status, data),
       ageGroup: data && typeof data.ageGroup === "string" ? data.ageGroup : undefined,
     };
   }

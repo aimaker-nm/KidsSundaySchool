@@ -127,8 +127,39 @@ export async function createTeacher(
   return id;
 }
 
-export async function deleteTeacher(db: D1Database, teacherId: string, churchId: string) {
-  return db.prepare("DELETE FROM teachers WHERE id = ? AND church_id = ?").bind(teacherId, churchId).run();
+/**
+ * Delete a teacher of `churchId` together with the rows that reference it. Returns true when a
+ * teacher was deleted, false when no such teacher exists in this church (nothing is changed).
+ *
+ * Dependents handled, in one atomic batch:
+ *  - password_reset_tokens.teacher_id (FK → teachers, no cascade) are deleted.
+ *  - students.teacher_id (legacy link, FK → teachers). On a fresh DB it is nullable with
+ *    ON DELETE SET NULL, but on production it is still NOT NULL with no ON DELETE action, so the
+ *    students are re-pointed to another teacher of the same church (the admin first). If there is
+ *    no other teacher the value is left as is (fresh DB: SET NULL takes over).
+ *  - teachers.class_id / classes.teacher_id have no FK and need nothing.
+ */
+export async function deleteTeacher(db: D1Database, teacherId: string, churchId: string): Promise<boolean> {
+  const exists = await db
+    .prepare("SELECT 1 FROM teachers WHERE id = ? AND church_id = ? AND role <> 'admin'")
+    .bind(teacherId, churchId)
+    .first();
+  if (!exists) return false;
+  const res = await db.batch([
+    db.prepare("DELETE FROM password_reset_tokens WHERE teacher_id = ?").bind(teacherId),
+    db.prepare(`
+      UPDATE students
+      SET teacher_id = COALESCE(
+        (SELECT id FROM teachers
+          WHERE church_id = ? AND id <> ?
+          ORDER BY (role = 'admin') DESC, created_at
+          LIMIT 1),
+        teacher_id)
+      WHERE teacher_id = ?
+    `).bind(churchId, teacherId, teacherId),
+    db.prepare("DELETE FROM teachers WHERE id = ? AND church_id = ?").bind(teacherId, churchId),
+  ]);
+  return (res[2].meta?.changes ?? 0) > 0;
 }
 
 /**
@@ -150,6 +181,23 @@ export async function linkTeacherToClass(
     .bind(classId, teacherId, churchId)
     .run();
   return (res.meta?.changes ?? 0) > 0;
+}
+
+/**
+ * Session check for authMiddleware: does the account behind a JWT still exist with the same
+ * church and role? One primary-key lookup.
+ */
+export async function accountExists(
+  db: D1Database,
+  { id, role, churchId }: { id: string; role: string; churchId: string }
+): Promise<boolean> {
+  const row = role === "superadmin"
+    ? await db.prepare("SELECT 1 AS ok FROM super_admins WHERE id = ?").bind(id).first()
+    : await db
+        .prepare("SELECT 1 AS ok FROM teachers WHERE id = ? AND church_id = ? AND COALESCE(role, 'teacher') = ?")
+        .bind(id, churchId, role)
+        .first();
+  return row !== null;
 }
 
 /* ─── CHURCHES ─── */
@@ -185,15 +233,30 @@ export async function updateChurch(
   return db.prepare("UPDATE churches SET name = ?, slug = ? WHERE id = ?").bind(name, slug, id).run();
 }
 
+/**
+ * Delete a church and everything that belongs to it, children before parents, in one atomic batch.
+ * "Its students" also covers legacy rows with church_id NULL whose teacher_id points at one of the
+ * church's teachers (students.church_id was added later and is nullable); those would otherwise
+ * block the teachers delete through the legacy students.teacher_id FK.
+ */
 export async function deleteChurchCascade(db: D1Database, churchId: string) {
-  // Order matters: delete children before parents
-  await db.prepare(`DELETE FROM attendance WHERE class_id IN (SELECT id FROM classes WHERE church_id = ?)`).bind(churchId).run();
-  await db.prepare(`DELETE FROM completions WHERE student_id IN (SELECT id FROM students WHERE church_id = ?)`).bind(churchId).run();
-  await db.prepare(`DELETE FROM password_reset_tokens WHERE teacher_id IN (SELECT id FROM teachers WHERE church_id = ?)`).bind(churchId).run();
-  await db.prepare("DELETE FROM students WHERE church_id = ?").bind(churchId).run();
-  await db.prepare("DELETE FROM classes  WHERE church_id = ?").bind(churchId).run();
-  await db.prepare("DELETE FROM teachers WHERE church_id = ?").bind(churchId).run();
-  await db.prepare("DELETE FROM churches WHERE id = ?").bind(churchId).run();
+  const churchStudents = `
+    SELECT id FROM students
+    WHERE church_id = ?
+       OR (church_id IS NULL AND teacher_id IN (SELECT id FROM teachers WHERE church_id = ?))`;
+  await db.batch([
+    db.prepare(`
+      DELETE FROM attendance
+      WHERE class_id IN (SELECT id FROM classes WHERE church_id = ?)
+         OR student_id IN (${churchStudents})
+    `).bind(churchId, churchId, churchId),
+    db.prepare(`DELETE FROM completions WHERE student_id IN (${churchStudents})`).bind(churchId, churchId),
+    db.prepare(`DELETE FROM password_reset_tokens WHERE teacher_id IN (SELECT id FROM teachers WHERE church_id = ?)`).bind(churchId),
+    db.prepare(`DELETE FROM students WHERE id IN (${churchStudents})`).bind(churchId, churchId),
+    db.prepare("DELETE FROM classes  WHERE church_id = ?").bind(churchId),
+    db.prepare("DELETE FROM teachers WHERE church_id = ?").bind(churchId),
+    db.prepare("DELETE FROM churches WHERE id = ?").bind(churchId),
+  ]);
 }
 
 export async function createChurch(db: D1Database, name: string): Promise<{ id: string; slug: string }> {
@@ -245,8 +308,21 @@ export async function createClass(
   return id;
 }
 
-export async function deleteClass(db: D1Database, classId: string, churchId: string) {
-  return db.prepare("DELETE FROM classes WHERE id = ? AND church_id = ?").bind(classId, churchId).run();
+/**
+ * Delete a class of `churchId` and detach everything that points at it, in one atomic batch:
+ * its attendance rows are deleted, students.class_id / teachers.class_id links are cleared
+ * (none of these have an FK, so this only prevents orphans). Returns false when the class is
+ * not in this church (nothing is changed).
+ */
+export async function deleteClass(db: D1Database, classId: string, churchId: string): Promise<boolean> {
+  const inChurch = "IN (SELECT id FROM classes WHERE id = ? AND church_id = ?)";
+  const res = await db.batch([
+    db.prepare(`DELETE FROM attendance WHERE class_id ${inChurch}`).bind(classId, churchId),
+    db.prepare(`UPDATE students SET class_id = NULL WHERE class_id ${inChurch}`).bind(classId, churchId),
+    db.prepare(`UPDATE teachers SET class_id = NULL WHERE class_id ${inChurch}`).bind(classId, churchId),
+    db.prepare("DELETE FROM classes WHERE id = ? AND church_id = ?").bind(classId, churchId),
+  ]);
+  return (res[3].meta?.changes ?? 0) > 0;
 }
 
 /** Fetch a class, scoped to its church. Returns null when the class is not in `churchId`. */
@@ -312,7 +388,7 @@ export async function createStudent(
   const id = crypto.randomUUID();
   const magicToken = crypto.randomUUID();
   const anyTeacher = await db
-    .prepare("SELECT id FROM teachers WHERE church_id = ? LIMIT 1")
+    .prepare("SELECT id FROM teachers WHERE church_id = ? ORDER BY (role = 'admin') DESC, created_at LIMIT 1")
     .bind(churchId)
     .first<{ id: string }>();
   if (!anyTeacher) throw new Error("Church has no teachers — cannot create student");
@@ -394,11 +470,19 @@ export async function updateStudent(
   return db.prepare(`UPDATE students SET ${sets.join(", ")} WHERE id = ? AND church_id = ?`).bind(...vals).run();
 }
 
-export async function deleteStudent(db: D1Database, studentId: string, churchId: string) {
-  return db
-    .prepare("DELETE FROM students WHERE id = ? AND church_id = ?")
-    .bind(studentId, churchId)
-    .run();
+/**
+ * Delete a student of `churchId` with their completions (FK → students, no cascade) and attendance
+ * (no FK, would be orphaned), in one atomic batch. Every statement is scoped to the church, so an id
+ * from another church changes nothing. Returns true when a student was deleted.
+ */
+export async function deleteStudent(db: D1Database, studentId: string, churchId: string): Promise<boolean> {
+  const inChurch = "IN (SELECT id FROM students WHERE id = ? AND church_id = ?)";
+  const res = await db.batch([
+    db.prepare(`DELETE FROM completions WHERE student_id ${inChurch}`).bind(studentId, churchId),
+    db.prepare(`DELETE FROM attendance  WHERE student_id ${inChurch}`).bind(studentId, churchId),
+    db.prepare("DELETE FROM students WHERE id = ? AND church_id = ?").bind(studentId, churchId),
+  ]);
+  return (res[2].meta?.changes ?? 0) > 0;
 }
 
 export async function updateTeacherPassword(db: D1Database, teacherId: string, passwordHash: string) {

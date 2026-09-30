@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { HTTPException } from "hono/http-exception";
 import { authRoutes } from "./routes/auth";
 import { teacherRoutes } from "./routes/teacher";
 import { magicLinkRoutes } from "./routes/magic-link";
@@ -40,6 +41,14 @@ app.use("*", cors({
   allowHeaders: ["Authorization", "Content-Type", "X-Setup-Secret"],
   maxAge: 600,
 }));
+
+/* Unhandled errors (e.g. a D1 constraint failure) become a JSON 500 instead of Hono's plain-text
+   "Internal Server Error", so the web client can always parse the body. Details stay in the logs. */
+app.onError((err, c) => {
+  if (err instanceof HTTPException) return err.getResponse();
+  console.error(`${c.req.method} ${new URL(c.req.url).pathname} failed:`, err);
+  return c.json({ error: "Something went wrong" }, 500);
+});
 
 app.get("/", (c) => c.json({ status: "ok", app: "Kids Sunday School API" }));
 

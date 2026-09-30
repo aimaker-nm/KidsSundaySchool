@@ -85,9 +85,9 @@ describe("admin routes are church-scoped", () => {
     expect(bClasses.json[0].student_count).toBe(1);
   });
 
-  it("DELETE /admin/students/:id and /admin/teachers/:id are no-ops across churches", async () => {
-    expect((await del(`/admin/students/${B.studentId}`, { token: A.token })).status).toBe(200);
-    expect((await del(`/admin/teachers/${B.teacherId}`, { token: A.token })).status).toBe(200);
+  it("DELETE /admin/students/:id and /admin/teachers/:id are 404 no-ops across churches", async () => {
+    expect((await del(`/admin/students/${B.studentId}`, { token: A.token })).status).toBe(404);
+    expect((await del(`/admin/teachers/${B.teacherId}`, { token: A.token })).status).toBe(404);
     expect((await get("/admin/students", { token: B.token })).json.map((s: any) => s.id)).toEqual([B.studentId]);
     expect((await get("/admin/teachers", { token: B.token })).json.map((t: any) => t.id)).toEqual([B.teacherId]);
   });

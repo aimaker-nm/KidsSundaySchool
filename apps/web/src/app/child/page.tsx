@@ -62,8 +62,16 @@ export default function ChildPage() {
   const tiles = Array.from({ length: totalWeeks }, (_, i) => {
     const id = i + 1;
     const c = doneByWeek.get(id);
-    return { id, done: !!c, title: c?.weekTitle ?? (currentWeek?.id === id ? currentWeek.title : "") };
+    // done: star. current: this week's lesson (age-tint outline). past: an earlier week not marked
+    // complete (neutral, not "locked"). future: only a week after the current one gets the padlock.
+    const state: "done" | "current" | "past" | "future" =
+      c ? "done"
+      : currentWeek?.id === id ? "current"
+      : currentWeek && id > currentWeek.id ? "future"
+      : "past";
+    return { id, done: !!c, state, title: c?.weekTitle ?? (currentWeek?.id === id ? currentWeek.title : "") };
   });
+  const TILE_STATUS = { done: "done", current: "this week", past: "not done yet", future: "coming soon" } as const;
   const doneCount = tiles.filter((t) => t.done).length;
 
   const go = (sub: "teaching" | "video" | "workbook") => () => {
@@ -157,15 +165,25 @@ export default function ChildPage() {
               <ul className="mt-2.5 md:mt-3 grid grid-cols-3 gap-2 list-none p-0 m-0">
                 {tiles.map((t) => (
                   <li key={t.id} title={t.title || `Week ${t.id}`}
-                    aria-label={`Week ${t.id}${t.title ? `, ${t.title}` : ""}: ${t.done ? "done" : "not yet"}`}
+                    aria-label={`Week ${t.id}${t.title ? `, ${t.title}` : ""}: ${TILE_STATUS[t.state]}`}
                     className={`aspect-square rounded-2xl flex flex-col items-center justify-center text-center p-1.5 gap-0.5 ${
-                      t.done
+                      t.state === "done"
                         ? "bg-gradient-to-br from-ld-accent to-ld-secondary text-ld-text shadow-[0_4px_0_#D9A900]"
+                        : t.state === "current"
+                        ? `${A.soft} border-2 ${A.border} text-ld-text`
+                        : t.state === "past"
+                        ? "bg-white border-2 border-[#DED6EA] text-[#6B5E85]"
                         : "bg-white border-2 border-dashed border-[#DED6EA] text-[#9C92B0]"
                     }`}>
-                    <Icon name={t.done ? "star" : "lock"} className="w-[22px] h-[22px]" />
+                    {t.state === "done" && <Icon name="star" className="w-[22px] h-[22px]" />}
+                    {t.state === "future" && <Icon name="lock" className="w-[22px] h-[22px]" />}
+                    {t.state === "current" && (
+                      <span className={`${A.solid} text-white text-[9.5px] font-extrabold px-2 py-0.5 rounded-full`}>This week</span>
+                    )}
                     <span className="font-display font-semibold text-xs">Week {t.id}</span>
-                    {t.title && <span className="text-[9.5px] leading-[1.15] font-bold line-clamp-2">{t.title}</span>}
+                    {t.state === "past"
+                      ? <span className="text-[9.5px] leading-[1.15] font-bold">Not done yet</span>
+                      : t.title && <span className="text-[9.5px] leading-[1.15] font-bold line-clamp-2">{t.title}</span>}
                   </li>
                 ))}
               </ul>

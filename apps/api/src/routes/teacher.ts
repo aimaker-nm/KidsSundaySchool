@@ -68,7 +68,8 @@ teacherRoutes.get("/students", async (c) => {
       byStudent.set(row.student_id, list);
     }
   }
-  return c.json(students.map((s) => ({ ...s, completed_weeks: byStudent.get(s.id) ?? [] })));
+  // magic_token is the parent's login secret: teachers never need it, so it is not returned.
+  return c.json(students.map(({ magic_token: _omit, ...s }) => ({ ...s, completed_weeks: byStudent.get(s.id) ?? [] })));
 });
 
 /* Students in this teacher's class who have completed the given week → { studentIds } */

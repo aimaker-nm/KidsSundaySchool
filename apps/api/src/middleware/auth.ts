@@ -1,5 +1,6 @@
 import { Context, Next } from "hono";
 import { AppEnv } from "../index";
+import { accountExists } from "@kss/db";
 
 export type JWTPayload = {
   sub: string;
@@ -24,9 +25,16 @@ export async function authMiddleware(c: Context<AppEnv>, next: Next) {
     const expired = err instanceof Error && err.message === "Token expired";
     return c.json({ error: expired ? "Session expired" : "Invalid token" }, 401);
   }
+  // A valid signature is not enough: the account may have been deleted (or moved/changed role)
+  // since the token was issued. One primary-key lookup; 401 "Session expired" makes the web app log out.
+  const role = payload.role ?? "teacher";
+  const churchId = payload.churchId ?? "";
+  if (!(await accountExists(c.env.DB, { id: payload.sub, role, churchId }))) {
+    return c.json({ error: "Session expired" }, 401);
+  }
   c.set("teacherId", payload.sub);
-  c.set("churchId", payload.churchId ?? "");
-  c.set("role", payload.role ?? "teacher");
+  c.set("churchId", churchId);
+  c.set("role", role);
   c.set("slug", payload.slug ?? "");
   await next();
 }

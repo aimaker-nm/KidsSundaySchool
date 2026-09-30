@@ -4,7 +4,7 @@ import { authMiddleware, adminMiddleware } from "../middleware/auth";
 import {
   getClassesByChurch, getClassCountByChurch, createClass, deleteClass, getClassById,
   getStudentsByChurch, getStudentsByClass, createStudent, assignStudentToClass,
-  autoAssignStudentsByAge, deleteStudent, updateStudent, unassignStudentsFromClass,
+  autoAssignStudentsByAge, deleteStudent, updateStudent,
   createTeacher, deleteTeacher, getTeachersByChurch, linkTeacherToClass,
   updateTeacherPassword,
   getAllWeeks, getAttendanceByClassAndWeek, markAttendance, unmarkAttendance,
@@ -100,7 +100,8 @@ adminRoutes.put("/students/:id", async (c) => {
 });
 
 adminRoutes.delete("/students/:id", async (c) => {
-  await deleteStudent(c.env.DB, c.req.param("id"), c.get("churchId"));
+  const ok = await deleteStudent(c.env.DB, c.req.param("id"), c.get("churchId"));
+  if (!ok) return c.json({ error: "Student not found" }, 404);
   return c.json({ success: true });
 });
 
@@ -136,7 +137,8 @@ adminRoutes.post("/teachers", async (c) => {
 });
 
 adminRoutes.delete("/teachers/:id", async (c) => {
-  await deleteTeacher(c.env.DB, c.req.param("id"), c.get("churchId"));
+  const ok = await deleteTeacher(c.env.DB, c.req.param("id"), c.get("churchId"));
+  if (!ok) return c.json({ error: "Teacher not found" }, 404);
   return c.json({ success: true });
 });
 
@@ -228,14 +230,12 @@ adminRoutes.delete("/classes/:id", async (c) => {
 
   if (!(await getClassById(c.env.DB, classId, churchId))) return c.json({ error: "Class not found" }, 404);
 
-  // Unassign all students from this class (scoped to this church)
-  await unassignStudentsFromClass(c.env.DB, classId, churchId);
-
   // Delete assigned teacher
   const teachers = await getTeachersByChurch(c.env.DB, churchId) as any;
   const ct = teachers.results?.find((t: any) => t.class_id === classId && t.role === "teacher");
   if (ct) await deleteTeacher(c.env.DB, ct.id, churchId);
 
+  // Deletes the class's attendance and clears students/teachers class links in the same batch
   await deleteClass(c.env.DB, classId, churchId);
   return c.json({ success: true });
 });
