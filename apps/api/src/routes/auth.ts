@@ -92,7 +92,7 @@ authRoutes.post("/forgot-password", rateLimit({ limit: 10, windowMs: 60_000 }), 
     const sent = await sendEmail(
       c.env.BREVO_API_KEY,
       { email: teacher.email, name: teacher.name },
-      "Reset your Little Disciples password",
+      "Reset your Growing Disciples password",
       resetLinkEmail(teacher.name, resetLink),
     );
     if (!sent) {

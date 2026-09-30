@@ -47,7 +47,7 @@ export function magicLinkEmail(childName: string, parentName: string, link: stri
   return `
     <div style="font-family:sans-serif;max-width:560px;margin:auto;padding:24px">
       <h2 style="color:#4f46e5">Hi ${parent}!</h2>
-      <p>Your child <strong>${child}</strong> has been enrolled in Little Disciples.</p>
+      <p>Your child <strong>${child}</strong> has been enrolled in The Growing Disciples.</p>
       <p>Use the button below to access their lessons each week — no password needed.</p>
       <a href="${href}" style="display:inline-block;margin:16px 0;padding:12px 24px;background:#4f46e5;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">
         Open ${child}'s Lessons
