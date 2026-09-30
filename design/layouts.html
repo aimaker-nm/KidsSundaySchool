@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Growing Disciples Layouts</title>
+<meta name="description" content="Layout mockups for the four key screens of The Growing Disciples app in the Sunrise Storybook direction: landing, admin dashboard, lesson page and parent/child home. For approval before implementation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ============ Sunrise Storybook tokens (direction A, exact) ============ */
+  :root {
+    --p: #5B2C9F; --p-dk: #3E1B72; --p-soft: #EFE7F8;
+    --s: #F58A1F; --a: #FFD23F; --bg: #FFF8EA; --tx: #2A1A4A; --surface: #ffffff;
+    --age1: #F97316; --age1-soft: #FFEBDD; --age2: #4CAF50; --age2-soft: #E3F4E4;
+    --age3: #2F80ED; --age3-soft: #E1ECFC; --age4: #E84393; --age4-soft: #FBE1EE;
+    --fd: 'Fredoka', sans-serif; --fb: 'Nunito', sans-serif;
+    --r: 18px; --r-sm: 12px; --shadow: 0 10px 28px rgba(91,44,159,.14); --btn-shadow: 0 4px 0 var(--p-dk);
+    --hero: linear-gradient(135deg, #FFD23F 0%, #F58A1F 55%, #F06A2B 100%);
+    --hero-tx: #2A1A4A;
+
+    /* page chrome (neutral, not part of the brand) */
+    --ink: #1f1a2e; --paper: #fbfaf7; --card: #ffffff; --line: #e6e2dc; --muted: #6b6478;
+  }
+
+  /* ============ page chrome ============ */
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--fb), system-ui, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+  h1, h2, h3, h4, p, ul, ol { margin: 0; }
+  h1 { font-family: var(--fd); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; }
+  h2 { font-family: var(--fd); font-weight: 600; font-size: clamp(22px, 3vw, 28px); margin-bottom: 6px; }
+  h3.sub { font-family: var(--fd); font-weight: 600; font-size: 18px; margin: 26px 0 8px; }
+  .lead { color: var(--muted); max-width: 760px; }
+  .eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; color: var(--muted); margin-bottom: 8px; }
+  .note { font-size: 13px; color: var(--muted); }
+  section.screen-sec { padding: 44px 0; border-top: 1px solid var(--line); }
+  header.hdr { padding: 44px 0 28px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f1eee9; padding: 1px 5px; border-radius: 4px; }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .toc a { text-decoration: none; color: var(--tx); font-weight: 700; font-size: 14px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; }
+  .toc a:hover { border-color: var(--p); color: var(--p); }
+
+  /* frames */
+  .frames { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 18px; align-items: start; }
+  @media (min-width: 1000px) { .frames.two { grid-template-columns: minmax(0, 1fr) 390px; } }
+  figure.frame { margin: 0; min-width: 0; }
+  figure.frame figcaption { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
+  figure.frame figcaption i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--p); }
+  .vp { width: 100%; overflow: auto; position: relative; }
+  .vp.js { overflow: hidden; }
+  .screen { transform-origin: top left; position: relative; }
+  .desk .screen { width: 1100px; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 0 rgba(0,0,0,.04), 0 18px 40px rgba(42,26,74,.16); border: 1px solid var(--line); }
+  .desk .chrome { height: 30px; background: #f1eee9; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+  .desk .chrome b { width: 10px; height: 10px; border-radius: 50%; background: #d9d4cc; display: inline-block; }
+  .desk .chrome span { margin-left: 10px; flex: 1; height: 16px; border-radius: 8px; background: #fff; font-size: 10px; color: var(--muted); line-height: 16px; padding: 0 10px; font-family: ui-monospace, Menlo, monospace; }
+  figure.phone { width: 390px; max-width: 100%; }
+  .phone .screen { width: 390px; border-radius: 44px; border: 10px solid #2A1A4A; overflow: hidden; box-shadow: 0 18px 40px rgba(42,26,74,.22); background: var(--bg); }
+  .phone .notch { height: 26px; display: flex; align-items: center; justify-content: center; }
+  .phone .notch i { width: 96px; height: 8px; border-radius: 4px; background: #2A1A4A; }
+  .stack { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+
+  /* callouts */
+  .rel { position: relative; }
+  .co { position: absolute; top: -10px; left: -10px; width: 24px; height: 24px; border-radius: 50%; background: var(--tx); color: #fff; font: 700 13px/24px var(--fd); text-align: center; z-index: 6; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0,0,0,.25); }
+  .co.r { left: auto; right: -10px; }
+  .callouts { margin-top: 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .callout { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 14px 46px; position: relative; font-size: 14px; }
+  .callout .n { position: absolute; top: 14px; left: 14px; width: 22px; height: 22px; border-radius: 50%; background: var(--tx); color: #fff; font: 700 12px/22px var(--fd); text-align: center; }
+  .callout b { display: block; margin-bottom: 3px; font-family: var(--fd); font-weight: 600; font-size: 15px; color: var(--tx); }
+  .callout .chg { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #9A4B00; background: #FFEBDD; padding: 2px 8px; border-radius: 999px; }
+  .callout .keep { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #256B2A; background: #E3F4E4; padding: 2px 8px; border-radius: 999px; }
+
+  /* decisions */
+  .decisions { padding: 44px 0 70px; border-top: 1px solid var(--line); }
+  .decisions ol { padding-left: 22px; margin-top: 14px; display: grid; gap: 12px; }
+  .decisions li b { display: block; font-family: var(--fd); font-weight: 600; font-size: 16px; color: var(--tx); }
+  .decisions li span { color: var(--muted); font-size: 14px; }
+  .decisions li em { font-style: normal; font-weight: 800; color: var(--p); }
+
+  /* ============ mockup UI kit (scoped to .mk) ============ */
+  .mk { font-family: var(--fb); color: var(--tx); background: var(--bg); font-size: 14px; line-height: 1.45; }
+  .mk * { box-sizing: border-box; }
+  .mk h1, .mk h2, .mk h3, .mk h4 { font-family: var(--fd); font-weight: 700; line-height: 1.12; margin: 0; }
+  .mk p { margin: 0; }
+  .mk .fd { font-family: var(--fd); font-weight: 600; }
+  .mk .muted { color: #6B5E85; }
+  .mk .b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--fd); font-weight: 600; font-size: 14px; background: var(--p); color: #fff; border: 0; border-radius: var(--r-sm); padding: 9px 16px; box-shadow: var(--btn-shadow); white-space: nowrap; }
+  .mk .b.ghost { background: var(--surface); color: var(--p); box-shadow: none; border: 2px solid var(--p); padding: 7px 14px; }
+  .mk .b.acc { background: var(--a); color: var(--tx); box-shadow: 0 4px 0 #D9A900; }
+  .mk .b.sec { background: var(--s); color: #fff; box-shadow: 0 4px 0 #C25F00; }
+  .mk .b.g2 { background: var(--age2); color: #fff; box-shadow: 0 4px 0 #2E7D32; }
+  .mk .b.sm { font-size: 12px; padding: 6px 11px; box-shadow: none; }
+  .mk .b.soft { background: var(--p-soft); color: var(--p); box-shadow: none; }
+  .mk .b.wide { width: 100%; }
+  .mk .b.big { font-size: 16px; padding: 13px 20px; border-radius: 14px; }
+  .mk .bd { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: 11px; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .mk .bd.age1 { background: var(--age1-soft); color: #B4480A; }
+  .mk .bd.age2 { background: var(--age2-soft); color: #256B2A; }
+  .mk .bd.age3 { background: var(--age3-soft); color: #1B4FA0; }
+  .mk .bd.age4 { background: var(--age4-soft); color: #B0246C; }
+  .mk .bd.solid { background: var(--p); color: #fff; }
+  .mk .bd.new { background: var(--a); color: var(--tx); }
+  .mk .bd.warn { background: #FFEBDD; color: #9A4B00; }
+  .mk .bd.ok { background: var(--age2-soft); color: #256B2A; }
+  .mk .c { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; }
+  .mk .c.flat { box-shadow: none; border: 1px solid rgba(42,26,74,.08); }
+  .mk .in { display: flex; align-items: center; height: 40px; border: 2px solid #E6DFF0; background: #fff; border-radius: var(--r-sm); padding: 0 12px; color: #9C92B0; font-size: 13px; }
+  .mk .in.sm { height: 34px; font-size: 12px; }
+  .mk .sel { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; height: 34px; border: 2px solid #E6DFF0; background: #fff; border-radius: 10px; padding: 0 10px; font-size: 12px; font-weight: 700; color: var(--tx); min-width: 150px; }
+  .mk .sel.warn { border-color: var(--s); background: #FFF4E8; color: #9A4B00; }
+  .mk .sel svg { width: 12px; height: 12px; flex: none; }
+  .mk .lbl { display: block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6B5E85; margin-bottom: 5px; }
+  .mk .row { display: flex; align-items: center; gap: 10px; }
+  .mk .row.wrap { flex-wrap: wrap; }
+  .mk .grow { flex: 1; min-width: 0; }
+  .mk .ico { width: 18px; height: 18px; flex: none; }
+  .mk .mark { width: 34px; height: 34px; flex: none; }
+  .mk .wm { font-family: var(--fd); font-weight: 700; color: var(--p); font-size: 18px; letter-spacing: .01em; }
+  .mk .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--age2); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; }
+  .mk .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mk .prog { height: 8px; border-radius: 999px; background: var(--p-soft); overflow: hidden; }
+  .mk .prog i { display: block; height: 100%; background: var(--s); border-radius: 999px; }
+  .mk .lines { margin-top: 8px; }
+  .mk .lines i { display: block; height: 22px; border-bottom: 2px dashed #DED6EA; }
+  .mk .sect { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; }
+  .mk .sect .num { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-family: var(--fd); font-weight: 700; color: #fff; font-size: 15px; flex: none; }
+  .mk .sect h2 { font-size: 18px; flex: 1; }
+  .mk .g2s { background: var(--age2-soft); }
+  .mk .g2s .num { background: var(--age2); }
+  .mk .ps { background: var(--p-soft); }
+  .mk .ps .num { background: var(--p); }
+  .mk .ss { background: #FFEBDD; }
+  .mk .ss .num { background: var(--s); }
+  .mk .tag { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .mk .verse { font-family: var(--fd); font-weight: 500; font-size: 19px; line-height: 1.3; color: var(--tx); }
+  .mk .verse-ref { font-weight: 800; font-size: 12px; color: #9A4B00; margin-top: 6px; }
+  .mk .li { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; font-size: 13.5px; }
+  .mk .li b { width: 22px; height: 22px; border-radius: 50%; background: var(--age2); color: #fff; display: grid; place-items: center; font-size: 12px; flex: none; font-family: var(--fd); }
+  .mk .li.dot b { width: 8px; height: 8px; margin-top: 7px; background: var(--p); }
+  .mk .tcard { background: var(--surface); border-radius: 14px; border: 1px solid rgba(42,26,74,.08); overflow: hidden; }
+  .mk .tcard .th { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-bottom: 1px solid rgba(42,26,74,.07); }
+  .mk .tcard .th .tag { color: #256B2A; }
+  .mk .tcard .tb { padding: 12px 14px; font-size: 13.5px; }
+  .mk .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .mk .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .mk .video { aspect-ratio: 16/9; background: #1A1030; border-radius: 14px; display: grid; place-items: center; color: #fff; position: relative; overflow: hidden; }
+  .mk .video .play { width: 64px; height: 64px; border-radius: 50%; background: var(--s); display: grid; place-items: center; box-shadow: 0 6px 0 #C25F00; }
+  .mk .video .play svg { width: 26px; height: 26px; margin-left: 4px; }
+  .mk .video .bar { position: absolute; left: 14px; right: 14px; bottom: 12px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); }
+  .mk .video .bar i { display: block; width: 35%; height: 100%; background: var(--a); border-radius: 3px; }
+  .mk .sun { background: var(--hero), var(--hero); position: relative; overflow: hidden; }
+  .mk .sun::before { content: ""; position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg at 72% 38%, rgba(255,255,255,.22) 0 5deg, transparent 5deg 12deg); pointer-events: none; }
+  .mk .sun > * { position: relative; }
+  .mk .sun > .co { position: absolute; }
+  .mk .hill { height: 26px; background: var(--age2); border-radius: 50% 50% 0 0 / 100% 100% 0 0; margin: -6px -20px 0; }
+  .mk .msc { display: block; }
+  .mk .side { background: var(--p); color: #fff; }
+  .mk .side a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; color: rgba(255,255,255,.82); font-weight: 700; font-size: 14px; text-decoration: none; }
+  .mk .side a.on { background: rgba(255,255,255,.16); color: #fff; }
+  .mk .side a .ico { color: currentColor; }
+  .mk .side a .cnt { margin-left: auto; background: rgba(255,255,255,.2); border-radius: 999px; font-size: 11px; padding: 1px 8px; font-weight: 800; }
+  .mk .side a.on .cnt { background: var(--a); color: var(--tx); }
+  .mk table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .mk th { text-align: left; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6B5E85; font-weight: 800; padding: 10px 12px; border-bottom: 1px solid rgba(42,26,74,.1); }
+  .mk td { padding: 9px 12px; border-bottom: 1px solid rgba(42,26,74,.06); vertical-align: middle; }
+  .mk tr.un td { background: #FFF6EC; }
+  .mk tr.un td:first-child { box-shadow: inset 4px 0 0 var(--s); }
+  .mk .stat { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+  .mk .stat .ic { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 4px; }
+  .mk .stat .v { font-family: var(--fd); font-weight: 700; font-size: 30px; line-height: 1; }
+  .mk .stat .l { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6B5E85; }
+  .mk .bar-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; }
+  .mk .bar-row .bd { width: 88px; justify-content: center; }
+  .mk .bar-row .prog { flex: 1; }
+  .mk .bar-row span:last-child { width: 24px; text-align: right; font-weight: 800; }
+  .mk .tabbar { display: flex; background: #fff; border-top: 1px solid rgba(42,26,74,.1); padding: 8px 6px 10px; }
+  .mk .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 800; color: #8C81A3; text-decoration: none; }
+  .mk .tabbar a.on { color: var(--p); }
+  .mk .tabbar a .ico { width: 22px; height: 22px; }
+  .mk .tabbar a.on .ico { color: var(--p); }
+  .mk .bigbtn { display: flex; align-items: center; gap: 14px; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow); padding: 14px; border: 2px solid transparent; }
+  .mk .bigbtn .sq { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; flex: none; color: #fff; }
+  .mk .bigbtn .sq svg { width: 26px; height: 26px; }
+  .mk .bigbtn h4 { font-size: 18px; }
+  .mk .bigbtn small { display: block; font-size: 12px; color: #6B5E85; font-weight: 700; }
+  .mk .bigbtn .arr { margin-left: auto; color: #C9C0D8; }
+  .mk .tile { aspect-ratio: 1; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6px; gap: 2px; }
+  .mk .tile.done { background: linear-gradient(135deg, var(--a), var(--s)); color: var(--tx); box-shadow: 0 4px 0 #D9A900; }
+  .mk .tile.todo { background: #fff; border: 2px dashed #DED6EA; color: #9C92B0; }
+  .mk .tile b { font-family: var(--fd); font-size: 12px; }
+  .mk .tile small { font-size: 9.5px; line-height: 1.15; font-weight: 700; }
+  .mk .tile svg { width: 22px; height: 22px; }
+  .mk .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mk .hdr-l { position: sticky; top: 0; z-index: 3; }
+  .mk .chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 12px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.18); color: #fff; white-space: nowrap; }
+  .mk .chip.on { background: #fff; color: var(--p); }
+  .mk .price { display: flex; align-items: baseline; gap: 6px; }
+  .mk .price b { font-family: var(--fd); font-weight: 700; font-size: 40px; line-height: 1; }
+  .mk .feat { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+  .mk .feat svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--age2); }
+  .mk .strip { background: var(--a); text-align: center; padding: 18px 20px; }
+  .mk .strip .words { font-family: var(--fd); font-weight: 700; font-size: 24px; letter-spacing: .04em; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .mk .mini-lesson { display: flex; align-items: center; gap: 14px; }
+  .mk .mini-lesson .msc { width: 64px; flex: none; }
+  .mk .tabs2 { display: flex; background: var(--p-soft); border-radius: 12px; padding: 4px; gap: 4px; }
+  .mk .tabs2 span { flex: 1; text-align: center; font-family: var(--fd); font-weight: 600; font-size: 13px; padding: 7px; border-radius: 9px; color: var(--p); }
+  .mk .tabs2 span.on { background: var(--p); color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ============ shared SVG symbols: logo mark, mascots, icons ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 64 64">
+      <circle cx="32" cy="27" r="20" fill="var(--a)"/>
+      <path d="M17 15l6 7 9-12 9 12 6-7-3 19H20z" fill="var(--p)"/>
+      <path d="M9 39q11.5-7 23 0v17q-11.5-7-23 0z" fill="#fff" stroke="var(--p)" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M55 39q-11.5-7-23 0v17q11.5-7 23 0z" fill="#fff" stroke="var(--p)" stroke-width="3" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- Pip, ages 0-4 -->
+    <symbol id="m-pip" viewBox="0 0 120 140">
+      <circle cx="60" cy="72" r="56" fill="var(--age1-soft)"/>
+      <rect x="30" y="84" width="60" height="44" rx="22" fill="var(--age1)"/>
+      <path d="M60 94l3.2 6.4 7 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7-1z" fill="var(--a)"/>
+      <circle cx="28" cy="102" r="8" fill="#F1C27D"/><circle cx="92" cy="102" r="8" fill="#F1C27D"/>
+      <ellipse cx="46" cy="128" rx="11" ry="6" fill="#F1C27D"/><ellipse cx="74" cy="128" rx="11" ry="6" fill="#F1C27D"/>
+      <circle cx="60" cy="58" r="32" fill="#F1C27D"/>
+      <path d="M58 26q-2-10 8-11-3 5 0 9" fill="none" stroke="#3A2A1A" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="48" cy="58" r="4" fill="var(--tx)"/><circle cx="72" cy="58" r="4" fill="var(--tx)"/>
+      <circle cx="41" cy="68" r="5" fill="#F58A8A" opacity=".55"/><circle cx="79" cy="68" r="5" fill="#F58A8A" opacity=".55"/>
+      <path d="M52 70q8 8 16 0" fill="none" stroke="var(--tx)" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <!-- Zuri, ages 5-9 -->
+    <symbol id="m-zuri" viewBox="0 0 120 140">
+      <circle cx="60" cy="72" r="56" fill="var(--age2-soft)"/>
+      <rect x="30" y="86" width="60" height="42" rx="16" fill="var(--age2)"/>
+      <rect x="44" y="100" width="32" height="22" rx="3" fill="#fff"/>
+      <path d="M60 100v22" stroke="var(--tx)" stroke-width="2" opacity=".5"/>
+      <path d="M48 106h8M48 111h8M64 106h8M64 111h8" stroke="var(--p)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="28" cy="104" r="8" fill="#8D5524"/><circle cx="92" cy="104" r="8" fill="#8D5524"/>
+      <circle cx="36" cy="40" r="12" fill="#1A1A1A"/><circle cx="84" cy="40" r="12" fill="#1A1A1A"/>
+      <circle cx="60" cy="58" r="30" fill="#8D5524"/>
+      <path d="M31 50a30 30 0 0 1 58 0q-29-10-58 0z" fill="#1A1A1A"/>
+      <path d="M30 46q30-14 60 0" fill="none" stroke="var(--a)" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="49" cy="60" r="4" fill="var(--tx)"/><circle cx="71" cy="60" r="4" fill="var(--tx)"/>
+      <circle cx="42" cy="70" r="5" fill="#F58A8A" opacity=".5"/><circle cx="78" cy="70" r="5" fill="#F58A8A" opacity=".5"/>
+      <path d="M51 71q9 9 18 0" fill="none" stroke="var(--tx)" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <!-- Theo, ages 10-12 -->
+    <symbol id="m-theo" viewBox="0 0 120 140">
+      <circle cx="60" cy="72" r="56" fill="var(--age3-soft)"/>
+      <path d="M30 128v-30q0-14 14-14h32q14 0 14 14v30z" fill="var(--age3)"/>
+      <path d="M46 84q14 12 28 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+      <rect x="52" y="98" width="16" height="6" rx="3" fill="#fff" opacity=".8"/>
+      <circle cx="28" cy="106" r="8" fill="#E0AC69"/><circle cx="92" cy="106" r="8" fill="#E0AC69"/>
+      <circle cx="60" cy="56" r="30" fill="#E0AC69"/>
+      <path d="M30 52q4-26 30-26 22 0 30 20-10-8-26-6-6 2-10 10-8-4-24 2z" fill="#B5651D"/>
+      <circle cx="48" cy="60" r="9" fill="none" stroke="var(--tx)" stroke-width="3"/>
+      <circle cx="72" cy="60" r="9" fill="none" stroke="var(--tx)" stroke-width="3"/>
+      <path d="M57 60h6" stroke="var(--tx)" stroke-width="3"/>
+      <circle cx="48" cy="60" r="3.5" fill="var(--tx)"/><circle cx="72" cy="60" r="3.5" fill="var(--tx)"/>
+      <path d="M52 74q8 6 16 0" fill="none" stroke="var(--tx)" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <!-- Nia, ages 13-19 -->
+    <symbol id="m-nia" viewBox="0 0 120 140">
+      <circle cx="60" cy="72" r="56" fill="var(--age4-soft)"/>
+      <path d="M32 130v-32q0-14 14-14h28q14 0 14 14v32z" fill="var(--age4)"/>
+      <path d="M54 84h12l-6 14z" fill="#fff" opacity=".7"/>
+      <path d="M60 98v18" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+      <circle cx="30" cy="108" r="8" fill="#C68642"/><circle cx="90" cy="108" r="8" fill="#C68642"/>
+      <ellipse cx="60" cy="54" rx="27" ry="31" fill="#C68642"/>
+      <path d="M33 50q2-26 27-27 25 1 27 27-6-14-27-14t-27 14z" fill="#2B1B14"/>
+      <path d="M31 50q0-32 29-32t29 32" fill="none" stroke="var(--p)" stroke-width="5" stroke-linecap="round"/>
+      <rect x="24" y="44" width="12" height="20" rx="6" fill="var(--p)"/>
+      <rect x="84" y="44" width="12" height="20" rx="6" fill="var(--p)"/>
+      <circle cx="49" cy="58" r="3.5" fill="var(--tx)"/><circle cx="71" cy="58" r="3.5" fill="var(--tx)"/>
+      <path d="M50 70q10 8 20 0" fill="none" stroke="var(--tx)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M45 52q4-4 8 0M67 52q4-4 8 0" fill="none" stroke="var(--tx)" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- icons: 24x24, stroke currentColor -->
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-kid" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5q4.5-2 9 0v14q-4.5-2-9 0zM21 5q-4.5-2-9 0v14q4.5-2 9 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 20a7 7 0 0 1 14 0M16 15a5 5 0 0 1 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.5l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3h10v5M5 8h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="currentColor"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-tick" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============================================================ -->
+<header class="hdr">
+  <div class="wrap">
+    <div class="eyebrow">The Growing Disciples &middot; Sunrise Storybook (direction A)</div>
+    <h1>Layout mockups for approval</h1>
+    <p class="lead" style="margin-top:10px">Four screens, each shown as a desktop frame (1100px, scaled to fit) and a phone frame (390px). Content is real: week 1, <em>Blessed to Be a Blessing</em>, for ages 5&ndash;9, straight from the seed data. Every screen uses the exact direction A tokens, the crown-sun-book mark and the four mascots. Numbered markers on the mockups match the notes under each one; notes tagged <b>change</b> are where the layout deliberately departs from what is built today, notes tagged <b>kept</b> are flows carried over as they are.</p>
+    <p class="note" style="margin-top:10px">Nothing is wired up. Buttons and fields are drawings. Names, counts and the church are placeholders.</p>
+    <nav class="toc" aria-label="Screens">
+      <a href="#landing">1 &middot; Landing</a>
+      <a href="#dashboard">2 &middot; Admin dashboard</a>
+      <a href="#lesson">3 &middot; Lesson page</a>
+      <a href="#child">4 &middot; Parent &amp; child home</a>
+      <a href="#decisions">Decisions for you</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ============================================================
+     1. LANDING
+     ============================================================ -->
+<section class="screen-sec" id="landing">
+  <div class="wrap">
+    <div class="eyebrow">Screen 1</div>
+    <h2>Landing: hero, launch offer, register or sign in</h2>
+    <p class="lead">One page does three jobs: sell the curriculum in five seconds, let a new church register without leaving the hero, and let an existing admin or teacher sign in. The hero is the book cover translated to the web: sunburst, crown mark, four mascots on a hill.</p>
+
+    <div class="frames two">
+      <!-- ---------- desktop ---------- -->
+      <figure class="frame desk">
+        <figcaption><i></i>Desktop &middot; 1100px</figcaption>
+        <div class="vp" data-w="1100">
+          <div class="screen">
+            <div class="chrome"><b></b><b></b><b></b><span>thegrowingdisciples.com</span></div>
+            <div class="mk">
+              <!-- top nav -->
+              <div class="row" style="padding:12px 40px;background:var(--surface);border-bottom:1px solid rgba(42,26,74,.06)">
+                <svg class="mark" style="width:36px;height:36px"><use href="#mark"/></svg>
+                <span class="wm">The Growing Disciples</span>
+                <div class="row" style="margin-left:auto;gap:22px;font-weight:700;font-size:14px">
+                  <span>Lessons</span><span>Pricing</span><span>For parents</span>
+                  <span class="b ghost sm" style="padding:6px 12px">Sign in</span>
+                  <span class="b sm" style="box-shadow:var(--btn-shadow)">Register free</span>
+                </div>
+              </div>
+
+              <!-- hero -->
+              <div class="sun rel" style="padding:40px 40px 0;color:var(--hero-tx)">
+                <i class="co" style="left:12px;top:12px">1</i>
+                <div style="display:grid;grid-template-columns:1fr 380px;gap:36px;align-items:start">
+                  <div>
+                    <span class="bd" style="background:rgba(255,255,255,.75);color:var(--tx)">Little Disciples curriculum &middot; ages 0&ndash;19</span>
+                    <h1 style="font-size:50px;margin-top:14px;max-width:560px">Walking with Jesus, every Sunday.</h1>
+                    <p style="font-size:17px;max-width:520px;margin-top:14px;font-weight:600">Ready-to-teach lessons, printable workbooks and videos for four age groups. Built for small churches. Free while we launch.</p>
+                    <div class="row wrap" style="margin-top:18px;gap:8px">
+                      <span class="bd" style="background:var(--age1);color:#fff">Ages 0&ndash;4</span>
+                      <span class="bd" style="background:var(--age2);color:#fff">Ages 5&ndash;9</span>
+                      <span class="bd" style="background:var(--age3);color:#fff">Ages 10&ndash;12</span>
+                      <span class="bd" style="background:var(--age4);color:#fff">Ages 13&ndash;19</span>
+                    </div>
+                    <div class="row" style="margin-top:22px;gap:12px">
+                      <span class="b" style="font-size:16px;padding:12px 22px">Register your church</span>
+                      <span style="font-weight:700;font-size:14px">&ldquo;Train up a child in the way he should go&hellip;&rdquo; &middot; Proverbs 22:6</span>
+                    </div>
+                    <!-- mascots on a hill -->
+                    <div style="display:flex;align-items:flex-end;justify-content:space-around;margin-top:22px;padding:0 20px">
+                      <svg class="msc" style="width:120px"><use href="#m-pip"/></svg>
+                      <svg class="msc" style="width:140px"><use href="#m-zuri"/></svg>
+                      <svg class="msc" style="width:140px"><use href="#m-theo"/></svg>
+                      <svg class="msc" style="width:130px"><use href="#m-nia"/></svg>
+                    </div>
+                    <div class="hill" style="margin:-8px 0 0"></div>
+                  </div>
+
+                  <!-- auth card -->
+                  <div class="c rel" style="padding:20px;margin-bottom:40px">
+                    <i class="co r">2</i>
+                    <div class="tabs2"><span>Sign in</span><span class="on">Register church</span></div>
+                    <h3 style="font-size:22px;margin-top:16px">Register your church</h3>
+                    <p class="muted" style="font-size:13px;margin-top:2px">Creates an admin account. Add teachers from the dashboard.</p>
+                    <div class="two" style="gap:10px;margin-top:14px">
+                      <div><span class="lbl">Your name</span><div class="in sm">Pastor Grace</div></div>
+                      <div><span class="lbl">Church name</span><div class="in sm">Grace Chapel</div></div>
+                    </div>
+                    <div style="margin-top:10px"><span class="lbl">Email address</span><div class="in sm">pastor@church.com</div></div>
+                    <div style="margin-top:10px"><span class="lbl">Password</span><div class="in sm">Min 8 characters</div></div>
+                    <span class="b g2 wide" style="margin-top:16px;font-size:15px;padding:11px">Register church</span>
+                    <p class="muted" style="text-align:center;font-size:12px;margin-top:12px">Already registered? <b style="color:var(--p)">Sign in</b> &middot; <b style="color:var(--p)">Forgot password?</b></p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- launch offer -->
+              <div class="rel" style="padding:36px 40px;background:var(--surface)">
+                <i class="co" style="left:26px;top:22px">3</i>
+                <div style="text-align:center">
+                  <div class="tag" style="color:var(--p)">Pricing</div>
+                  <h2 style="font-size:30px;margin-top:4px">Free during launch</h2>
+                  <p class="muted" style="margin-top:4px">No plans to pick and nothing to pay. Register your church and start teaching this Sunday.</p>
+                </div>
+                <div class="c" style="max-width:820px;margin:22px auto 0;border:2px solid var(--p);padding:22px 26px;position:relative">
+                  <span class="bd solid" style="position:absolute;top:-12px;left:50%;transform:translateX(-50%)">Free during launch</span>
+                  <div style="display:grid;grid-template-columns:200px 1fr;gap:26px;align-items:start">
+                    <div>
+                      <span class="bd new">Launch plan</span>
+                      <div class="price" style="margin-top:8px"><b>$0</b><span class="muted" style="font-size:12px">/ while we launch</span></div>
+                      <p class="muted" style="font-size:12px;margin-top:6px">One plan, every feature, every church. No card, no trial clock.</p>
+                    </div>
+                    <div class="two" style="gap:8px 18px">
+                      <div class="feat"><svg><use href="#i-tick"/></svg>12 lessons: 3 weeks &times; 4 age groups (0&ndash;4, 5&ndash;9, 10&ndash;12, 13&ndash;19)</div>
+                      <div class="feat"><svg><use href="#i-tick"/></svg>Bible teaching, memory verse, key points and a workbook activity for every lesson</div>
+                      <div class="feat"><svg><use href="#i-tick"/></svg>Unlimited teachers</div>
+                      <div class="feat"><svg><use href="#i-tick"/></svg>Up to 4 classes</div>
+                      <div class="feat"><svg><use href="#i-tick"/></svg>Weekly attendance per class</div>
+                      <div class="feat"><svg><use href="#i-tick"/></svg>Lesson-completion tracking and attendance reports</div>
+                      <div class="feat"><svg><use href="#i-tick"/></svg>Parent magic links: lessons at home, no login needed</div>
+                    </div>
+                  </div>
+                  <div class="row" style="margin-top:18px;gap:14px">
+                    <span class="b">Get started: register your church</span>
+                    <span class="muted" style="font-size:12px">Churches that join during launch keep launch pricing.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- bottom strip -->
+              <div class="strip">
+                <div class="words"><span style="color:var(--age1)">TEACH</span><span style="opacity:.4">&bull;</span><span style="color:#256B2A">ENGAGE</span><span style="opacity:.4">&bull;</span><span style="color:#1B4FA0">EQUIP</span><span style="opacity:.4">&bull;</span><span style="color:#B0246C">IMPACT</span></div>
+                <p style="font-size:12px;font-weight:800;letter-spacing:.1em;margin-top:6px;color:#8A6A00">PHILIPPIANS 4:13 &middot; PROVERBS 22:6 &middot; MATTHEW 28:19</p>
+                <p style="font-size:13px;font-weight:700;margin-top:2px">Helping children know Jesus, love His Word, and live as His disciples.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+
+      <!-- ---------- phone ---------- -->
+      <figure class="frame phone">
+        <figcaption><i style="background:var(--s)"></i>Phone &middot; 390px</figcaption>
+        <div class="vp" data-w="390">
+          <div class="screen">
+            <div class="notch"><i></i></div>
+            <div class="mk">
+              <div class="row" style="padding:8px 16px 10px;background:var(--surface)">
+                <svg class="mark" style="width:30px;height:30px"><use href="#mark"/></svg>
+                <span class="wm" style="font-size:16px">The Growing Disciples</span>
+                <span class="b ghost sm" style="margin-left:auto;padding:5px 10px">Sign in</span>
+              </div>
+              <div class="sun rel" style="padding:22px 16px 0;color:var(--hero-tx)">
+                <i class="co" style="left:4px;top:-8px">1</i>
+                <span class="bd" style="background:rgba(255,255,255,.75);color:var(--tx)">Little Disciples curriculum &middot; ages 0&ndash;19</span>
+                <h1 style="font-size:32px;margin-top:10px">Walking with Jesus, every Sunday.</h1>
+                <p style="font-size:14px;margin-top:8px;font-weight:600">Ready-to-teach lessons, workbooks and videos for four age groups.</p>
+                <span class="b big wide" style="margin-top:14px">Register your church, free</span>
+                <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:14px;padding:0 4px">
+                  <svg class="msc" style="width:70px"><use href="#m-pip"/></svg>
+                  <svg class="msc" style="width:84px"><use href="#m-zuri"/></svg>
+                  <svg class="msc" style="width:84px"><use href="#m-theo"/></svg>
+                  <svg class="msc" style="width:76px"><use href="#m-nia"/></svg>
+                </div>
+                <div class="hill" style="margin:-8px -16px 0"></div>
+              </div>
+              <div style="padding:16px">
+                <div class="c rel" style="padding:16px">
+                  <i class="co r">2</i>
+                  <div class="tabs2"><span>Sign in</span><span class="on">Register church</span></div>
+                  <h3 style="font-size:19px;margin-top:14px">Register your church</h3>
+                  <div style="margin-top:10px"><span class="lbl">Your name</span><div class="in sm">Pastor Grace</div></div>
+                  <div style="margin-top:8px"><span class="lbl">Church name</span><div class="in sm">Grace Chapel</div></div>
+                  <div style="margin-top:8px"><span class="lbl">Email address</span><div class="in sm">pastor@church.com</div></div>
+                  <div style="margin-top:8px"><span class="lbl">Password</span><div class="in sm">Min 8 characters</div></div>
+                  <span class="b g2 wide" style="margin-top:14px">Register church</span>
+                  <p class="muted" style="text-align:center;font-size:12px;margin-top:10px">Already registered? <b style="color:var(--p)">Sign in</b></p>
+                </div>
+                <div class="c rel" style="margin-top:14px;border:2px solid var(--p);padding:16px">
+                  <i class="co">3</i>
+                  <span class="bd new">Free during launch</span>
+                  <div class="price" style="margin-top:6px"><b style="font-size:34px">$0</b><span class="muted" style="font-size:12px">/ while we launch</span></div>
+                  <div class="col" style="gap:6px;margin-top:10px">
+                    <div class="feat"><svg><use href="#i-tick"/></svg>12 lessons, 4 age groups</div>
+                    <div class="feat"><svg><use href="#i-tick"/></svg>Workbook and video every week</div>
+                    <div class="feat"><svg><use href="#i-tick"/></svg>Unlimited teachers, up to 4 classes</div>
+                    <div class="feat"><svg><use href="#i-tick"/></svg>Attendance and completion reports</div>
+                    <div class="feat"><svg><use href="#i-tick"/></svg>Parent magic links, no login</div>
+                  </div>
+                </div>
+              </div>
+              <div class="strip" style="padding:14px 16px">
+                <div class="words" style="font-size:17px;gap:8px"><span style="color:var(--age1)">TEACH</span><span style="opacity:.4">&bull;</span><span style="color:#256B2A">ENGAGE</span><span style="opacity:.4">&bull;</span><span style="color:#1B4FA0">EQUIP</span><span style="opacity:.4">&bull;</span><span style="color:#B0246C">IMPACT</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <div class="callouts">
+      <div class="callout"><span class="n">1</span><b>Sunrise hero replaces the purple split screen</b>The current page is a dark purple brand panel on the left and a grey auth panel on the right, with three hand-drawn kids and a row of emoji feature tiles. Proposed: one warm sunburst hero across the full width (the book cover's sky), the four brand mascots standing on a green hill, and a real headline. The emoji feature tiles and the &ldquo;Rooted in God's Word&rdquo; top strip are dropped; the Proverbs verse moves next to the CTA. <span class="chg">Change</span></div>
+      <div class="callout"><span class="n">2</span><b>Register / sign in card stays inline</b>The flow is unchanged: one card with a Sign in / Register church switch, register selected by default, forgot-password as a third state inside the same card. The <code>/login</code> page stays deleted. On desktop the card sits in the hero's right column so a pastor can register without scrolling; on the phone the hero gets a single &ldquo;Register your church, free&rdquo; button that scrolls to the card. <span class="keep">Kept</span></div>
+      <div class="callout"><span class="n">3</span><b>Launch plan card and bottom strip carried over</b>Same seven features, same $0 / while-we-launch framing, same &ldquo;Get started&rdquo; button that jumps to the register card. The Teach &bull; Engage &bull; Equip &bull; Impact strip is kept on the accent yellow with the age-tint rainbow. On the phone the feature list is shortened to five lines. <span class="keep">Kept</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     2. ADMIN DASHBOARD
+     ============================================================ -->
+<section class="screen-sec" id="dashboard">
+  <div class="wrap">
+    <div class="eyebrow">Screen 2</div>
+    <h2>Admin dashboard: sidebar, overview, students</h2>
+    <p class="lead">Two desktop frames: the Overview an admin lands on, and the Students tab where classes get assigned. The phone frame shows Students with a bottom tab bar. Admin sections: Overview, Students, Classes, Teachers, Attendance, Reports, Settings. Teacher sections (Home, Students, Lessons, Attendance, Settings) would use the same shell.</p>
+
+    <h3 class="sub">2a &middot; Overview</h3>
+    <div class="frames">
+      <figure class="frame desk">
+        <figcaption><i></i>Desktop &middot; 1100px &middot; Overview</figcaption>
+        <div class="vp" data-w="1100">
+          <div class="screen">
+            <div class="chrome"><b></b><b></b><b></b><span>gracechapel.thegrowingdisciples.com/dashboard</span></div>
+            <div class="mk" style="display:grid;grid-template-columns:232px 1fr;min-height:640px">
+              <!-- sidebar -->
+              <aside class="side rel" style="padding:18px 14px;display:flex;flex-direction:column;gap:4px">
+                <i class="co" style="left:auto;right:-12px;top:14px">1</i>
+                <div class="row" style="padding:0 6px 16px">
+                  <svg class="mark"><use href="#mark"/></svg>
+                  <div class="grow">
+                    <div class="fd" style="font-size:16px;line-height:1.1">The Growing Disciples</div>
+                    <div style="font-size:11px;opacity:.75">Grace Chapel &middot; Admin</div>
+                  </div>
+                </div>
+                <a class="on"><svg class="ico"><use href="#i-home"/></svg>Overview</a>
+                <a><svg class="ico"><use href="#i-kid"/></svg>Students<span class="cnt">24</span></a>
+                <a><svg class="ico"><use href="#i-book"/></svg>Classes<span class="cnt">3</span></a>
+                <a><svg class="ico"><use href="#i-team"/></svg>Teachers<span class="cnt">3</span></a>
+                <a><svg class="ico"><use href="#i-check"/></svg>Attendance</a>
+                <a><svg class="ico"><use href="#i-chart"/></svg>Reports</a>
+                <a><svg class="ico"><use href="#i-gear"/></svg>Settings</a>
+                <div style="margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.15)">
+                  <div class="row"><span class="avatar" style="background:var(--a);color:var(--tx)">PG</span><div class="grow" style="font-size:12px"><b>Pastor Grace</b><div style="opacity:.75">Sign out</div></div></div>
+                </div>
+              </aside>
+
+              <!-- main -->
+              <div style="padding:22px 28px 28px;display:flex;flex-direction:column;gap:16px">
+                <div class="row">
+                  <div class="grow">
+                    <h1 style="font-size:26px">Good morning, Grace Chapel</h1>
+                    <p class="muted" style="font-size:13px">Manage your Sunday school classes, students and teachers.</p>
+                  </div>
+                  <span class="bd solid">Week 1 &middot; Blessed to Be a Blessing</span>
+                  <span class="b sm" style="box-shadow:var(--btn-shadow)">+ Add student</span>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
+                  <div class="stat"><div class="ic" style="background:var(--age1-soft);color:var(--age1)"><svg class="ico"><use href="#i-kid"/></svg></div><div class="v">24</div><div class="l">Students</div></div>
+                  <div class="stat"><div class="ic" style="background:var(--age2-soft);color:var(--age2)"><svg class="ico"><use href="#i-book"/></svg></div><div class="v">3<span class="muted" style="font-size:14px;font-family:var(--fb);font-weight:700"> / 4</span></div><div class="l">Classes</div></div>
+                  <div class="stat"><div class="ic" style="background:var(--age3-soft);color:var(--age3)"><svg class="ico"><use href="#i-team"/></svg></div><div class="v">3</div><div class="l">Teachers</div></div>
+                  <div class="stat" style="border:2px solid var(--a)"><div class="ic" style="background:#FFF3C4;color:#9A4B00"><svg class="ico"><use href="#i-bolt"/></svg></div><div class="v">4</div><div class="l">Unassigned</div></div>
+                </div>
+
+                <!-- nudge -->
+                <div class="c rel" style="background:#FFF3C4;box-shadow:none;border:1px solid #F1D45C;display:flex;align-items:center;gap:14px">
+                  <i class="co">2</i>
+                  <div style="width:40px;height:40px;border-radius:12px;background:var(--a);display:grid;place-items:center;color:var(--tx);flex:none"><svg class="ico" style="width:22px;height:22px"><use href="#i-bolt"/></svg></div>
+                  <div class="grow">
+                    <b class="fd" style="font-size:16px">4 students aren't in a class yet</b>
+                    <p style="font-size:13px">Teachers only see students assigned to their class. No class exists yet for ages 13&ndash;19.</p>
+                  </div>
+                  <span class="b sm soft">Create a 13&ndash;19 class</span>
+                  <span class="b sm" style="background:var(--tx)">Auto-assign by age (4)</span>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                  <div class="c">
+                    <div class="row"><h3 style="font-size:17px" class="grow">Students by age group</h3><span class="muted" style="font-size:12px">24 total</span></div>
+                    <div class="bar-row"><span class="bd age1">Ages 0&ndash;4</span><div class="prog"><i style="width:25%;background:var(--age1)"></i></div><span>6</span></div>
+                    <div class="bar-row"><span class="bd age2">Ages 5&ndash;9</span><div class="prog"><i style="width:42%;background:var(--age2)"></i></div><span>10</span></div>
+                    <div class="bar-row"><span class="bd age3">Ages 10&ndash;12</span><div class="prog"><i style="width:17%;background:var(--age3)"></i></div><span>4</span></div>
+                    <div class="bar-row"><span class="bd age4">Ages 13&ndash;19</span><div class="prog"><i style="width:17%;background:var(--age4)"></i></div><span>4</span></div>
+                    <div class="row" style="margin-top:14px;gap:8px;padding-top:12px;border-top:1px solid rgba(42,26,74,.07)">
+                      <span class="b sm soft">+ Add student</span><span class="b sm soft">+ Create class</span><span class="b sm soft">+ Add teacher</span>
+                    </div>
+                  </div>
+                  <div class="c rel" style="background:var(--age2-soft)">
+                    <i class="co r">3</i>
+                    <div class="mini-lesson">
+                      <svg class="msc"><use href="#m-zuri"/></svg>
+                      <div class="grow">
+                        <div class="tag" style="color:#256B2A">This week &middot; Week 1</div>
+                        <h3 style="font-size:19px;margin-top:2px">Blessed to Be a Blessing</h3>
+                        <p class="muted" style="font-size:12.5px;margin-top:2px">God blesses us so we can bless others</p>
+                      </div>
+                    </div>
+                    <div class="row wrap" style="margin-top:12px;gap:6px">
+                      <span class="bd age1">0&ndash;4 &middot; Sunbeams</span><span class="bd age2">5&ndash;9 &middot; Sprouts</span><span class="bd age3">10&ndash;12 &middot; Explorers</span><span class="bd warn">13&ndash;19 &middot; no class</span>
+                    </div>
+                    <div class="row" style="margin-top:12px;gap:8px">
+                      <span class="b sm">Open lesson (5&ndash;9)</span><span class="b sm ghost" style="padding:5px 10px"><svg class="ico" style="width:14px;height:14px"><use href="#i-print"/></svg>Print workbooks</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <h3 class="sub">2b &middot; Students</h3>
+    <div class="frames two">
+      <figure class="frame desk">
+        <figcaption><i></i>Desktop &middot; 1100px &middot; Students</figcaption>
+        <div class="vp" data-w="1100">
+          <div class="screen">
+            <div class="chrome"><b></b><b></b><b></b><span>gracechapel.thegrowingdisciples.com/dashboard</span></div>
+            <div class="mk" style="display:grid;grid-template-columns:232px 1fr;min-height:600px">
+              <aside class="side" style="padding:18px 14px;display:flex;flex-direction:column;gap:4px">
+                <div class="row" style="padding:0 6px 16px">
+                  <svg class="mark"><use href="#mark"/></svg>
+                  <div class="grow">
+                    <div class="fd" style="font-size:16px;line-height:1.1">The Growing Disciples</div>
+                    <div style="font-size:11px;opacity:.75">Grace Chapel &middot; Admin</div>
+                  </div>
+                </div>
+                <a><svg class="ico"><use href="#i-home"/></svg>Overview</a>
+                <a class="on"><svg class="ico"><use href="#i-kid"/></svg>Students<span class="cnt">24</span></a>
+                <a><svg class="ico"><use href="#i-book"/></svg>Classes<span class="cnt">3</span></a>
+                <a><svg class="ico"><use href="#i-team"/></svg>Teachers<span class="cnt">3</span></a>
+                <a><svg class="ico"><use href="#i-check"/></svg>Attendance</a>
+                <a><svg class="ico"><use href="#i-chart"/></svg>Reports</a>
+                <a><svg class="ico"><use href="#i-gear"/></svg>Settings</a>
+                <div style="margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.15)">
+                  <div class="row"><span class="avatar" style="background:var(--a);color:var(--tx)">PG</span><div class="grow" style="font-size:12px"><b>Pastor Grace</b><div style="opacity:.75">Sign out</div></div></div>
+                </div>
+              </aside>
+
+              <div style="padding:22px 28px 28px;display:flex;flex-direction:column;gap:14px">
+                <div class="row">
+                  <div class="grow"><h1 style="font-size:26px">Students</h1><p class="muted" style="font-size:13px">24 students &middot; 4 without a class</p></div>
+                  <span class="b sm soft"><svg class="ico" style="width:14px;height:14px"><use href="#i-bolt"/></svg>Auto-assign by age (4)</span>
+                  <span class="b sm" style="box-shadow:var(--btn-shadow)">+ Add student</span>
+                </div>
+                <div class="row">
+                  <div class="in sm grow" style="max-width:360px"><svg class="ico" style="width:16px;height:16px;margin-right:8px"><use href="#i-search"/></svg>Search by child or parent</div>
+                  <span class="sel"><span>All ages</span><svg><use href="#i-chev"/></svg></span>
+                  <span class="sel"><span>All classes</span><svg><use href="#i-chev"/></svg></span>
+                  <span class="bd warn" style="margin-left:auto">Showing 4 unassigned first</span>
+                </div>
+
+                <div class="c rel" style="padding:0;overflow:hidden">
+                  <i class="co">4</i>
+                  <table>
+                    <thead><tr><th>Student</th><th>Age</th><th>Parent</th><th style="width:220px">Class</th><th>Link</th><th></th></tr></thead>
+                    <tbody>
+                      <tr class="un"><td><b>Eli Thompson</b></td><td><span class="bd age2">5&ndash;9</span></td><td class="muted">Sarah Thompson<br><span style="font-size:11px">sarah.t@example.com</span></td><td><span class="sel warn" style="width:100%"><span>No class yet</span><svg><use href="#i-chev"/></svg></span></td><td><svg class="ico" style="color:var(--p)"><use href="#i-link"/></svg></td><td class="muted" style="text-align:right"><svg class="ico"><use href="#i-more"/></svg></td></tr>
+                      <tr class="un"><td><b>Grace Owusu</b></td><td><span class="bd age4">13&ndash;19</span></td><td class="muted">Kwame Owusu<br><span style="font-size:11px">kwame.o@example.com</span></td><td><span class="sel warn" style="width:100%"><span>No 13&ndash;19 class yet</span><svg><use href="#i-chev"/></svg></span></td><td><svg class="ico" style="color:var(--p)"><use href="#i-link"/></svg></td><td class="muted" style="text-align:right"><svg class="ico"><use href="#i-more"/></svg></td></tr>
+                      <tr><td><b>Zara Okafor</b></td><td><span class="bd age2">5&ndash;9</span></td><td class="muted">Ngozi Okafor<br><span style="font-size:11px">ngozi.o@example.com</span></td><td><span class="sel" style="width:100%"><span>Sprouts &middot; Ages 5&ndash;9</span><svg><use href="#i-chev"/></svg></span></td><td><svg class="ico" style="color:var(--p)"><use href="#i-link"/></svg></td><td class="muted" style="text-align:right"><svg class="ico"><use href="#i-more"/></svg></td></tr>
+                      <tr><td><b>Micah Bello</b></td><td><span class="bd age2">5&ndash;9</span></td><td class="muted">Tunde Bello<br><span style="font-size:11px">tunde.b@example.com</span></td><td><span class="sel" style="width:100%"><span>Sprouts &middot; Ages 5&ndash;9</span><svg><use href="#i-chev"/></svg></span></td><td><svg class="ico" style="color:var(--p)"><use href="#i-link"/></svg></td><td class="muted" style="text-align:right"><svg class="ico"><use href="#i-more"/></svg></td></tr>
+                      <tr><td><b>Daniel Mensah</b></td><td><span class="bd age3">10&ndash;12</span></td><td class="muted">Ama Mensah<br><span style="font-size:11px">ama.m@example.com</span></td><td><span class="sel" style="width:100%"><span>Explorers &middot; Ages 10&ndash;12</span><svg><use href="#i-chev"/></svg></span></td><td><svg class="ico" style="color:var(--p)"><use href="#i-link"/></svg></td><td class="muted" style="text-align:right"><svg class="ico"><use href="#i-more"/></svg></td></tr>
+                      <tr><td><b>Ruth Adeyemi</b></td><td><span class="bd age1">0&ndash;4</span></td><td class="muted">Femi Adeyemi<br><span style="font-size:11px">femi.a@example.com</span></td><td><span class="sel" style="width:100%"><span>Sunbeams &middot; Ages 0&ndash;4</span><svg><use href="#i-chev"/></svg></span></td><td><svg class="ico" style="color:var(--p)"><use href="#i-link"/></svg></td><td class="muted" style="text-align:right"><svg class="ico"><use href="#i-more"/></svg></td></tr>
+                    </tbody>
+                  </table>
+                  <div class="row muted" style="padding:10px 14px;font-size:12px;border-top:1px solid rgba(42,26,74,.06)">Showing 6 of 24 &middot; a mismatched class (age group differs from the student's) shows a warning in the dropdown, as today.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+
+      <figure class="frame phone">
+        <figcaption><i style="background:var(--s)"></i>Phone &middot; 390px &middot; Students</figcaption>
+        <div class="vp" data-w="390">
+          <div class="screen">
+            <div class="notch"><i></i></div>
+            <div class="mk" style="display:flex;flex-direction:column;min-height:720px">
+              <div class="row" style="padding:8px 14px 10px;background:var(--p);color:#fff">
+                <svg class="mark" style="width:28px;height:28px"><use href="#mark"/></svg>
+                <div class="grow"><div class="fd" style="font-size:15px;line-height:1.1">Students</div><div style="font-size:11px;opacity:.8">Grace Chapel &middot; 24 students</div></div>
+                <span class="avatar" style="background:var(--a);color:var(--tx);width:28px;height:28px">PG</span>
+              </div>
+              <div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;flex:1">
+                <div class="in sm"><svg class="ico" style="width:16px;height:16px;margin-right:8px"><use href="#i-search"/></svg>Search by child or parent</div>
+                <div class="row" style="gap:6px;overflow:hidden">
+                  <span class="bd solid">All ages</span><span class="bd age1">0&ndash;4</span><span class="bd age2">5&ndash;9</span><span class="bd age3">10&ndash;12</span><span class="bd age4">13&ndash;19</span>
+                </div>
+                <div class="rel" style="background:#FFF3C4;border:1px solid #F1D45C;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px">
+                  <i class="co">2</i>
+                  <div class="grow" style="font-size:12.5px"><b>4 not in a class yet</b></div>
+                  <span class="b sm" style="background:var(--tx)">Auto-assign (4)</span>
+                </div>
+                <div class="c" style="padding:12px;border-left:4px solid var(--s)">
+                  <div class="row"><b class="grow">Eli Thompson</b><span class="bd age2">5&ndash;9</span></div>
+                  <p class="muted" style="font-size:12px">Sarah Thompson &middot; sarah.t@example.com</p>
+                  <span class="sel warn" style="width:100%;margin-top:8px"><span>No class yet</span><svg><use href="#i-chev"/></svg></span>
+                </div>
+                <div class="c" style="padding:12px;border-left:4px solid var(--s)">
+                  <div class="row"><b class="grow">Grace Owusu</b><span class="bd age4">13&ndash;19</span></div>
+                  <p class="muted" style="font-size:12px">Kwame Owusu &middot; kwame.o@example.com</p>
+                  <span class="sel warn" style="width:100%;margin-top:8px"><span>No 13&ndash;19 class yet</span><svg><use href="#i-chev"/></svg></span>
+                </div>
+                <div class="c" style="padding:12px">
+                  <div class="row"><b class="grow">Zara Okafor</b><span class="bd age2">5&ndash;9</span></div>
+                  <p class="muted" style="font-size:12px">Ngozi Okafor &middot; ngozi.o@example.com</p>
+                  <span class="sel" style="width:100%;margin-top:8px"><span>Sprouts &middot; Ages 5&ndash;9</span><svg><use href="#i-chev"/></svg></span>
+                </div>
+                <div class="c" style="padding:12px">
+                  <div class="row"><b class="grow">Micah Bello</b><span class="bd age2">5&ndash;9</span></div>
+                  <p class="muted" style="font-size:12px">Tunde Bello &middot; tunde.b@example.com</p>
+                  <span class="sel" style="width:100%;margin-top:8px"><span>Sprouts &middot; Ages 5&ndash;9</span><svg><use href="#i-chev"/></svg></span>
+                </div>
+                <span class="b" style="position:sticky;bottom:8px;align-self:flex-end;border-radius:999px;padding:10px 16px">+ Add student</span>
+              </div>
+              <div class="tabbar rel">
+                <i class="co" style="left:auto;right:10px;top:-12px">5</i>
+                <a><svg class="ico"><use href="#i-home"/></svg>Overview</a>
+                <a class="on"><svg class="ico"><use href="#i-kid"/></svg>Students</a>
+                <a><svg class="ico"><use href="#i-book"/></svg>Classes</a>
+                <a><svg class="ico"><use href="#i-check"/></svg>Attendance</a>
+                <a><svg class="ico"><use href="#i-more"/></svg>More</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <div class="callouts">
+      <div class="callout"><span class="n">1</span><b>Purple sidebar replaces the horizontal tab bar</b>Today the dashboard is a purple top header plus a scrolling row of seven emoji tabs. Proposed: a fixed 232px sidebar in the primary purple holding the lockup, church name and role, the seven sections with count badges (students, classes, teachers) and the signed-in user with Sign out at the bottom. Seven tabs is too many for a pill row once Reports is added; a sidebar also leaves the full width for tables. <span class="chg">Change</span></div>
+      <div class="callout"><span class="n">2</span><b>Unassigned nudge becomes an action bar</b>The nudge keeps its message (teachers only see assigned students) but gains the two fixes inline: &ldquo;Auto-assign by age&rdquo; and, when an age group has no class, a &ldquo;Create a class&rdquo; button for that specific group. The Unassigned stat card is outlined in accent yellow so it reads as the one number that needs attention. On the phone the same bar sits above the list. <span class="chg">Change</span></div>
+      <div class="callout"><span class="n">3</span><b>&ldquo;This week&rdquo; card on the overview</b>New: a card showing the current week's lesson with the mascot, one chip per class, and an Open lesson / Print workbooks pair. The admin currently has no way to reach a lesson from the overview. Quick actions (add student, create class, add teacher) move under the age breakdown as small buttons instead of three dashed tiles. <span class="chg">Change</span></div>
+      <div class="callout"><span class="n">4</span><b>Students as a table on desktop, cards on phone</b>The current two-column card grid becomes a table on desktop: student, age badge, parent, the class dropdown (kept exactly, including the mismatch warning), magic-link button and a menu for edit/remove. Unassigned rows sort first with an orange edge. On the phone the cards stay, each with its dropdown, since a six-column table does not fit at 390px. <span class="chg">Change</span></div>
+      <div class="callout"><span class="n">5</span><b>Bottom tab bar on the phone</b>The sidebar collapses to a five-slot bottom bar: Overview, Students, Classes, Attendance and More (Teachers, Reports, Settings). For teachers the slots would be Home, Students, Lessons, Attendance, More. The current pill row scrolls sideways on a phone, which hides Reports and Settings. <span class="chg">Change</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     3. LESSON PAGE
+     ============================================================ -->
+<section class="screen-sec" id="lesson">
+  <div class="wrap">
+    <div class="eyebrow">Screen 3</div>
+    <h2>Lesson page: one scroll, three parts</h2>
+    <p class="lead">Week 1 for ages 5&ndash;9 as a teacher sees it. A sticky header with the week and age badge, a short hero band with the mascot and Big Truth, then Teaching, Song &amp; Video and Workbook stacked in that order with a print button. The same page serves parents through the magic link, with the print button hidden.</p>
+
+    <div class="frames two">
+      <figure class="frame desk">
+        <figcaption><i></i>Desktop &middot; 1100px</figcaption>
+        <div class="vp" data-w="1100">
+          <div class="screen">
+            <div class="chrome"><b></b><b></b><b></b><span>gracechapel.thegrowingdisciples.com/lesson/1/5-9</span></div>
+            <div class="mk">
+              <!-- sticky header -->
+              <div class="hdr-l rel" style="background:var(--p);color:#fff;padding:10px 28px;display:flex;align-items:center;gap:14px">
+                <i class="co" style="left:14px;top:-8px">1</i>
+                <span class="chip"><svg class="ico" style="width:14px;height:14px"><use href="#i-back"/></svg>Back</span>
+                <svg class="mark" style="width:30px;height:30px"><use href="#mark"/></svg>
+                <div class="grow ellipsis"><span style="opacity:.75;font-size:12px;font-weight:800;letter-spacing:.06em">WEEK 1</span> <span class="fd" style="font-size:17px;margin-left:6px">Blessed to Be a Blessing</span></div>
+                <span class="bd" style="background:var(--age2);color:#fff">Ages 5&ndash;9 &middot; Sprouts</span>
+                <span class="chip on">1 Teaching</span><span class="chip">2 Song &amp; Video</span><span class="chip">3 Workbook</span>
+                <span class="b acc sm" style="box-shadow:0 3px 0 #D9A900"><svg class="ico" style="width:14px;height:14px"><use href="#i-print"/></svg>Print</span>
+              </div>
+
+              <!-- hero band -->
+              <div class="rel" style="background:var(--age2-soft);padding:18px 28px;display:flex;align-items:center;gap:22px">
+                <i class="co">2</i>
+                <svg class="msc" style="width:112px;flex:none"><use href="#m-zuri"/></svg>
+                <div class="grow">
+                  <div class="tag" style="color:#256B2A">Big Truth</div>
+                  <h1 style="font-size:28px;margin-top:2px">God's blessings flow through us to the world</h1>
+                  <p class="muted" style="margin-top:4px">Theme: God blesses us so we can bless others</p>
+                </div>
+                <div class="c" style="width:330px;padding:14px 16px;border-top:5px solid var(--age2)">
+                  <div class="tag" style="color:#256B2A">Memory verse</div>
+                  <p class="verse" style="margin-top:4px">&ldquo;God loves a cheerful giver.&rdquo;</p>
+                  <p class="verse-ref">2 Corinthians 9:7</p>
+                </div>
+              </div>
+
+              <div style="padding:20px 28px 28px;display:flex;flex-direction:column;gap:22px;max-width:1100px">
+                <!-- 1 teaching -->
+                <div class="rel">
+                  <i class="co">3</i>
+                  <div class="sect g2s"><span class="num">1</span><h2>Teaching</h2><span class="muted" style="font-size:12px">Memory verse, introduction, Bible teaching, key points, application, prayer</span></div>
+                  <div class="two" style="margin-top:12px">
+                    <div class="col">
+                      <div class="tcard"><div class="th"><span class="tag">Introduction</span></div><div class="tb">God blesses us with a purpose: to bless others. A cheerful giver shows God's heart.</div></div>
+                      <div class="tcard"><div class="th"><span class="tag">Bible teaching</span></div><div class="tb">
+                        <p class="muted tag" style="letter-spacing:.06em">We learn from the Bible</p>
+                        <div class="li"><b>1</b><span>Genesis 12:1-2: God blessed Abraham so he could be a blessing to others</span></div>
+                        <div class="li"><b>2</b><span>Luke 6:38: Give and it will be given to you, pressed down and overflowing</span></div>
+                        <div class="li"><b>3</b><span>2 Corinthians 9:7: God loves a cheerful giver, not one who gives reluctantly</span></div>
+                      </div></div>
+                    </div>
+                    <div class="col">
+                      <div class="tcard"><div class="th"><span class="tag">Key points</span></div><div class="tb">
+                        <div class="li dot" style="margin-top:0"><b></b><span>God blesses us so we can bless others</span></div>
+                        <div class="li dot"><b></b><span>We can be a blessing in many ways: words, actions, sharing</span></div>
+                        <div class="li dot"><b></b><span>A cheerful heart makes giving feel easy</span></div>
+                      </div></div>
+                      <div class="tcard"><div class="th"><span class="tag">Life application</span></div><div class="tb">This week I will find one way to be a blessing to someone around me!</div></div>
+                      <div class="tcard"><div class="th"><span class="tag">Confession</span></div><div class="tb" style="background:var(--age2-soft);font-weight:700;font-style:italic">&ldquo;I will share my blessings with others.&rdquo;</div></div>
+                      <div class="tcard"><div class="th"><span class="tag">Closing prayer</span></div><div class="tb" style="font-style:italic">Lord, help me to give cheerfully and be a blessing this week.</div></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2 song & video -->
+                <div>
+                  <div class="sect ps"><span class="num">2</span><h2>Song &amp; Video</h2><span class="muted" style="font-size:12px">Watch, then talk about it</span></div>
+                  <div class="two" style="margin-top:12px">
+                    <div class="col">
+                      <div class="video"><span class="play"><svg><use href="#i-play"/></svg></span><span class="bar"><i></i></span></div>
+                      <p class="muted" style="font-size:13px">Watch the video to discover how we can be a blessing to those around us.</p>
+                    </div>
+                    <div class="tcard">
+                      <div class="th"><span class="tag" style="color:var(--p)">Think about it</span></div>
+                      <div class="tb">
+                        <p style="font-weight:700">1. How has God blessed you this week?</p><div class="lines"><i></i></div>
+                        <p style="font-weight:700;margin-top:12px">2. Who can you be a blessing to?</p><div class="lines"><i></i></div>
+                        <p style="font-weight:700;margin-top:12px">3. What makes giving feel good?</p><div class="lines"><i></i></div>
+                        <p class="muted" style="font-size:12px;margin-top:12px">Ages 5&ndash;9 has no song this week, so the song card is hidden and the section header reads &ldquo;Video&rdquo;. Ages 0&ndash;4 shows the lyrics and actions card here.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3 workbook -->
+                <div class="rel">
+                  <i class="co r" style="top:2px;right:8px">4</i>
+                  <div class="sect ss"><span class="num">3</span><h2>Workbook</h2><span class="muted" style="font-size:12px">I am a blessing!</span><span class="b sm" style="background:var(--s);color:#fff;margin-left:8px"><svg class="ico" style="width:14px;height:14px"><use href="#i-print"/></svg>Print for class (PDF)</span></div>
+                  <div class="two" style="margin-top:12px">
+                    <div class="tcard">
+                      <div class="th"><span class="num" style="width:26px;height:26px;border-radius:8px;background:var(--age2);color:#fff;display:grid;place-items:center;font-family:var(--fd);font-size:13px">A</span><span class="tag">I am a blessing!</span></div>
+                      <div class="tb">
+                        <p>Write or draw 3 ways you can be a blessing to others this week. Which one will you do first?</p>
+                        <div class="lines"><i></i><i></i><i></i></div>
+                        <div class="row" style="margin-top:14px;gap:8px"><span class="num" style="width:26px;height:26px;border-radius:8px;background:var(--age3);color:#fff;display:grid;place-items:center;font-family:var(--fd);font-size:13px">B</span><span class="tag">Draw a time you will be a blessing</span></div>
+                        <div style="margin-top:8px;height:120px;border:2px dashed #DED6EA;border-radius:14px;display:grid;place-items:center;color:#9C92B0;font-size:12px;font-weight:700">Draw here</div>
+                      </div>
+                    </div>
+                    <div class="tcard">
+                      <div class="th"><span class="tag">Reflection and prayer</span></div>
+                      <div class="tb">
+                        <p style="font-weight:700">1. What is one blessing you can share?</p><div class="lines"><i></i></div>
+                        <p style="font-weight:700;margin-top:10px">2. Why does God love a cheerful giver?</p><div class="lines"><i></i></div>
+                        <div style="margin-top:14px;background:var(--p-soft);border-left:4px solid var(--p);border-radius:0 12px 12px 0;padding:10px 12px">
+                          <div class="tag" style="color:var(--p)">Prayer</div>
+                          <p style="font-style:italic;font-size:13px;margin-top:2px">Dear God, thank you for all the ways you have blessed me. Help me to share those blessings with others cheerfully. In Jesus' name, Amen.</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="background:var(--p);color:#fff;text-align:center;padding:10px;font-size:12px;font-weight:700">The Growing Disciples &middot; Walking with Jesus Every Day</div>
+            </div>
+          </div>
+        </div>
+      </figure>
+
+      <figure class="frame phone">
+        <figcaption><i style="background:var(--s)"></i>Phone &middot; 390px</figcaption>
+        <div class="vp" data-w="390">
+          <div class="screen">
+            <div class="notch"><i></i></div>
+            <div class="mk">
+              <div class="hdr-l rel" style="background:var(--p);color:#fff;padding:8px 12px">
+                <i class="co" style="left:4px;top:-6px">1</i>
+                <div class="row" style="gap:8px">
+                  <span class="chip" style="padding:5px 8px"><svg class="ico" style="width:14px;height:14px"><use href="#i-back"/></svg></span>
+                  <div class="grow ellipsis"><span style="opacity:.75;font-size:10px;font-weight:800">WEEK 1</span><div class="fd ellipsis" style="font-size:14px">Blessed to Be a Blessing</div></div>
+                  <span class="bd" style="background:var(--age2);color:#fff">Ages 5&ndash;9</span>
+                </div>
+                <div class="row" style="gap:6px;margin-top:8px"><span class="chip on" style="flex:1;justify-content:center">1 Teach</span><span class="chip" style="flex:1;justify-content:center">2 Video</span><span class="chip" style="flex:1;justify-content:center">3 Workbook</span></div>
+              </div>
+              <div class="rel" style="background:var(--age2-soft);padding:12px 14px;display:flex;align-items:center;gap:12px">
+                <i class="co">2</i>
+                <svg class="msc" style="width:72px;flex:none"><use href="#m-zuri"/></svg>
+                <div class="grow"><div class="tag" style="color:#256B2A">Big Truth</div><h3 style="font-size:17px;margin-top:2px">God's blessings flow through us to the world</h3></div>
+              </div>
+              <div style="padding:12px 14px 18px;display:flex;flex-direction:column;gap:12px">
+                <div class="c" style="padding:12px 14px;border-top:5px solid var(--age2)"><div class="tag" style="color:#256B2A">Memory verse</div><p class="verse" style="font-size:17px;margin-top:2px">&ldquo;God loves a cheerful giver.&rdquo;</p><p class="verse-ref">2 Corinthians 9:7</p></div>
+                <div class="sect g2s rel"><i class="co">3</i><span class="num">1</span><h2 style="font-size:16px">Teaching</h2></div>
+                <div class="tcard"><div class="th"><span class="tag">Introduction</span></div><div class="tb" style="font-size:13px">God blesses us with a purpose: to bless others. A cheerful giver shows God's heart.</div></div>
+                <div class="tcard"><div class="th"><span class="tag">Bible teaching</span></div><div class="tb" style="font-size:13px">
+                  <div class="li" style="margin-top:0"><b>1</b><span>Genesis 12:1-2: God blessed Abraham so he could be a blessing to others</span></div>
+                  <div class="li"><b>2</b><span>Luke 6:38: Give and it will be given to you</span></div>
+                  <div class="li"><b>3</b><span>2 Corinthians 9:7: God loves a cheerful giver</span></div>
+                </div></div>
+                <div class="tcard"><div class="th"><span class="tag">Key points</span></div><div class="tb" style="font-size:13px">
+                  <div class="li dot" style="margin-top:0"><b></b><span>God blesses us so we can bless others</span></div>
+                  <div class="li dot"><b></b><span>We can be a blessing in many ways</span></div>
+                  <div class="li dot"><b></b><span>A cheerful heart makes giving feel easy</span></div>
+                </div></div>
+                <div class="sect ps"><span class="num">2</span><h2 style="font-size:16px">Video</h2></div>
+                <div class="video"><span class="play"><svg><use href="#i-play"/></svg></span><span class="bar"><i></i></span></div>
+                <div class="tcard"><div class="th"><span class="tag" style="color:var(--p)">Think about it</span></div><div class="tb" style="font-size:13px"><p style="font-weight:700">1. How has God blessed you this week?</p><div class="lines"><i></i></div><p style="font-weight:700;margin-top:10px">2. Who can you be a blessing to?</p><div class="lines"><i></i></div></div></div>
+                <div class="sect ss rel"><i class="co r" style="top:-8px">4</i><span class="num">3</span><h2 style="font-size:16px">Workbook</h2><span class="b sm" style="background:var(--s);color:#fff"><svg class="ico" style="width:14px;height:14px"><use href="#i-print"/></svg>PDF</span></div>
+                <div class="tcard"><div class="th"><span class="tag">A &middot; I am a blessing!</span></div><div class="tb" style="font-size:13px">Write or draw 3 ways you can be a blessing to others this week.<div class="lines"><i></i><i></i></div><div style="margin-top:10px;height:90px;border:2px dashed #DED6EA;border-radius:12px;display:grid;place-items:center;color:#9C92B0;font-size:12px;font-weight:700">Draw here</div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <div class="callouts">
+      <div class="callout"><span class="n">1</span><b>Sticky header: purple, one row, badge and print</b>The current header is a full-width age-tint gradient with the week title centred and jump links on the right. Proposed: primary purple for every age group (the age is carried by a solid badge, &ldquo;Ages 5&ndash;9 &middot; Sprouts&rdquo;, and by the soft-tint hero band), numbered jump chips that highlight the current section as you scroll, and the Print button in the header so a teacher never has to hunt for it. On the phone the jump chips drop to a second row. Back behaviour is unchanged: parents return to the child home, teachers to the dashboard. <span class="chg">Change</span></div>
+      <div class="callout"><span class="n">2</span><b>Hero band with mascot, Big Truth and memory verse</b>New. Today the page goes straight from the header into the teaching grid and the Big Truth from the week record is never shown on the lesson page. The band shows the age group's mascot (Zuri for 5&ndash;9), the Big Truth as the headline and the memory verse in a card, so the one line a teacher should say first is the first thing on screen. Section 1 then starts at the introduction instead of repeating the verse. <span class="chg">Change</span></div>
+      <div class="callout"><span class="n">3</span><b>Three stacked sections, softer section headers</b>Order and content are the same as today: Teaching (introduction, Bible teaching, key points, life application, confession, closing prayer), Song &amp; Video (player plus Think About It / discussion guide), Workbook (activity, drawing box, reflection, prayer). The gradient banner headers become soft-tint bars with a numbered tile, and the emoji card icons go. When a lesson has no song (true for 5&ndash;9 this week) the header reads &ldquo;Video&rdquo;. <span class="keep">Kept, restyled</span></div>
+      <div class="callout"><span class="n">4</span><b>Print in two places, hidden for parents</b>The workbook section keeps its own &ldquo;Print for class (PDF)&rdquo; button (today's &ldquo;PDF&rdquo; link) in addition to the header button, since teachers reach for it once they see the activity. Both are hidden in child mode, as the current code does. <span class="keep">Kept</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     4. PARENT / CHILD HOME
+     ============================================================ -->
+<section class="screen-sec" id="child">
+  <div class="wrap">
+    <div class="eyebrow">Screen 4</div>
+    <h2>Parent and child home: the magic-link page</h2>
+    <p class="lead">What a parent opens from the emailed link, usually on a phone, often with the child watching. Big friendly cards, three large buttons, and stickers for progress. Zara is in the 5&ndash;9 class, so the page is tinted green and Zuri greets her.</p>
+
+    <div class="frames two">
+      <figure class="frame desk">
+        <figcaption><i></i>Desktop &middot; 1100px (tablet and laptop variant)</figcaption>
+        <div class="vp" data-w="1100">
+          <div class="screen">
+            <div class="chrome"><b></b><b></b><b></b><span>gracechapel.thegrowingdisciples.com/child?token=&hellip;</span></div>
+            <div class="mk" style="background:var(--age2-soft);min-height:620px;padding:26px 40px 36px">
+              <div style="max-width:960px;margin:0 auto;display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start">
+                <div class="col" style="gap:16px">
+                  <div class="rel" style="background:var(--age2);color:#fff;border-radius:24px;padding:22px 24px;display:flex;align-items:center;gap:18px;box-shadow:var(--shadow)">
+                    <i class="co">1</i>
+                    <div class="grow">
+                      <div class="row" style="gap:8px"><svg class="mark" style="width:28px;height:28px"><use href="#mark"/></svg><span style="font-size:11px;font-weight:800;letter-spacing:.1em;opacity:.9">THE GROWING DISCIPLES &middot; GRACE CHAPEL</span></div>
+                      <h1 style="font-size:40px;margin-top:8px">Hi, Zara!</h1>
+                      <p style="font-weight:700;margin-top:4px;opacity:.95">Ages 5&ndash;9 &middot; Sprouts &middot; Week 1</p>
+                    </div>
+                    <svg class="msc" style="width:140px;flex:none"><use href="#m-zuri"/></svg>
+                  </div>
+                  <div class="c" style="border-radius:24px">
+                    <div class="row"><span class="bd" style="background:var(--age2);color:#fff">This week</span><span class="muted" style="font-size:12px;font-weight:700">Week 1</span></div>
+                    <h2 style="font-size:26px;margin-top:8px">Blessed to Be a Blessing</h2>
+                    <div style="margin-top:10px;background:var(--age2-soft);border-left:4px solid var(--age2);border-radius:0 14px 14px 0;padding:10px 14px">
+                      <div class="tag" style="color:#256B2A">Big Truth</div>
+                      <p style="font-weight:700;font-size:15px">God's blessings flow through us to the world</p>
+                    </div>
+                  </div>
+                  <div class="rel col" style="gap:10px">
+                    <i class="co">2</i>
+                    <div class="bigbtn" style="border-color:var(--p)"><span class="sq" style="background:var(--p)"><svg><use href="#i-book"/></svg></span><div><h4>Lesson</h4><small>Learn the story of the week</small></div><svg class="ico arr"><use href="#i-arrow"/></svg></div>
+                    <div class="bigbtn"><span class="sq" style="background:var(--s)"><svg><use href="#i-play"/></svg></span><div><h4>Watch video</h4><small>Story and song</small></div><svg class="ico arr"><use href="#i-arrow"/></svg></div>
+                    <div class="bigbtn"><span class="sq" style="background:var(--age2)"><svg><use href="#i-pen"/></svg></span><div><h4>Workbook</h4><small>Fun activity and prayer</small></div><svg class="ico arr"><use href="#i-arrow"/></svg></div>
+                  </div>
+                </div>
+                <div class="col" style="gap:16px">
+                  <div class="c" style="border-radius:24px;border-top:6px solid var(--a)">
+                    <div class="row"><svg class="ico" style="color:var(--s)"><use href="#i-book"/></svg><h3 style="font-size:19px">Memory verse</h3></div>
+                    <div style="margin-top:10px;background:linear-gradient(135deg,#FFF6D6,#FFEBDD);border:2px solid #FFE08A;border-radius:18px;padding:18px">
+                      <p class="verse" style="font-size:24px">&ldquo;God loves a cheerful giver.&rdquo;</p>
+                      <p class="verse-ref" style="font-size:13px">2 Corinthians 9:7</p>
+                    </div>
+                    <span class="b acc sm" style="margin-top:12px">Practise saying it</span>
+                  </div>
+                  <div class="c rel" style="border-radius:24px">
+                    <i class="co r">3</i>
+                    <div class="row"><svg class="ico" style="color:var(--s)"><use href="#i-star"/></svg><h3 style="font-size:19px" class="grow">My progress</h3><span class="bd new">1 of 3 done</span></div>
+                    <div class="tiles" style="margin-top:12px">
+                      <div class="tile done"><svg><use href="#i-star"/></svg><b>Week 1</b><small>Blessed to Be a Blessing</small></div>
+                      <div class="tile todo"><svg><use href="#i-lock"/></svg><b>Week 2</b><small>Obedience Pleases God</small></div>
+                      <div class="tile todo"><svg><use href="#i-lock"/></svg><b>Week 3</b><small>God's Power Helps Us</small></div>
+                    </div>
+                    <p class="muted" style="font-size:12px;margin-top:10px">Stars appear when your teacher marks the lesson complete.</p>
+                  </div>
+                  <p class="muted" style="text-align:center;font-size:12px;font-weight:700;font-style:italic">&ldquo;Let the little children come to me&hellip;&rdquo; Matthew 19:14</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+
+      <figure class="frame phone">
+        <figcaption><i style="background:var(--s)"></i>Phone &middot; 390px (primary)</figcaption>
+        <div class="vp" data-w="390">
+          <div class="screen">
+            <div class="notch"><i></i></div>
+            <div class="mk" style="background:var(--age2-soft);padding:12px 14px 20px;display:flex;flex-direction:column;gap:12px">
+              <div class="rel" style="background:var(--age2);color:#fff;border-radius:24px;padding:18px 18px 10px;display:flex;align-items:flex-end;gap:10px;box-shadow:var(--shadow)">
+                <i class="co">1</i>
+                <div class="grow" style="padding-bottom:8px">
+                  <span style="font-size:10px;font-weight:800;letter-spacing:.1em;opacity:.9">THE GROWING DISCIPLES</span>
+                  <h1 style="font-size:34px;margin-top:4px">Hi, Zara!</h1>
+                  <p style="font-weight:700;font-size:12.5px;margin-top:2px;opacity:.95">Ages 5&ndash;9 &middot; Sprouts &middot; Week 1</p>
+                </div>
+                <svg class="msc" style="width:104px;flex:none;margin-bottom:-10px"><use href="#m-zuri"/></svg>
+              </div>
+              <div class="c" style="border-radius:22px;padding:14px 16px">
+                <div class="row"><span class="bd" style="background:var(--age2);color:#fff">This week</span><span class="muted" style="font-size:12px;font-weight:700">Week 1</span></div>
+                <h2 style="font-size:22px;margin-top:6px">Blessed to Be a Blessing</h2>
+                <div style="margin-top:8px;background:var(--age2-soft);border-left:4px solid var(--age2);border-radius:0 12px 12px 0;padding:8px 12px">
+                  <div class="tag" style="color:#256B2A">Big Truth</div>
+                  <p style="font-weight:700;font-size:14px">God's blessings flow through us to the world</p>
+                </div>
+              </div>
+              <div class="rel col" style="gap:10px">
+                <i class="co">2</i>
+                <div class="bigbtn" style="border-color:var(--p)"><span class="sq" style="background:var(--p)"><svg><use href="#i-book"/></svg></span><div><h4>Lesson</h4><small>Learn the story of the week</small></div><svg class="ico arr"><use href="#i-arrow"/></svg></div>
+                <div class="bigbtn"><span class="sq" style="background:var(--s)"><svg><use href="#i-play"/></svg></span><div><h4>Watch video</h4><small>Story and song</small></div><svg class="ico arr"><use href="#i-arrow"/></svg></div>
+                <div class="bigbtn"><span class="sq" style="background:var(--age2)"><svg><use href="#i-pen"/></svg></span><div><h4>Workbook</h4><small>Fun activity and prayer</small></div><svg class="ico arr"><use href="#i-arrow"/></svg></div>
+              </div>
+              <div class="c" style="border-radius:22px;padding:14px 16px;border-top:6px solid var(--a)">
+                <div class="row"><svg class="ico" style="color:var(--s)"><use href="#i-book"/></svg><h3 style="font-size:17px">Memory verse</h3></div>
+                <div style="margin-top:8px;background:linear-gradient(135deg,#FFF6D6,#FFEBDD);border:2px solid #FFE08A;border-radius:16px;padding:14px">
+                  <p class="verse" style="font-size:20px">&ldquo;God loves a cheerful giver.&rdquo;</p>
+                  <p class="verse-ref">2 Corinthians 9:7</p>
+                </div>
+              </div>
+              <div class="c rel" style="border-radius:22px;padding:14px 16px">
+                <i class="co r">3</i>
+                <div class="row"><svg class="ico" style="color:var(--s)"><use href="#i-star"/></svg><h3 style="font-size:17px" class="grow">My progress</h3><span class="bd new">1 of 3</span></div>
+                <div class="tiles" style="margin-top:10px">
+                  <div class="tile done"><svg><use href="#i-star"/></svg><b>Week 1</b><small>Blessed to Be a Blessing</small></div>
+                  <div class="tile todo"><svg><use href="#i-lock"/></svg><b>Week 2</b><small>Obedience Pleases God</small></div>
+                  <div class="tile todo"><svg><use href="#i-lock"/></svg><b>Week 3</b><small>God's Power Helps Us</small></div>
+                </div>
+              </div>
+              <p class="muted" style="text-align:center;font-size:11.5px;font-weight:700;font-style:italic">&ldquo;Let the little children come to me&hellip;&rdquo; Matthew 19:14</p>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <div class="callouts">
+      <div class="callout"><span class="n">1</span><b>Greeting card with the age-group mascot</b>The current hero is an age-tint gradient with a large faded emoji behind the name. Proposed: a solid age-tint card with the mascot for that group standing in it (Pip, Zuri, Theo or Nia), the church name in the eyebrow and the same &ldquo;Ages &middot; class &middot; week&rdquo; line. The floating emoji decorations and the full-screen gradient go; the page background is the soft age tint instead, which is easier to read on. <span class="chg">Change</span></div>
+      <div class="callout"><span class="n">2</span><b>Three big buttons move above the memory verse</b>Today the order is greeting, this week, memory verse, then the buttons. Proposed order: greeting, this week, buttons, memory verse, progress, so Lesson / Watch video / Workbook are reachable without scrolling on a 390px phone. Lesson is outlined in purple as the primary. Watch video only renders when the lesson has a video, as now. <span class="chg">Change</span></div>
+      <div class="callout"><span class="n">3</span><b>Progress shows every week, not only finished ones</b>Today the grid lists only completed weeks and shows an empty state otherwise. Proposed: one tile per available week, gold star when the teacher has marked it complete, a locked outline otherwise, with a &ldquo;1 of 3 done&rdquo; badge. Children see what is coming and what they have earned. Desktop gets a two-column arrangement of the same cards; today's page is a single narrow column at every width. <span class="chg">Change</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="decisions" id="decisions">
+  <div class="wrap">
+    <div class="eyebrow">Before implementation</div>
+    <h2>Decisions for you</h2>
+    <p class="lead">Each of these changes the build. A one-word answer per line is enough.</p>
+    <ol>
+      <li><b>Sidebar or top nav on the teacher view?</b><span>The admin gets the sidebar (screen 2). Teachers have five sections and one class; they could share the sidebar for consistency, or keep a lighter top bar with pills since they mostly use a phone or tablet on Sunday morning. <em>Proposal: same sidebar shell, bottom tab bar on phone, for one component to maintain.</em></span></li>
+      <li><b>Do mascots appear on lesson pages that teachers use?</b><span>Screen 3 puts Zuri in the hero band for everyone. Some teachers may find it childish on a 13&ndash;19 lesson. Options: mascot on every age, mascot only for 0&ndash;4 and 5&ndash;9, or mascot only in child mode. <em>Proposal: every age, small, and it doubles as the age cue.</em></span></li>
+      <li><b>Hero: illustration or photo?</b><span>Screen 1 uses the four mascots on a hill. A photo of real children in a class would feel more like a church website but needs licensed images and will date. <em>Proposal: illustration, matching the book cover; revisit when you have your own class photos.</em></span></li>
+      <li><b>Register / sign in inline in the hero, or a separate page?</b><span>The current build already deleted <code>/login</code> and put both forms on the landing page; the mockup keeps that. A dedicated <code>/login</code> is easier to link from emails. <em>Proposal: keep inline, and make <code>/#login</code> open the Sign in tab for links.</em></span></li>
+      <li><b>Students on desktop: table or cards?</b><span>Screen 2b switches to a table with the class dropdown in a column. Cards are what exists today and work at any width. <em>Proposal: table above 900px, cards below.</em></span></li>
+      <li><b>Where does the book name &ldquo;Little Disciples&rdquo; appear?</b><span>The brand is The Growing Disciples (header, footer, emails, page titles). The mockups use &ldquo;Little Disciples&rdquo; only as the curriculum name in the landing-hero badge. It could also label lessons (&ldquo;Little Disciples curriculum &middot; Week 1&rdquo;) and the printed workbook header. <em>Proposal: landing badge and workbook print header only.</em></span></li>
+      <li><b>Order of cards on the child home.</b><span>Buttons above the memory verse (proposed) or memory verse first (current)? <em>Proposal: buttons first; parents open the link to start the lesson.</em></span></li>
+      <li><b>Lesson header colour.</b><span>Primary purple for every age (proposed, age shown by badge and hero band) or the age-tint gradient for the whole header (current)? <em>Proposal: purple; it keeps the app recognisable across pages and the age tint still shows in the band below.</em></span></li>
+      <li><b>Progress tiles: show locked future weeks?</b><span>Screen 4 shows all three weeks with locks. If more weeks are added later this becomes a long grid; a &ldquo;next up&rdquo; card plus a count may scale better. <em>Proposal: tiles while there are 12 or fewer weeks.</em></span></li>
+    </ol>
+    <p class="note" style="margin-top:22px">After sign-off the next step is implementation in this order: tokens and shared components (buttons, badges, cards, sidebar shell), landing, dashboard, lesson page, child home.</p>
+  </div>
+</section>
+
+<script>
+(function () {
+  var vps = document.querySelectorAll('.vp');
+  function fit(vp) {
+    var sc = vp.firstElementChild; if (!sc) return;
+    var w = parseFloat(vp.getAttribute('data-w')) || 1100;
+    var s = Math.min(1, vp.clientWidth / w);
+    sc.style.transform = 'scale(' + s + ')';
+    vp.style.height = Math.ceil(sc.offsetHeight * s) + 'px';
+    vp.classList.add('js');
+  }
+  function all() { for (var i = 0; i < vps.length; i++) fit(vps[i]); }
+  if ('ResizeObserver' in window) {
+    var ro = new ResizeObserver(all);
+    for (var i = 0; i < vps.length; i++) { ro.observe(vps[i]); if (vps[i].firstElementChild) ro.observe(vps[i].firstElementChild); }
+  }
+  window.addEventListener('resize', all);
+  window.addEventListener('load', all);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(all);
+  all();
+})();
+</script>
+</body>
+</html>
