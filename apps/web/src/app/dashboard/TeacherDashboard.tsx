@@ -11,6 +11,22 @@ import { api } from "@/lib/api";
 
 type TabId = "home" | "students" | "lessons" | "attendance" | "settings";
 
+/* Selected week is remembered per teacher so it survives reloads. */
+const weekStorageKey = (teacherId: string) => `kss_teacher_week_${teacherId}`;
+const latestWeekId = (weeks: any[]): number | null =>
+  weeks.length ? Math.max(...weeks.map((w: any) => Number(w.id))) : null;
+
+/* Completion state is keyed "weekId:studentId". Seeded from the server (each roster
+   entry carries `completed_weeks: number[]`) and updated optimistically on mark. */
+const completionKey = (weekId: number, studentId: string) => `${weekId}:${studentId}`;
+const completionsFromRoster = (students: any[]): Set<string> => {
+  const set = new Set<string>();
+  for (const s of students) {
+    for (const w of Array.isArray(s?.completed_weeks) ? s.completed_weeks : []) set.add(completionKey(Number(w), s.id));
+  }
+  return set;
+};
+
 export function TeacherDashboard({ onLogout }: { onLogout: () => void }) {
   const router = useRouter();
   const [tab, setTab] = useState<TabId>("home");
@@ -20,6 +36,9 @@ export function TeacherDashboard({ onLogout }: { onLogout: () => void }) {
   const [weeks, setWeeks]       = useState<any[]>([]);
   const [loading, setLoading]   = useState(true);
 
+  const [weekId, setWeekId]       = useState<number | null>(null);
+  const [completed, setCompleted] = useState<Set<string>>(new Set());
+
   async function refresh() {
     const [meD, studD, wkD] = await Promise.all([
       api.get("/teacher/me").catch(() => null),
@@ -27,10 +46,37 @@ export function TeacherDashboard({ onLogout }: { onLogout: () => void }) {
       api.get("/teacher/weeks").catch(() => []),
     ]);
     setMe(meD); setStudents(studD); setWeeks(wkD);
+    setCompleted(completionsFromRoster(Array.isArray(studD) ? studD : []));
+
+    // Default to the highest week id (same rule as getLatestWeek on the child page),
+    // unless this teacher previously picked a week that still exists.
+    const latest = latestWeekId(wkD);
+    let initial = latest;
+    if (meD?.id) {
+      try {
+        const stored = Number(localStorage.getItem(weekStorageKey(meD.id)));
+        if (stored && wkD.some((w: any) => Number(w.id) === stored)) initial = stored;
+      } catch { /* localStorage unavailable — fall back to latest */ }
+    }
+    setWeekId(initial);
     setLoading(false);
   }
 
   useEffect(() => { refresh(); }, []);
+
+  function selectWeek(id: number) {
+    setWeekId(id);
+    if (me?.id) { try { localStorage.setItem(weekStorageKey(me.id), String(id)); } catch { /* ignore */ } }
+  }
+
+  /* Optimistically records the completion locally; returns the week the server recorded. */
+  async function markComplete(studentId: string): Promise<number> {
+    if (weekId == null) throw new Error("No week selected");
+    const res = await api.post<{ success: boolean; weekId?: number }>(`/teacher/students/${studentId}/complete`, { weekId });
+    const recordedWeek = typeof res?.weekId === "number" ? res.weekId : weekId;
+    setCompleted(prev => new Set(prev).add(completionKey(recordedWeek, studentId)));
+    return recordedWeek;
+  }
 
   const tabs: Tab<TabId>[] = [
     { id: "home",       label: "Home",       icon: "🏠" },
@@ -57,18 +103,30 @@ export function TeacherDashboard({ onLogout }: { onLogout: () => void }) {
     >
       <div className="mb-4"><TabBar tabs={tabs} active={tab} onChange={setTab} /></div>
 
-      {tab === "home"       && <HomeTab       me={me} students={students} weeks={weeks} onOpenTab={setTab} />}
-      {tab === "students"   && <StudentsView  students={students} />}
+      {tab === "home"       && <HomeTab       me={me} students={students} weeks={weeks} weekId={weekId} onWeekChange={selectWeek} onOpenTab={setTab} />}
+      {tab === "students"   && <StudentsView  me={me} students={students} weeks={weeks} weekId={weekId} onWeekChange={selectWeek} completed={completed} onMarkComplete={markComplete} />}
       {tab === "lessons"    && <LessonsTab    weeks={weeks} ageGroup={me?.ageGroup} onOpen={(wk) => router.push(`/lesson/${wk}/${me?.ageGroup}`)} />}
-      {tab === "attendance" && <AttendanceTab me={me} students={students} weeks={weeks} />}
+      {tab === "attendance" && <AttendanceTab me={me} students={students} weeks={weeks} weekId={weekId} onWeekChange={selectWeek} />}
       {tab === "settings"   && <SettingsView  me={me} onLogout={onLogout} />}
     </PageLayout>
   );
 }
 
+/* ── WEEK PICKER (shared by Home / Students / Attendance) ── */
+function WeekPicker({ weeks, weekId, onChange }: { weeks: any[]; weekId: number | null; onChange: (id: number) => void }) {
+  if (weeks.length === 0) return null;
+  return (
+    <Select label="Week" value={weekId ?? ""} onChange={e => onChange(Number(e.target.value))}>
+      {weeks.map((w: any) => <option key={w.id} value={w.id}>Week {w.id} — {w.title}</option>)}
+    </Select>
+  );
+}
+
 /* ── HOME ── */
-function HomeTab({ me, students, weeks, onOpenTab }: { me: any; students: any[]; weeks: any[]; onOpenTab: (t: TabId) => void }) {
-  const currentWeek = weeks[0];
+function HomeTab({ me, students, weeks, weekId, onWeekChange, onOpenTab }: {
+  me: any; students: any[]; weeks: any[]; weekId: number | null; onWeekChange: (id: number) => void; onOpenTab: (t: TabId) => void;
+}) {
+  const currentWeek = weeks.find((w: any) => Number(w.id) === weekId);
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
       <Card className="bg-gradient-to-br from-green-600 via-green-700 to-green-800 border-0 text-white">
@@ -108,15 +166,20 @@ function HomeTab({ me, students, weeks, onOpenTab }: { me: any; students: any[];
         </button>
       </div>
 
-      {currentWeek && me?.ageGroup && (
+      {weeks.length > 0 && (
         <Card>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-black text-purple-600 bg-purple-100 px-2 py-0.5 rounded-full">WEEK {currentWeek.id}</span>
-            <span className="text-xs text-gray-500 font-semibold">This week's lesson</span>
-          </div>
-          <h3 className="text-xl font-black text-gray-900">{currentWeek.title}</h3>
-          <p className="text-sm text-gray-500 mt-1">{currentWeek.theme}</p>
-          <a href={`/lesson/${currentWeek.id}/${me.ageGroup}`} className="inline-flex items-center gap-1 mt-3 text-purple-700 font-black hover:underline text-sm">Open lesson →</a>
+          <WeekPicker weeks={weeks} weekId={weekId} onChange={onWeekChange} />
+          {currentWeek && me?.ageGroup && (
+            <div className="mt-4 pt-4 border-t border-gray-100">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-xs font-black text-purple-600 bg-purple-100 px-2 py-0.5 rounded-full">WEEK {currentWeek.id}</span>
+                <span className="text-xs text-gray-500 font-semibold">This week's lesson</span>
+              </div>
+              <h3 className="text-xl font-black text-gray-900">{currentWeek.title}</h3>
+              <p className="text-sm text-gray-500 mt-1">{currentWeek.theme}</p>
+              <a href={`/lesson/${currentWeek.id}/${me.ageGroup}`} className="inline-flex items-center gap-1 mt-3 text-purple-700 font-black hover:underline text-sm">Open lesson →</a>
+            </div>
+          )}
         </Card>
       )}
     </div>
@@ -124,7 +187,21 @@ function HomeTab({ me, students, weeks, onOpenTab }: { me: any; students: any[];
 }
 
 /* ── STUDENTS ── */
-function StudentsView({ students }: { students: any[] }) {
+function StudentsView({ me, students, weeks, weekId, onWeekChange, completed, onMarkComplete }: {
+  me: any; students: any[]; weeks: any[]; weekId: number | null; onWeekChange: (id: number) => void;
+  completed: Set<string>; onMarkComplete: (studentId: string) => Promise<number>;
+}) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+
+  async function complete(studentId: string) {
+    if (weekId == null) return;
+    setBusy(studentId); setErr("");
+    try { await onMarkComplete(studentId); }
+    catch (e: any) { setErr(e.message); }
+    finally { setBusy(null); }
+  }
+
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
       {students.length === 0 ? (
@@ -134,22 +211,43 @@ function StudentsView({ students }: { students: any[] }) {
           <p className="text-sm text-gray-500 mt-1">Your admin will assign students to your class.</p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {students.map(s => (
-            <Card key={s.id} className="hover:shadow-md transition">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 bg-green-100 text-green-700 rounded-full flex items-center justify-center font-black flex-shrink-0">
-                  {s.name.charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 mb-1"><h4 className="font-black text-gray-900 truncate">{s.name}</h4><AgeBadge value={s.age_group} /></div>
-                  <p className="text-xs text-gray-500 truncate">👤 {s.parent_name || "—"}</p>
-                  <p className="text-xs text-gray-500 truncate">✉️ {s.parent_email || "—"}</p>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+        <>
+          <Card>
+            <WeekPicker weeks={weeks} weekId={weekId} onChange={onWeekChange} />
+            <p className="text-xs text-gray-500 mt-2">Mark a student's lesson complete for the selected week.</p>
+            {err && <p className="text-red-600 text-sm font-semibold mt-2">{err}</p>}
+          </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {students.map(s => {
+              const done = weekId != null && completed.has(completionKey(weekId, s.id));
+              return (
+                <Card key={s.id} className="hover:shadow-md transition">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 bg-green-100 text-green-700 rounded-full flex items-center justify-center font-black flex-shrink-0">
+                      {s.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 mb-1"><h4 className="font-black text-gray-900 truncate">{s.name}</h4><AgeBadge value={s.age_group} /></div>
+                      <p className="text-xs text-gray-500 truncate">👤 {s.parent_name || "—"}</p>
+                      <p className="text-xs text-gray-500 truncate">✉️ {s.parent_email || "—"}</p>
+                    </div>
+                  </div>
+                  {me?.classId && weekId != null && (
+                    <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-gray-500">Week {weekId}</span>
+                      {done ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-black text-green-700 bg-green-50 border border-green-200 rounded-full px-3 py-1">✓ Completed</span>
+                      ) : (
+                        <Button size="sm" variant="secondary" loading={busy === s.id} disabled={busy != null} onClick={() => complete(s.id)}>Mark complete</Button>
+                      )}
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );
@@ -191,14 +289,16 @@ function LessonsTab({ weeks, ageGroup, onOpen }: { weeks: any[]; ageGroup?: stri
 }
 
 /* ── ATTENDANCE ── */
-function AttendanceTab({ me, students, weeks }: { me: any; students: any[]; weeks: any[] }) {
-  const [weekId, setWeekId] = useState(weeks[0]?.id ?? 1);
+function AttendanceTab({ me, students, weeks, weekId, onWeekChange }: {
+  me: any; students: any[]; weeks: any[]; weekId: number | null; onWeekChange: (id: number) => void;
+}) {
   const [attended, setAttended] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    api.get(`/teacher/attendance/${weekId}`).then(r => setAttended(new Set(r))).catch(() => setAttended(new Set()));
+    if (weekId == null) { setAttended(new Set()); return; }
+    api.get(`/teacher/attendance/${weekId}`).then(r => setAttended(new Set(Array.isArray(r) ? r : []))).catch(() => setAttended(new Set()));
   }, [weekId]);
 
   function toggle(id: string) {
@@ -207,6 +307,7 @@ function AttendanceTab({ me, students, weeks }: { me: any; students: any[]; week
   }
 
   async function save() {
+    if (weekId == null) return;
     setSaving(true); setSaved(false);
     try {
       await api.post("/teacher/attendance", {
@@ -230,9 +331,7 @@ function AttendanceTab({ me, students, weeks }: { me: any; students: any[]; week
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
       <Card>
-        <Select label="Week" value={weekId} onChange={e => setWeekId(Number(e.target.value))}>
-          {weeks.map((w: any) => <option key={w.id} value={w.id}>Week {w.id} — {w.title}</option>)}
-        </Select>
+        <WeekPicker weeks={weeks} weekId={weekId} onChange={onWeekChange} />
       </Card>
 
       <Card>
@@ -264,7 +363,7 @@ function AttendanceTab({ me, students, weeks }: { me: any; students: any[]; week
               })}
             </div>
             <div className="mt-4 flex items-center gap-3">
-              <Button onClick={save} loading={saving} className="flex-1">Save attendance</Button>
+              <Button onClick={save} loading={saving} disabled={weekId == null} className="flex-1">Save attendance</Button>
               {saved && <span className="text-green-700 font-black text-sm animate-in fade-in">✓ Saved</span>}
             </div>
           </>
@@ -282,7 +381,7 @@ function SettingsView({ me, onLogout }: { me: any; onLogout: () => void }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setOk("");
     if (pwd.next !== pwd.confirm) return setErr("New passwords do not match");
-    if (pwd.next.length < 6) return setErr("Password must be at least 6 characters");
+    if (pwd.next.length < 8) return setErr("Password must be at least 8 characters");
     setLoading(true);
     try {
       await api.put("/teacher/password", { currentPassword: pwd.current, newPassword: pwd.next });

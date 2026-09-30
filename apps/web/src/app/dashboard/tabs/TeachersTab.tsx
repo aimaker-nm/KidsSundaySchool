@@ -19,16 +19,36 @@ export function TeachersTab({ teachers, classes, onChange, openAdd, setOpenAdd }
   setOpenAdd: (v: boolean) => void;
 }) {
   const [resetFor, setResetFor] = useState<Teacher | null>(null);
+  const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  function showToast(kind: "ok" | "err", text: string) {
+    setToast({ kind, text });
+    if (kind === "ok") setTimeout(() => setToast(t => (t?.text === text ? null : t)), 4000);
+  }
 
   async function remove(t: Teacher) {
     if (!confirm(`Remove teacher ${t.name}?`)) return;
-    await api.del(`/admin/teachers/${t.id}`);
-    onChange();
+    try {
+      await api.del(`/admin/teachers/${t.id}`);
+      onChange();
+    } catch (e: any) { showToast("err", e.message); }
   }
 
   async function assign(t: Teacher, classId: string | null) {
-    await api.put(`/admin/teachers/${t.id}/class`, { classId });
-    onChange();
+    setBusyId(t.id);
+    try {
+      await api.put(`/admin/teachers/${t.id}/class`, { classId });
+      const cls = classes.find(c => c.id === classId);
+      showToast("ok", cls ? `${t.name} now teaches ${cls.name}.` : `${t.name} removed from their class.`);
+    } catch (e: any) {
+      // 404 "Teacher or class not found" — the teacher or class was likely deleted elsewhere; the refresh below resyncs the list.
+      const msg: string = e?.message ?? "Request failed";
+      showToast("err", /not found/i.test(msg) ? `${msg}. The list has been refreshed — it may have been changed in another window.` : msg);
+    } finally {
+      setBusyId(null);
+      onChange();
+    }
   }
 
   return (
@@ -37,6 +57,15 @@ export function TeachersTab({ teachers, classes, onChange, openAdd, setOpenAdd }
         <p className="text-sm text-gray-600 font-semibold">{teachers.length} teachers</p>
         <Button onClick={() => setOpenAdd(true)}>+ Add Teacher</Button>
       </div>
+
+      {toast && (
+        <div className={`flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold animate-in slide-in-from-top duration-300 ${
+          toast.kind === "ok" ? "bg-green-50 border-green-200 text-green-900" : "bg-red-50 border-red-200 text-red-800"
+        }`}>
+          <span>{toast.kind === "ok" ? "✓ " : "⚠️ "}{toast.text}</span>
+          <button onClick={() => setToast(null)} className="px-2 opacity-70 hover:opacity-100">×</button>
+        </div>
+      )}
 
       {teachers.length === 0 ? (
         <Card className="text-center py-12">
@@ -67,6 +96,7 @@ export function TeachersTab({ teachers, classes, onChange, openAdd, setOpenAdd }
                 <div className="mt-3">
                   <Select
                     value={t.class_id ?? ""}
+                    disabled={busyId === t.id}
                     onChange={e => assign(t, e.target.value || null)}
                   >
                     <option value="">— No class —</option>
@@ -97,7 +127,9 @@ function TeacherModal({ classes, onClose, onSaved }: { classes: Class[]; onClose
   const [err, setErr] = useState(""); const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setLoading(true); setErr("");
+    e.preventDefault(); setErr("");
+    if (form.password.length < 8) { setErr("Password must be at least 8 characters"); return; }
+    setLoading(true);
     try {
       await api.post("/admin/teachers", { ...form, classId: form.classId || undefined });
       onSaved();
@@ -111,7 +143,7 @@ function TeacherModal({ classes, onClose, onSaved }: { classes: Class[]; onClose
       <form onSubmit={submit} className="space-y-3">
         <Input label="Teacher name" required value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
         <Input label="Email" type="email" required value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
-        <Input label="Temporary password (min 6)" type="password" required value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
+        <Input label="Temporary password (min 8 characters)" type="password" minLength={8} required value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
         <Select label="Age group they teach" value={form.ageGroup} onChange={e => setForm(f => ({ ...f, ageGroup: e.target.value, classId: "" }))}>
           {AGE_GROUPS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
         </Select>
@@ -138,7 +170,9 @@ function TeacherModal({ classes, onClose, onSaved }: { classes: Class[]; onClose
 function ResetPasswordModal({ teacher, onClose, onSaved }: { teacher: Teacher; onClose: () => void; onSaved: () => void }) {
   const [pwd, setPwd] = useState(""); const [err, setErr] = useState(""); const [loading, setLoading] = useState(false); const [ok, setOk] = useState("");
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setLoading(true); setErr("");
+    e.preventDefault(); setErr("");
+    if (pwd.length < 8) { setErr("Password must be at least 8 characters"); return; }
+    setLoading(true);
     try {
       await api.put(`/admin/teachers/${teacher.id}/password`, { password: pwd });
       setOk("Password updated. Share it with the teacher securely.");
@@ -148,7 +182,7 @@ function ResetPasswordModal({ teacher, onClose, onSaved }: { teacher: Teacher; o
   return (
     <Modal open={true} onClose={onClose} title={`Reset password — ${teacher.name}`}>
       <form onSubmit={submit} className="space-y-3">
-        <Input label="New temporary password (min 6)" type="text" required value={pwd} onChange={e => setPwd(e.target.value)} />
+        <Input label="New temporary password (min 8 characters)" type="text" minLength={8} required value={pwd} onChange={e => setPwd(e.target.value)} />
         {err && <p className="text-red-600 text-sm font-semibold">{err}</p>}
         {ok && <p className="text-green-700 text-sm font-semibold">{ok}</p>}
         <div className="flex gap-2 pt-2">

@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MagicLinkView } from "@kss/types";
+import type { ChildHome } from "@kss/types";
+import { childApi } from "@/lib/api";
 
 const AGE_THEMES: Record<string, {
   bg: string; hero: string; accentPill: string; verseBg: string; verseText: string; hoverBorder: string; emoji: string;
@@ -14,7 +15,7 @@ const AGE_THEMES: Record<string, {
 
 export default function ChildPage() {
   const router = useRouter();
-  const [data, setData] = useState<MagicLinkView | null>(null);
+  const [data, setData] = useState<ChildHome | null>(null);
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState<string | null>(null);
 
@@ -22,11 +23,14 @@ export default function ChildPage() {
     const t = new URLSearchParams(window.location.search).get("token");
     if (!t) { setLoading(false); return; }
     setToken(t);
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/child/${t}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { setData(d); setLoading(false); })
+    childApi.home(t)
+      .then((res) => { setData(res.ok ? res.data : null); setLoading(false); })
       .catch(() => setLoading(false));
   }, []);
+
+  /** Every in-app link carries the magic token so the lesson pages can load without a teacher JWT. */
+  const lessonHref = (weekId: number, ageGroup: string, sub: "" | "teaching" | "workbook" | "video") =>
+    `/lesson/${weekId}/${encodeURIComponent(ageGroup)}${sub ? `/${sub}` : ""}?token=${encodeURIComponent(token ?? "")}`;
 
   if (loading) return (
     <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-100 via-pink-100 to-yellow-100">
@@ -65,7 +69,9 @@ export default function ChildPage() {
           <div className="relative">
             <p className="text-white/80 text-xs font-black uppercase tracking-widest">The Growing Disciples</p>
             <h1 className="text-4xl font-black mt-1 drop-shadow-lg">Hi, {student.name.split(" ")[0]}!</h1>
-            <p className="text-white/90 text-sm mt-2 font-bold">Ages {student.ageGroup} · Week {currentWeek?.id ?? "—"}</p>
+            <p className="text-white/90 text-sm mt-2 font-bold">
+              Ages {student.ageGroup}{student.className ? ` · ${student.className}` : ""} · Week {currentWeek?.id ?? "—"}
+            </p>
           </div>
         </div>
 
@@ -105,7 +111,7 @@ export default function ChildPage() {
         {currentWeek && (
           <div className="grid grid-cols-1 gap-3 animate-in fade-in slide-in-from-bottom duration-500" style={{ animationDelay: "300ms" }}>
             <button
-              onClick={() => router.push(`/lesson/${currentWeek.id}/${student.ageGroup}/teaching`)}
+              onClick={() => router.push(lessonHref(currentWeek.id, student.ageGroup, "teaching"))}
               className={`bg-white hover:shadow-2xl active:scale-95 transition rounded-3xl p-5 shadow-xl border-2 border-transparent ${theme.hoverBorder} text-left`}
             >
               <div className="flex items-center gap-4">
@@ -119,11 +125,9 @@ export default function ChildPage() {
             </button>
 
             {currentLesson?.youtubeUrl && (
-              <a
-                href={currentLesson.youtubeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-white hover:shadow-2xl active:scale-95 transition rounded-3xl p-5 shadow-xl border-2 border-transparent hover:border-red-300 block"
+              <button
+                onClick={() => router.push(lessonHref(currentWeek.id, student.ageGroup, "video"))}
+                className="bg-white hover:shadow-2xl active:scale-95 transition rounded-3xl p-5 shadow-xl border-2 border-transparent hover:border-red-300 text-left"
               >
                 <div className="flex items-center gap-4">
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center text-3xl shadow-lg">▶️</div>
@@ -133,11 +137,11 @@ export default function ChildPage() {
                   </div>
                   <span className="text-2xl text-gray-300">→</span>
                 </div>
-              </a>
+              </button>
             )}
 
             <button
-              onClick={() => router.push(`/lesson/${currentWeek.id}/${student.ageGroup}/workbook`)}
+              onClick={() => router.push(lessonHref(currentWeek.id, student.ageGroup, "workbook"))}
               className="bg-white hover:shadow-2xl active:scale-95 transition rounded-3xl p-5 shadow-xl border-2 border-transparent hover:border-green-300 text-left"
             >
               <div className="flex items-center gap-4">
@@ -178,6 +182,7 @@ export default function ChildPage() {
                 >
                   <div className="text-2xl">⭐</div>
                   <div className="text-xs font-black text-white leading-tight">Week {c.weekId}</div>
+                  <div className="text-[10px] font-semibold text-white/90 leading-tight line-clamp-2 mt-0.5">{c.weekTitle}</div>
                 </div>
               ))}
             </div>

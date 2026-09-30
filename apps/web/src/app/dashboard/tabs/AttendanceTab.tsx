@@ -15,12 +15,20 @@ export function AttendanceTab({ classes }: { classes: Class[] }) {
   const [students, setStudents] = useState<any[]>([]);
   const [attended, setAttended] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
+  const [loadErr, setLoadErr] = useState("");
 
   useEffect(() => { api.get("/admin/weeks").then(setWeeks).catch(() => {}); }, []);
   useEffect(() => {
     if (!selectedClass) return;
-    api.get(`/admin/classes/${selectedClass}/students`).then(setStudents);
-    api.get(`/admin/classes/${selectedClass}/attendance/${selectedWeek}`).then(r => setAttended(new Set(r)));
+    setLoadErr("");
+    // Both endpoints 404 ("Class not found") when the class isn't in this church; treat that
+    // (and any other failure) as an empty roster rather than leaving stale/blank state.
+    api.get(`/admin/classes/${selectedClass}/students`)
+      .then(r => setStudents(Array.isArray(r) ? r : []))
+      .catch(e => { setStudents([]); setLoadErr(e?.message ?? "Could not load class"); });
+    api.get(`/admin/classes/${selectedClass}/attendance/${selectedWeek}`)
+      .then(r => setAttended(new Set(Array.isArray(r) ? r : [])))
+      .catch(() => setAttended(new Set()));
   }, [selectedClass, selectedWeek]);
 
   function toggle(id: string) {
@@ -77,7 +85,10 @@ export function AttendanceTab({ classes }: { classes: Class[] }) {
           </div>
 
           {students.length === 0 ? (
-            <p className="text-sm text-gray-500 italic py-6 text-center">No students in this class yet.</p>
+            <div className="py-6 text-center">
+              <p className="text-sm text-gray-500 italic">No students in this class yet.</p>
+              {loadErr && <p className="text-xs text-gray-400 mt-1">{loadErr}</p>}
+            </div>
           ) : (
             <>
               <div className="space-y-1">

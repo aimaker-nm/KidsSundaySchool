@@ -9,8 +9,13 @@ import { AgeBadge } from "@/components/ui/Badge";
 import { AGE_GROUPS } from "@/lib/theme";
 import { api } from "@/lib/api";
 
-type Class = { id: string; name: string; age_group: string; student_count?: number };
+type Class = {
+  id: string; name: string; age_group: string;
+  student_count?: number;
+  teacher_id?: string | null; teacher_name?: string | null; teacher_email?: string | null;
+};
 
+/** Must match MAX_CLASSES in apps/api/src/routes/admin.ts */
 const MAX_CLASSES = 4;
 
 export function ClassesTab({ classes, onChange, openAdd, setOpenAdd }: {
@@ -20,25 +25,41 @@ export function ClassesTab({ classes, onChange, openAdd, setOpenAdd }: {
   setOpenAdd: (v: boolean) => void;
 }) {
   const [detailClass, setDetailClass] = useState<Class | null>(null);
+  const [err, setErr] = useState("");
+  const atLimit = classes.length >= MAX_CLASSES;
 
   async function remove(cls: Class) {
-    if (!confirm(`Delete class "${cls.name}"? Students will be unassigned.`)) return;
-    await api.del(`/admin/classes/${cls.id}`);
-    onChange();
+    const hasTeacher = !!cls.teacher_id;
+    if (!confirm(`Delete class "${cls.name}"? Students will be unassigned${hasTeacher ? ` and its teacher (${cls.teacher_name}) will be removed` : ""}.`)) return;
+    setErr("");
+    try {
+      await api.del(`/admin/classes/${cls.id}`);
+      onChange();
+    } catch (e: any) { setErr(e.message); }
   }
 
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-gray-600 font-semibold">{classes.length} / {MAX_CLASSES} classes</p>
-        <Button onClick={() => setOpenAdd(true)} disabled={classes.length >= MAX_CLASSES}>+ Create Class</Button>
+        <div>
+          <p className="text-sm text-gray-600 font-semibold">{classes.length} / {MAX_CLASSES} classes</p>
+          {atLimit && <p className="text-xs text-orange-600 font-semibold">Maximum of {MAX_CLASSES} classes reached — delete one to create another.</p>}
+        </div>
+        <Button onClick={() => setOpenAdd(true)} disabled={atLimit} title={atLimit ? `Maximum of ${MAX_CLASSES} classes` : undefined}>+ Create Class</Button>
       </div>
+
+      {err && (
+        <div className="flex items-start justify-between gap-3 rounded-2xl border bg-red-50 border-red-200 text-red-800 px-4 py-3 text-sm font-semibold">
+          <span>⚠️ {err}</span>
+          <button onClick={() => setErr("")} className="px-2 opacity-70 hover:opacity-100">×</button>
+        </div>
+      )}
 
       {classes.length === 0 ? (
         <Card className="text-center py-12">
           <div className="text-5xl mb-3">📚</div>
           <p className="font-black text-gray-900">No classes yet</p>
-          <p className="text-sm text-gray-500 mt-1">Create a class for each age group you teach.</p>
+          <p className="text-sm text-gray-500 mt-1">Create a class for each age group you teach (maximum of {MAX_CLASSES} classes).</p>
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -51,7 +72,12 @@ export function ClassesTab({ classes, onChange, openAdd, setOpenAdd }: {
                 </div>
                 <button onClick={() => remove(cls)} className="text-red-600 hover:bg-red-50 p-1.5 rounded-lg">🗑️</button>
               </div>
-              <div className="text-sm text-gray-600 mb-3">👶 {cls.student_count ?? 0} students</div>
+              <div className="text-sm text-gray-600 mb-1">👶 {cls.student_count ?? 0} student{(cls.student_count ?? 0) === 1 ? "" : "s"}</div>
+              <div className="text-sm mb-3 truncate">
+                {cls.teacher_name
+                  ? <span className="text-gray-600">👩‍🏫 {cls.teacher_name}{cls.teacher_email ? <span className="text-gray-400 text-xs"> · {cls.teacher_email}</span> : null}</span>
+                  : <span className="text-orange-600 font-bold text-xs">⚠️ No teacher assigned</span>}
+              </div>
               <Button variant="secondary" size="sm" className="w-full" onClick={() => setDetailClass(cls)}>Open class →</Button>
             </Card>
           ))}
@@ -70,7 +96,9 @@ function ClassModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
   const [err, setErr] = useState(""); const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setLoading(true); setErr("");
+    e.preventDefault(); setErr("");
+    if (addTeacher && form.teacherPassword.length < 8) { setErr("Teacher password must be at least 8 characters"); return; }
+    setLoading(true);
     try {
       const payload: any = { className: form.className, ageGroup: form.ageGroup };
       if (addTeacher) Object.assign(payload, { teacherName: form.teacherName, teacherEmail: form.teacherEmail, teacherPassword: form.teacherPassword });
@@ -94,7 +122,7 @@ function ClassModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
           <div className="space-y-2 border-l-4 border-purple-200 pl-3">
             <Input label="Teacher name" required={addTeacher} value={form.teacherName} onChange={e => setForm(f => ({ ...f, teacherName: e.target.value }))} />
             <Input label="Teacher email" type="email" required={addTeacher} value={form.teacherEmail} onChange={e => setForm(f => ({ ...f, teacherEmail: e.target.value }))} />
-            <Input label="Password (min 6)" type="password" required={addTeacher} value={form.teacherPassword} onChange={e => setForm(f => ({ ...f, teacherPassword: e.target.value }))} />
+            <Input label="Password (min 8 characters)" type="password" minLength={8} required={addTeacher} value={form.teacherPassword} onChange={e => setForm(f => ({ ...f, teacherPassword: e.target.value }))} />
           </div>
         )}
         {err && <p className="text-red-600 text-sm font-semibold">{err}</p>}
@@ -120,7 +148,11 @@ function ClassDetail({ cls, onClose }: { cls: Class; onClose: () => void }) {
   return (
     <Modal open={true} onClose={onClose} title={cls.name} size="lg">
       <div className="space-y-4">
-        <div className="flex items-center gap-2"><AgeBadge value={cls.age_group} /><span className="text-sm text-gray-600 font-semibold">{students.length} students</span></div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <AgeBadge value={cls.age_group} />
+          <span className="text-sm text-gray-600 font-semibold">{students.length} students</span>
+          <span className="text-sm text-gray-600 font-semibold">· {cls.teacher_name ? `👩‍🏫 ${cls.teacher_name}` : "No teacher assigned"}</span>
+        </div>
 
         <div>
           <h4 className="text-xs font-black text-gray-500 uppercase tracking-wider mb-2">Students</h4>

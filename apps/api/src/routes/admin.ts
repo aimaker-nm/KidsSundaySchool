@@ -9,6 +9,8 @@ import {
   updateTeacherPassword,
   getAllWeeks, getAttendanceByClassAndWeek, markAttendance, unmarkAttendance,
   getChurchById, getChurchByName, updateChurch, slugify,
+  getWeeksInRange, getAttendanceSummaryByChurch, getCompletionSummaryByChurch,
+  getStudentReportByChurch, getCompletionsByChurch,
 } from "@kss/db";
 import { hashPassword, passwordError } from "../lib/password";
 import { sendEmail, magicLinkEmail } from "../lib/email";
@@ -168,9 +170,10 @@ adminRoutes.put("/students/:id/class", async (c) => {
   return c.json({ success: true });
 });
 
+/* → { success, assigned: students placed by this call, unassigned: students still without a class } */
 adminRoutes.post("/students/auto-assign", async (c) => {
-  await autoAssignStudentsByAge(c.env.DB, c.get("churchId"));
-  return c.json({ success: true });
+  const { assigned, unassigned } = await autoAssignStudentsByAge(c.env.DB, c.get("churchId"));
+  return c.json({ success: true, assigned, unassigned });
 });
 
 /* ══════════ CLASSES ══════════ */
@@ -184,7 +187,7 @@ adminRoutes.post("/classes", async (c) => {
   const churchId = c.get("churchId");
   const count = await getClassCountByChurch(c.env.DB, churchId);
   if (count >= MAX_CLASSES) {
-    return c.json({ error: "Maximum of 3 classes allowed" }, 400);
+    return c.json({ error: `Maximum of ${MAX_CLASSES} classes allowed` }, 400);
   }
 
   const { className, ageGroup, teacherName, teacherEmail, teacherPassword } = await c.req.json<{
@@ -276,4 +279,136 @@ adminRoutes.post("/classes/:id/attendance", async (c) => {
 adminRoutes.get("/weeks", async (c) => {
   const res = await getAllWeeks(c.env.DB) as any;
   return c.json(res.results ?? []);
+});
+
+/* ══════════ REPORTS ══════════ */
+
+/**
+ * Parse ?from=&to= (week ids). Both default to the full week range. Returns a 400-able error
+ * string or the resolved range plus the weeks inside it.
+ */
+async function resolveWeekRange(c: any): Promise<
+  | { error: string }
+  | { from: number; to: number; weeks: { id: number; title: string }[] }
+> {
+  const all = ((await getAllWeeks(c.env.DB) as any).results ?? []) as { id: number; title: string }[];
+  if (all.length === 0) return { from: 0, to: 0, weeks: [] };
+  const minId = Math.min(...all.map((w) => Number(w.id)));
+  const maxId = Math.max(...all.map((w) => Number(w.id)));
+
+  const parse = (raw: string | undefined, fallback: number): number | null => {
+    if (raw === undefined || raw === "") return fallback;
+    const n = Number(raw);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  };
+  const from = parse(c.req.query("from"), minId);
+  const to   = parse(c.req.query("to"),   maxId);
+  if (from === null || to === null) return { error: "from and to must be positive integer week ids" };
+  if (from > to) return { error: "from must be <= to" };
+
+  const weeks = ((await getWeeksInRange(c.env.DB, from, to)).results ?? []).map((w) => ({ id: Number(w.id), title: w.title }));
+  return { from, to, weeks };
+}
+
+/**
+ * GET /admin/reports/attendance?from=<weekId>&to=<weekId>
+ * → { from, to, weeks: [{id,title}],
+ *     classes:  [{ classId, className, ageGroup, studentCount, weeks: [{ weekId, present, total }] }],
+ *     students: [{ studentId, name, ageGroup, classId, className, presentCount, totalWeeks, completedWeeks }] }
+ * `total` per class/week is the class's current roster size; `totalWeeks` is the number of weeks in range.
+ */
+adminRoutes.get("/reports/attendance", async (c) => {
+  const churchId = c.get("churchId");
+  const range = await resolveWeekRange(c);
+  if ("error" in range) return c.json({ error: range.error }, 400);
+  const { from, to, weeks } = range;
+
+  const [classesRes, summary, studentsRes] = await Promise.all([
+    getClassesByChurch(c.env.DB, churchId) as any,
+    getAttendanceSummaryByChurch(c.env.DB, churchId, from, to),
+    getStudentReportByChurch(c.env.DB, churchId, from, to),
+  ]);
+
+  const present = new Map<string, number>();
+  for (const r of summary.results ?? []) present.set(`${r.class_id}:${r.week_id}`, Number(r.present));
+
+  const classes = (classesRes.results ?? []).map((cl: any) => ({
+    classId: cl.id,
+    className: cl.name,
+    ageGroup: cl.age_group,
+    studentCount: Number(cl.student_count ?? 0),
+    weeks: weeks.map((w) => ({
+      weekId: w.id,
+      present: present.get(`${cl.id}:${w.id}`) ?? 0,
+      total: Number(cl.student_count ?? 0),
+    })),
+  }));
+
+  const students = (studentsRes.results ?? []).map((s) => ({
+    studentId: s.id,
+    name: s.name,
+    ageGroup: s.age_group,
+    classId: s.class_id,
+    className: s.class_name,
+    presentCount: Number(s.present_count ?? 0),
+    totalWeeks: weeks.length,
+    completedWeeks: Number(s.completed_count ?? 0),
+  }));
+
+  return c.json({ from, to, weeks, classes, students });
+});
+
+/**
+ * GET /admin/reports/completions?from=<weekId>&to=<weekId>
+ * → { from, to, weeks,
+ *     classes:  [{ classId, className, ageGroup, studentCount, weeks: [{ weekId, completed, total }] }],
+ *     students: [{ studentId, name, ageGroup, classId, className, completedWeeks, totalWeeks, completedWeekIds: number[] }] }
+ */
+adminRoutes.get("/reports/completions", async (c) => {
+  const churchId = c.get("churchId");
+  const range = await resolveWeekRange(c);
+  if ("error" in range) return c.json({ error: range.error }, 400);
+  const { from, to, weeks } = range;
+
+  const [classesRes, summary, studentsRes, pairs] = await Promise.all([
+    getClassesByChurch(c.env.DB, churchId) as any,
+    getCompletionSummaryByChurch(c.env.DB, churchId, from, to),
+    getStudentReportByChurch(c.env.DB, churchId, from, to),
+    getCompletionsByChurch(c.env.DB, churchId, from, to),
+  ]);
+
+  const completed = new Map<string, number>();
+  for (const r of summary.results ?? []) completed.set(`${r.class_id}:${r.week_id}`, Number(r.completed));
+
+  const weekIdsByStudent = new Map<string, number[]>();
+  for (const r of pairs.results ?? []) {
+    const list = weekIdsByStudent.get(r.student_id) ?? [];
+    list.push(Number(r.week_id));
+    weekIdsByStudent.set(r.student_id, list);
+  }
+
+  const classes = (classesRes.results ?? []).map((cl: any) => ({
+    classId: cl.id,
+    className: cl.name,
+    ageGroup: cl.age_group,
+    studentCount: Number(cl.student_count ?? 0),
+    weeks: weeks.map((w) => ({
+      weekId: w.id,
+      completed: completed.get(`${cl.id}:${w.id}`) ?? 0,
+      total: Number(cl.student_count ?? 0),
+    })),
+  }));
+
+  const students = (studentsRes.results ?? []).map((s) => ({
+    studentId: s.id,
+    name: s.name,
+    ageGroup: s.age_group,
+    classId: s.class_id,
+    className: s.class_name,
+    completedWeeks: Number(s.completed_count ?? 0),
+    totalWeeks: weeks.length,
+    completedWeekIds: weekIdsByStudent.get(s.id) ?? [],
+  }));
+
+  return c.json({ from, to, weeks, classes, students });
 });

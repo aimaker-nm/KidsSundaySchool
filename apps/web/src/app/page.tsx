@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getChurchSlugFromHost, churchUrl } from "@/lib/subdomain";
 import { ChurchLoginClient } from "./church-login/ChurchLoginClient";
@@ -111,36 +111,49 @@ function Noah() {
   );
 }
 
-/* ─── PRICING CARD ─── */
-function PricingCard({
-  name, price, period, description, features, color, badge, highlight,
-}: {
-  name: string; price: string; period: string; description: string;
-  features: string[]; color: string; badge?: string; highlight?: boolean;
-}) {
+/* ─── PRICING CARD (single launch plan — no billing yet) ─── */
+const LAUNCH_FEATURES = [
+  "12 lessons — 3 weeks × 4 age groups (0–4, 5–9, 10–12, 13–19)",
+  "Bible teaching, memory verse, key points and a workbook activity for every lesson",
+  "Unlimited teachers",
+  "Up to 4 classes",
+  "Weekly attendance per class",
+  "Lesson-completion tracking and attendance reports",
+  "Parent magic links — lessons at home, no login needed",
+];
+
+function PricingCard({ onGetStarted }: { onGetStarted: () => void }) {
   return (
-    <div className={`relative flex-shrink-0 w-64 md:w-auto rounded-2xl p-5 shadow-lg border-2 ${highlight ? "border-purple-600 bg-white scale-105" : "border-gray-100 bg-white"}`}>
-      {badge && (
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-purple-600 text-white text-xs font-black px-3 py-1 rounded-full shadow">
-          {badge}
-        </span>
-      )}
-      <div className={`${color} text-white rounded-xl px-3 py-1.5 text-xs font-black inline-block mb-3`}>{name}</div>
-      <div className="flex items-end gap-1 mb-1">
-        <span className="text-3xl font-black text-gray-900">{price}</span>
-        <span className="text-gray-400 text-sm mb-1">{period}</span>
+    <div className="relative rounded-2xl p-6 md:p-8 shadow-lg border-2 border-purple-600 bg-white">
+      <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-purple-600 text-white text-xs font-black px-3 py-1 rounded-full shadow whitespace-nowrap">
+        Free during launch
+      </span>
+      <div className="md:flex md:items-start md:gap-8">
+        <div className="md:w-56 flex-shrink-0 mb-5 md:mb-0">
+          <div className="bg-purple-600 text-white rounded-xl px-3 py-1.5 text-xs font-black inline-block mb-3">Launch plan</div>
+          <div className="flex items-end gap-1 mb-1">
+            <span className="text-4xl font-black text-gray-900">$0</span>
+            <span className="text-gray-400 text-sm mb-1.5">/ while we launch</span>
+          </div>
+          <p className="text-gray-500 text-xs leading-snug">
+            One plan, every feature, every church. No card, no trial clock.
+          </p>
+        </div>
+        <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2 mb-5 flex-1">
+          {LAUNCH_FEATURES.map((f) => (
+            <li key={f} className="flex items-start gap-2 text-xs md:text-sm text-gray-700">
+              <span className="text-green-500 font-black mt-0.5">✓</span>
+              <span>{f}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <p className="text-gray-500 text-xs mb-4 leading-snug">{description}</p>
-      <ul className="space-y-2 mb-4">
-        {features.map((f) => (
-          <li key={f} className="flex items-start gap-2 text-xs text-gray-700">
-            <span className="text-green-500 font-black mt-0.5">✓</span>
-            <span>{f}</span>
-          </li>
-        ))}
-      </ul>
-      <button className={`w-full ${highlight ? "bg-purple-700 hover:bg-purple-800" : "bg-gray-800 hover:bg-gray-900"} text-white font-bold py-2.5 rounded-xl text-sm transition active:scale-95`}>
-        Get Started
+      <button
+        type="button"
+        onClick={onGetStarted}
+        className="w-full md:w-auto md:px-10 bg-purple-700 hover:bg-purple-800 text-white font-bold py-2.5 rounded-xl text-sm transition active:scale-95"
+      >
+        Get Started — register your church
       </button>
     </div>
   );
@@ -165,6 +178,19 @@ function MarketingHome() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [resetLink, setResetLink] = useState("");
+
+  const registerPanelRef = useRef<HTMLDivElement>(null);
+  const registerNameRef  = useRef<HTMLInputElement>(null);
+
+  /* "Get Started" in the pricing section: switch to the Register tab, scroll to it and focus the first field. */
+  function goToRegister() {
+    setTab("signup"); setError(""); setResetLink("");
+    // The signup form mounts on the next render; scroll/focus once it exists.
+    setTimeout(() => {
+      registerPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      registerNameRef.current?.focus({ preventScroll: true });
+    }, 50);
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -223,54 +249,6 @@ function MarketingHome() {
       }
     } catch (err: any) { setError(err.message); setLoading(false); }
   }
-
-  const plans = [
-    {
-      name: "Free",
-      price: "$0",
-      period: "/ forever",
-      description: "Perfect for trying out The Growing Disciples with one class.",
-      color: "bg-gray-500",
-      features: [
-        "1 class • up to 10 students",
-        "First 2 lessons free",
-        "Parent magic links",
-        "Basic workbooks",
-      ],
-    },
-    {
-      name: "Standard",
-      price: "$12",
-      period: "/ month",
-      description: "Everything one teacher needs for a thriving Sunday School class.",
-      color: "bg-purple-600",
-      badge: "Most Popular",
-      highlight: true,
-      features: [
-        "1 class • unlimited students",
-        "All lessons & content",
-        "Workbooks + videos + songs",
-        "Parent magic links",
-        "Scripture memory tracking",
-        "Print-ready PDFs",
-      ],
-    },
-    {
-      name: "Church",
-      price: "$39",
-      period: "/ month",
-      description: "For churches running multiple age-group classes.",
-      color: "bg-orange-500",
-      features: [
-        "Up to 6 classes & teachers",
-        "All 4 age groups (0-4 to 13-19)",
-        "All lessons & content",
-        "Admin dashboard",
-        "Attendance reporting",
-        "Priority support",
-      ],
-    },
-  ];
 
   return (
     <main className="min-h-screen font-sans overflow-x-hidden">
@@ -348,7 +326,7 @@ function MarketingHome() {
         </div>
 
         {/* ── RIGHT: Auth panel ── */}
-        <div className="bg-gray-50 md:flex-1 flex items-center justify-center px-5 py-8 md:py-0">
+        <div id="register" ref={registerPanelRef} className="bg-gray-50 md:flex-1 flex items-center justify-center px-5 py-8 md:py-0 scroll-mt-4">
           <div className="w-full max-w-md">
 
             {/* Tab switcher */}
@@ -474,7 +452,7 @@ function MarketingHome() {
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Your Name</label>
-                        <input type="text" value={name} onChange={(e) => setName(e.target.value)}
+                        <input ref={registerNameRef} type="text" value={name} onChange={(e) => setName(e.target.value)}
                           placeholder="Pastor Grace"
                           className="w-full border-2 border-gray-200 focus:border-purple-500 rounded-xl px-3 py-3 text-sm outline-none transition bg-gray-50" required />
                       </div>
@@ -527,20 +505,17 @@ function MarketingHome() {
       <div className="bg-white px-4 md:px-10 py-10">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-8">
-            <p className="text-xs font-black text-purple-600 uppercase tracking-widest mb-1">Simple Pricing</p>
-            <h2 className="text-2xl md:text-3xl font-black text-gray-900">Choose Your Plan</h2>
-            <p className="text-gray-500 text-sm mt-1">Start free. Upgrade when you&apos;re ready.</p>
+            <p className="text-xs font-black text-purple-600 uppercase tracking-widest mb-1">Pricing</p>
+            <h2 className="text-2xl md:text-3xl font-black text-gray-900">Free during launch</h2>
+            <p className="text-gray-500 text-sm mt-1">No plans to pick and nothing to pay. Register your church and start teaching this Sunday.</p>
           </div>
 
-          {/* Mobile: horizontal scroll / Desktop: 3-col grid */}
-          <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto pb-4 md:pb-0 md:overflow-visible -mx-4 px-4 md:mx-0 md:px-0">
-            {plans.map((plan) => (
-              <PricingCard key={plan.name} {...plan} />
-            ))}
+          <div className="max-w-3xl mx-auto">
+            <PricingCard onGetStarted={goToRegister} />
           </div>
 
           <p className="text-center text-xs text-gray-400 mt-4">
-            ✝ All plans include access to our Christ-centred curriculum library
+            ✝ Paid plans are coming later. Churches that join during launch keep launch pricing.
           </p>
         </div>
       </div>

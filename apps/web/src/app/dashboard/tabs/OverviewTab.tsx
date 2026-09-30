@@ -43,6 +43,29 @@ export function OverviewTab({ church, students, classes, teachers, onQuickAdd }:
         ))}
       </div>
 
+      {/* Unassigned students nudge — teachers only see students in their class */}
+      {unassigned > 0 && (
+        <Card className="bg-orange-50 border-orange-200">
+          <div className="flex items-start gap-3">
+            <div className="text-2xl">⚡</div>
+            <div className="flex-1">
+              <p className="font-black text-orange-900">{unassigned} student{unassigned === 1 ? " isn't" : "s aren't"} in a class yet</p>
+              <p className="text-sm text-orange-800 mt-0.5">
+                Teachers only see students assigned to their class.{" "}
+                {classes.length === 0
+                  ? "Create a class first, then assign students from the Students tab."
+                  : "Use “Auto-assign by age” or the class dropdown in the Students tab."}
+              </p>
+            </div>
+            {classes.length === 0 && (
+              <button onClick={() => onQuickAdd("class")} className="text-sm font-bold text-orange-800 border-2 border-orange-300 hover:bg-orange-100 px-3 py-1.5 rounded-xl transition whitespace-nowrap">
+                Create class
+              </button>
+            )}
+          </div>
+        </Card>
+      )}
+
       {/* Age group breakdown */}
       <Card>
         <h3 className="font-black text-gray-900 mb-3">Students by Age Group</h3>

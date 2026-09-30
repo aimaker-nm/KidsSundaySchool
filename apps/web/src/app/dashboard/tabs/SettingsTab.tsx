@@ -29,7 +29,7 @@ export function SettingsTab({ church, me, onChurchUpdate, onLogout }: {
   async function changePassword(e: React.FormEvent) {
     e.preventDefault(); setPwdErr(""); setPwdOk("");
     if (pwd.next !== pwd.confirm) return setPwdErr("New passwords do not match");
-    if (pwd.next.length < 6) return setPwdErr("Password must be at least 6 characters");
+    if (pwd.next.length < 8) return setPwdErr("Password must be at least 8 characters");
     setPwdLoading(true);
     try {
       await api.put("/teacher/password", { currentPassword: pwd.current, newPassword: pwd.next });

@@ -1,7 +1,11 @@
 import { Hono } from "hono";
 import { AppEnv } from "../index";
 import { authMiddleware } from "../middleware/auth";
-import { getStudentsByTeacher, markComplete, getLatestWeek, getTeacherById, updateTeacherPassword, getAllWeeks, getAttendanceByClassAndWeek, markAttendance, unmarkAttendance, getClassById } from "@kss/db";
+import {
+  getStudentsByTeacher, markComplete, getLatestWeek, getWeek, getTeacherById, updateTeacherPassword,
+  getAllWeeks, getAttendanceByClassAndWeek, markAttendance, unmarkAttendance, getClassById,
+  getCompletionsByClass, getCompletionsByClassAndWeek,
+} from "@kss/db";
 import { hashPassword, verifyPassword, passwordError } from "../lib/password";
 
 export const teacherRoutes = new Hono<AppEnv>();
@@ -49,20 +53,60 @@ teacherRoutes.post("/attendance", async (c) => {
   return c.json({ success: true });
 });
 
+/* Roster for this teacher's class. Each student carries `completed_weeks: number[]`
+   (ids of the weeks marked complete) so the UI can show completion state across sessions. */
 teacherRoutes.get("/students", async (c) => {
+  const teacher = await getTeacherById(c.env.DB, c.get("teacherId")) as any;
   const result = await getStudentsByTeacher(c.env.DB, c.get("teacherId")) as any;
-  return c.json(result.results ?? []);
+  const students: any[] = result.results ?? [];
+  const byStudent = new Map<string, number[]>();
+  if (teacher?.class_id && students.length > 0) {
+    const comps = await getCompletionsByClass(c.env.DB, teacher.class_id);
+    for (const row of comps.results ?? []) {
+      const list = byStudent.get(row.student_id) ?? [];
+      list.push(Number(row.week_id));
+      byStudent.set(row.student_id, list);
+    }
+  }
+  return c.json(students.map((s) => ({ ...s, completed_weeks: byStudent.get(s.id) ?? [] })));
 });
 
+/* Students in this teacher's class who have completed the given week → { studentIds } */
+teacherRoutes.get("/completions/:weekId", async (c) => {
+  const weekId = Number(c.req.param("weekId"));
+  if (!Number.isInteger(weekId)) return c.json({ error: "Invalid weekId" }, 400);
+  const teacher = await getTeacherById(c.env.DB, c.get("teacherId")) as any;
+  if (!teacher?.class_id) return c.json({ studentIds: [] });
+  const res = await getCompletionsByClassAndWeek(c.env.DB, teacher.class_id, weekId);
+  return c.json({ studentIds: (res.results ?? []).map((r) => r.student_id) });
+});
+
+/* Mark a student's lesson complete. Honours body.weekId; falls back to the latest week when absent. */
 teacherRoutes.post("/students/:studentId/complete", async (c) => {
   const { studentId } = c.req.param();
   const teacher = await getTeacherById(c.env.DB, c.get("teacherId")) as any;
   if (!teacher?.class_id) return c.json({ error: "No class assigned" }, 400);
-  const week = await getLatestWeek(c.env.DB) as any;
-  if (!week) return c.json({ error: "No weeks found" }, 404);
-  const ok = await markComplete(c.env.DB, studentId, week.id, teacher.class_id);
+
+  let body: { weekId?: unknown } = {};
+  try { body = await c.req.json(); } catch { /* no / invalid body → fall back to latest week */ }
+
+  let weekId: number;
+  if (body.weekId !== undefined && body.weekId !== null) {
+    const requested = typeof body.weekId === "string" ? Number(body.weekId) : body.weekId;
+    if (typeof requested !== "number" || !Number.isInteger(requested) || requested <= 0) {
+      return c.json({ error: "weekId must be a positive integer" }, 400);
+    }
+    if (!(await getWeek(c.env.DB, requested))) return c.json({ error: "Week not found" }, 404);
+    weekId = requested;
+  } else {
+    const week = await getLatestWeek(c.env.DB) as any;
+    if (!week) return c.json({ error: "No weeks found" }, 404);
+    weekId = Number(week.id);
+  }
+
+  const ok = await markComplete(c.env.DB, studentId, weekId, teacher.class_id);
   if (!ok) return c.json({ error: "Student not found in your class" }, 404);
-  return c.json({ success: true, weekId: week.id });
+  return c.json({ success: true, weekId });
 });
 
 /* Self-service password change (requires current password) */

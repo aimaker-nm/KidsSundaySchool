@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { churchUrl } from "@/lib/subdomain";
 
 const AGE_GROUPS = ["0-4", "5-9", "10-12", "13-19"];
 const AGE_COLORS: Record<string, string> = {
@@ -269,6 +270,7 @@ export default function SuperAdminClient() {
   const [setupName, setSetupName] = useState("");
   const [setupEmail, setSetupEmail] = useState("");
   const [setupPass, setSetupPass]   = useState("");
+  const [setupSecret, setSetupSecret] = useState("");
   const [setupErr, setSetupErr]     = useState("");
   const [settingUp, setSettingUp]    = useState(false);
 
@@ -282,6 +284,29 @@ export default function SuperAdminClient() {
 
   const tok = () => localStorage.getItem("kss_sa_token") ?? "";
 
+  function logout(message?: string) {
+    localStorage.removeItem("kss_sa_token");
+    setAuthed(false);
+    if (message) setLoginErr(message);
+  }
+
+  /**
+   * Authenticated fetch for /superadmin/data/*. A 401 (expired / invalid token) is never swallowed:
+   * it signs the super admin out and shows the server's message on the login screen.
+   */
+  async function saFetch(path: string, init: RequestInit = {}): Promise<Response> {
+    const r = await fetch(`${api}${path}`, {
+      ...init,
+      headers: { ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}), Authorization: `Bearer ${tok()}` },
+    });
+    if (r.status === 401) {
+      let msg = "Session expired — please sign in again.";
+      try { const d = await r.clone().json(); if (d?.error) msg = `${d.error} — please sign in again.`; } catch {}
+      logout(msg);
+    }
+    return r;
+  }
+
   useEffect(() => {
     const t = localStorage.getItem("kss_sa_token");
     if (t) {
@@ -293,15 +318,15 @@ export default function SuperAdminClient() {
       } catch {}
       localStorage.removeItem("kss_sa_token");
     }
-    // Use GET /check — never POST with dummy data
+    // Use GET /check — never POST with dummy data. It returns { needsSetup: boolean }.
     fetch(`${api}/superadmin/check`)
-      .then(r => r.json())
-      .then((d: any) => setSetupMode(d.needsSetup === true))
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(`check failed: ${r.status}`))))
+      .then((d: any) => setSetupMode(d?.needsSetup === true))
       .catch(() => setSetupMode(false));
   }, []);
 
   async function fetchResetRequests() {
-    const r = await fetch(`${api}/superadmin/data/reset-requests`, { headers: { Authorization: `Bearer ${tok()}` } });
+    const r = await saFetch(`/superadmin/data/reset-requests`);
     if (r.ok) setResetRequests(await r.json());
   }
 
@@ -330,15 +355,34 @@ export default function SuperAdminClient() {
   }
 
   async function doSetup(e: React.FormEvent) {
-    e.preventDefault(); setSettingUp(true); setSetupErr("");
+    e.preventDefault(); setSetupErr("");
+    if (setupPass.length < 8) { setSetupErr("Password must be at least 8 characters"); return; }
+    if (!setupSecret.trim()) { setSetupErr("Setup secret is required (the SETUP_SECRET configured on the API)"); return; }
+    setSettingUp(true);
     try {
       const r = await fetch(`${api}/superadmin/setup`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Setup-Secret": setupSecret.trim() },
         body: JSON.stringify({ name: setupName, email: setupEmail, password: setupPass }),
       });
-      const d = await r.json();
-      if (!r.ok) { setSetupErr(d.error ?? "Failed"); return; }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const msg: string = d.error ?? `Setup failed (${r.status})`;
+        if (r.status === 403 && /already completed/i.test(msg)) {
+          // A super admin exists now — switch to the sign-in form.
+          setSetupMode(false);
+          setLoginErr("Setup has already been completed. Sign in with the existing super admin account.");
+          return;
+        }
+        if (r.status === 403 && /invalid setup secret/i.test(msg)) { setSetupErr("Invalid setup secret. It must match the SETUP_SECRET set on the API."); return; }
+        if (r.status === 403 && /not enabled/i.test(msg)) { setSetupErr("Setup is not enabled on this server — set the SETUP_SECRET on the API (wrangler secret) and try again."); return; }
+        if (r.status === 429) { setSetupErr("Too many attempts — wait a minute and try again."); return; }
+        setSetupErr(msg);
+        return;
+      }
       localStorage.setItem("kss_sa_token", d.token);
+      setPf(f => ({ ...f, name: d.name ?? "", email: d.email ?? "" }));
+      setSetupSecret("");
       setAuthed(true);
     } catch {
       setSetupErr("Network error — check your connection.");
@@ -348,23 +392,21 @@ export default function SuperAdminClient() {
   }
 
   async function fetchChurches() {
-    const r = await fetch(`${api}/superadmin/data/churches`, { headers: { Authorization: `Bearer ${tok()}` } });
+    const r = await saFetch(`/superadmin/data/churches`);
     if (r.ok) setChurches(await r.json());
   }
 
   async function fetchLessons() {
     const [wr, lr] = await Promise.all([
-      fetch(`${api}/superadmin/data/weeks`,   { headers: { Authorization: `Bearer ${tok()}` } }),
-      fetch(`${api}/superadmin/data/lessons`, { headers: { Authorization: `Bearer ${tok()}` } }),
+      saFetch(`/superadmin/data/weeks`),
+      saFetch(`/superadmin/data/lessons`),
     ]);
     if (wr.ok) setWeeks(await wr.json());
     if (lr.ok) setLessons(await lr.json());
   }
 
   async function openEditor(weekId: number, ageGroup: string) {
-    const r = await fetch(`${api}/superadmin/data/lessons/${weekId}/${encodeURIComponent(ageGroup)}`, {
-      headers: { Authorization: `Bearer ${tok()}` },
-    });
+    const r = await saFetch(`/superadmin/data/lessons/${weekId}/${encodeURIComponent(ageGroup)}`);
     if (!r.ok) return;
     const data = await r.json();
     const week = weeks.find((w: any) => w.id === weekId);
@@ -374,9 +416,8 @@ export default function SuperAdminClient() {
 
   async function saveLesson(data: any) {
     try {
-      const r = await fetch(`${api}/superadmin/data/lessons/${editLesson.week_id}/${encodeURIComponent(editLesson.age_group)}`, {
+      const r = await saFetch(`/superadmin/data/lessons/${editLesson.week_id}/${encodeURIComponent(editLesson.age_group)}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok()}` },
         body: JSON.stringify(data),
       });
       if (r.ok) {
@@ -384,6 +425,10 @@ export default function SuperAdminClient() {
         setTimeout(() => setSaveFeedback(""), 3000);
         setEditLesson(null);
         fetchLessons();
+      } else {
+        const d = await r.json().catch(() => ({}));
+        setSaveFeedback(`Save failed — ${d.error ?? r.status}`);
+        setTimeout(() => setSaveFeedback(""), 4000);
       }
     } catch {
       setSaveFeedback("Save failed — network error");
@@ -394,12 +439,11 @@ export default function SuperAdminClient() {
   async function addWeek(e: React.FormEvent) {
     e.preventDefault(); setWfLoading(true); setWfErr("");
     try {
-      const r = await fetch(`${api}/superadmin/data/weeks`, {
+      const r = await saFetch(`/superadmin/data/weeks`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok()}` },
         body: JSON.stringify(wf),
       });
-      const d = await r.json();
+      const d = await r.json().catch(() => ({}));
       if (!r.ok) { setWfErr(d.error ?? "Failed"); return; }
       setShowAddWeek(false); setWf({ title: "", theme: "", bigTruth: "" });
       fetchLessons(); setSaveFeedback(`Week ${d.weekId} created ✓`);
@@ -413,17 +457,19 @@ export default function SuperAdminClient() {
     if (pf.newPassword && pf.newPassword !== pf.confirmPassword) {
       setPfErr("New passwords do not match"); setPfLoading(false); return;
     }
+    if (pf.newPassword && pf.newPassword.length < 8) {
+      setPfErr("New password must be at least 8 characters"); setPfLoading(false); return;
+    }
     try {
       const body: any = {};
       if (pf.name.trim())  body.name  = pf.name.trim();
       if (pf.email.trim()) body.email = pf.email.trim();
       if (pf.newPassword)  { body.newPassword = pf.newPassword; body.currentPassword = pf.currentPassword; }
-      const r = await fetch(`${api}/superadmin/data/profile`, {
+      const r = await saFetch(`/superadmin/data/profile`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok()}` },
         body: JSON.stringify(body),
       });
-      const d = await r.json();
+      const d = await r.json().catch(() => ({}));
       if (!r.ok) { setPfErr(d.error ?? "Failed"); return; }
       setPfOk("Profile updated successfully!");
       setPf(f => ({ ...f, name: d.name ?? f.name, email: d.email ?? f.email, currentPassword: "", newPassword: "", confirmPassword: "" }));
@@ -431,8 +477,6 @@ export default function SuperAdminClient() {
     } catch { setPfErr("Network error"); }
     finally { setPfLoading(false); }
   }
-
-  function logout() { localStorage.removeItem("kss_sa_token"); setAuthed(false); }
 
   /* ── Not logged in ── */
   if (!authed) {
@@ -459,17 +503,19 @@ export default function SuperAdminClient() {
               {setupMode ? (
                 <form onSubmit={doSetup} className="space-y-4">
                   <p className="text-slate-400 text-xs bg-slate-800 rounded-xl px-4 py-3">
-                    No super admin exists yet. Create the first one.
+                    No super admin exists yet. Create the first one. You will need the setup secret
+                    (<code className="text-slate-300">SETUP_SECRET</code>) configured on the API.
                   </p>
                   {[
-                    ["Your Name", setupName, setSetupName, "text", "Admin Name"],
-                    ["Email", setupEmail, setSetupEmail, "email", "admin@littledisciples.app"],
-                    ["Password (min 8)", setupPass, setSetupPass, "password", "••••••••"],
-                  ].map(([label, val, setter, type, ph]: any) => (
+                    ["Your Name", setupName, setSetupName, "text", "Admin Name", undefined],
+                    ["Email", setupEmail, setSetupEmail, "email", "admin@littledisciples.app", undefined],
+                    ["Password (min 8 characters)", setupPass, setSetupPass, "password", "••••••••", 8],
+                    ["Setup secret", setupSecret, setSetupSecret, "password", "Value of SETUP_SECRET on the API", undefined],
+                  ].map(([label, val, setter, type, ph, minLen]: any) => (
                     <div key={label}>
                       <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">{label}</label>
                       <input type={type} value={val} onChange={(e) => setter(e.target.value)}
-                        placeholder={ph} required
+                        placeholder={ph} required minLength={minLen} autoComplete={type === "password" ? "off" : undefined}
                         className="w-full bg-slate-800 border border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-white text-sm outline-none transition" />
                     </div>
                   ))}
@@ -524,7 +570,7 @@ export default function SuperAdminClient() {
         {saveFeedback && (
           <span className="text-green-400 text-xs font-bold bg-green-900 bg-opacity-30 px-3 py-1.5 rounded-xl">{saveFeedback}</span>
         )}
-        <button onClick={logout}
+        <button onClick={() => logout()}
           className="text-xs font-bold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-xl transition">
           Sign out
         </button>
@@ -567,22 +613,31 @@ export default function SuperAdminClient() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-slate-800">
-                    {["Church", "Admin / Pastor", "Classes", "Teachers", "Students", "Joined", ""].map(h => (
-                      <th key={h} className="text-left px-5 py-3 text-xs font-black text-slate-500 uppercase tracking-wider">{h}</th>
+                    {["Church", "Admin / Pastor", "Classes", "Teachers", "Students", "Joined", ""].map((h, i) => (
+                      <th key={i} className="text-left px-5 py-3 text-xs font-black text-slate-500 uppercase tracking-wider">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
                   {churches.length === 0 ? (
-                    <tr><td colSpan={6} className="py-12 text-center text-slate-600 text-sm">No churches registered yet.</td></tr>
+                    <tr><td colSpan={7} className="py-12 text-center text-slate-600 text-sm">No churches registered yet.</td></tr>
                   ) : churches.map((ch: any) => (
                     <tr key={ch.id} className="hover:bg-slate-800 transition">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-black text-sm flex-shrink-0">
-                            {ch.name[0]?.toUpperCase()}
+                            {ch.name?.[0]?.toUpperCase()}
                           </div>
-                          <p className="text-white font-bold text-sm">{ch.name}</p>
+                          <div className="min-w-0">
+                            <p className="text-white font-bold text-sm">{ch.name}</p>
+                            {/* Slug + subdomain link — only rendered when GET /superadmin/data/churches includes `slug` */}
+                            {ch.slug && (
+                              <a href={churchUrl(ch.slug)} target="_blank" rel="noopener noreferrer"
+                                className="text-indigo-400 hover:text-indigo-300 text-xs font-mono truncate block">
+                                {ch.slug}.thegrowingdisciples.com ↗
+                              </a>
+                            )}
+                          </div>
                         </div>
                       </td>
                       <td className="px-5 py-4">
@@ -597,10 +652,9 @@ export default function SuperAdminClient() {
                         <button
                           onClick={async () => {
                             if (!confirm(`Delete "${ch.name}" and ALL its data (teachers, students, classes)? This cannot be undone.`)) return;
-                            const r = await fetch(`${api}/superadmin/data/churches/${ch.id}`, {
-                              method: "DELETE", headers: { Authorization: `Bearer ${tok()}` },
-                            });
+                            const r = await saFetch(`/superadmin/data/churches/${ch.id}`, { method: "DELETE" });
                             if (r.ok) { setSaveFeedback(`"${ch.name}" deleted`); setTimeout(() => setSaveFeedback(""), 3000); fetchChurches(); }
+                            else { const d = await r.json().catch(() => ({})); setSaveFeedback(`Delete failed — ${d.error ?? r.status}`); setTimeout(() => setSaveFeedback(""), 4000); }
                           }}
                           className="text-xs font-bold text-red-400 hover:text-red-300 border border-red-800 hover:border-red-600 px-3 py-1.5 rounded-lg transition">
                           Delete
@@ -740,7 +794,6 @@ export default function SuperAdminClient() {
             </div>
           </div>
         )}
-      </main>
 
         {/* ── SETTINGS ── */}
         {tab === "settings" && (
@@ -807,6 +860,7 @@ export default function SuperAdminClient() {
             </div>
           </div>
         )}
+      </main>
 
       {/* Add Week modal */}
       {showAddWeek && (

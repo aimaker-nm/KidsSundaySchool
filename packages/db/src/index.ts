@@ -26,7 +26,7 @@ export async function createSuperAdmin(
 export async function getAllChurchesWithStats(db: D1Database) {
   return db.prepare(`
     SELECT
-      ch.id, ch.name, ch.created_at,
+      ch.id, ch.name, ch.slug, ch.created_at,
       (SELECT email FROM teachers WHERE church_id = ch.id AND role = 'admin' LIMIT 1) as admin_email,
       (SELECT name  FROM teachers WHERE church_id = ch.id AND role = 'admin' LIMIT 1) as admin_name,
       (SELECT COUNT(*) FROM teachers WHERE church_id = ch.id AND role = 'teacher') as teacher_count,
@@ -345,9 +345,15 @@ export async function assignStudentToClass(
   return (res.meta?.changes ?? 0) > 0;
 }
 
-export async function autoAssignStudentsByAge(db: D1Database, churchId: string) {
-  // Assign each unclassed student to the class matching their age group (if one exists)
-  return db
+/**
+ * Assign each unclassed student to the class matching their age group (if one exists).
+ * Returns how many students were assigned by this call and how many remain without a class.
+ */
+export async function autoAssignStudentsByAge(
+  db: D1Database,
+  churchId: string
+): Promise<{ assigned: number; unassigned: number }> {
+  const res = await db
     .prepare(`
       UPDATE students
       SET class_id = (
@@ -364,6 +370,11 @@ export async function autoAssignStudentsByAge(db: D1Database, churchId: string) 
     `)
     .bind(churchId, churchId)
     .run();
+  const left = await db
+    .prepare("SELECT COUNT(*) as c FROM students WHERE church_id = ? AND class_id IS NULL")
+    .bind(churchId)
+    .first<{ c: number }>();
+  return { assigned: res.meta?.changes ?? 0, unassigned: left?.c ?? 0 };
 }
 
 export async function updateStudent(
@@ -504,4 +515,107 @@ export async function markComplete(db: D1Database, studentId: string, weekId: nu
     .bind(id, studentId, weekId)
     .run();
   return true;
+}
+
+/* ─── CHILD / MAGIC-LINK (parent view) ─── */
+
+/** Minimal class lookup for the parent view: only the class name, no church-wide data. */
+export async function getClassNameById(db: D1Database, classId: string) {
+  return db
+    .prepare("SELECT name FROM classes WHERE id = ?")
+    .bind(classId)
+    .first<{ name: string }>();
+}
+
+/* ─── COMPLETIONS (teacher roster) ─── */
+
+/** All (student_id, week_id) completion pairs for students currently in `classId`. */
+export async function getCompletionsByClass(db: D1Database, classId: string) {
+  return db
+    .prepare(`
+      SELECT c.student_id, c.week_id
+      FROM completions c JOIN students s ON s.id = c.student_id
+      WHERE s.class_id = ?
+      ORDER BY c.week_id
+    `)
+    .bind(classId)
+    .all<{ student_id: string; week_id: number }>();
+}
+
+/** Ids of students currently in `classId` who have completed `weekId`. */
+export async function getCompletionsByClassAndWeek(db: D1Database, classId: string, weekId: number) {
+  return db
+    .prepare(`
+      SELECT c.student_id
+      FROM completions c JOIN students s ON s.id = c.student_id
+      WHERE s.class_id = ? AND c.week_id = ?
+    `)
+    .bind(classId, weekId)
+    .all<{ student_id: string }>();
+}
+
+/* ─── REPORTS (admin, church-scoped) ─── */
+
+export async function getWeeksInRange(db: D1Database, from: number, to: number) {
+  return db
+    .prepare("SELECT id, title FROM weeks WHERE id BETWEEN ? AND ? ORDER BY id")
+    .bind(from, to)
+    .all<{ id: number; title: string }>();
+}
+
+/** Present count per (class, week) for all classes of `churchId` within the week range. */
+export async function getAttendanceSummaryByChurch(db: D1Database, churchId: string, from: number, to: number) {
+  return db
+    .prepare(`
+      SELECT a.class_id, a.week_id, COUNT(*) as present
+      FROM attendance a JOIN classes cl ON cl.id = a.class_id
+      WHERE cl.church_id = ? AND a.week_id BETWEEN ? AND ?
+      GROUP BY a.class_id, a.week_id
+    `)
+    .bind(churchId, from, to)
+    .all<{ class_id: string; week_id: number; present: number }>();
+}
+
+/** Completed count per (class, week) for students currently in each class of `churchId`. */
+export async function getCompletionSummaryByChurch(db: D1Database, churchId: string, from: number, to: number) {
+  return db
+    .prepare(`
+      SELECT s.class_id, c.week_id, COUNT(*) as completed
+      FROM completions c JOIN students s ON s.id = c.student_id
+      WHERE s.church_id = ? AND s.class_id IS NOT NULL AND c.week_id BETWEEN ? AND ?
+      GROUP BY s.class_id, c.week_id
+    `)
+    .bind(churchId, from, to)
+    .all<{ class_id: string; week_id: number; completed: number }>();
+}
+
+/** Per-student attendance + completion totals for every student of `churchId` within the week range. */
+export async function getStudentReportByChurch(db: D1Database, churchId: string, from: number, to: number) {
+  return db
+    .prepare(`
+      SELECT s.id, s.name, s.age_group, s.class_id, cl.name as class_name,
+        (SELECT COUNT(*) FROM attendance a  WHERE a.student_id = s.id AND a.week_id BETWEEN ? AND ?) as present_count,
+        (SELECT COUNT(*) FROM completions c WHERE c.student_id = s.id AND c.week_id BETWEEN ? AND ?) as completed_count
+      FROM students s LEFT JOIN classes cl ON cl.id = s.class_id
+      WHERE s.church_id = ?
+      ORDER BY cl.name, s.name
+    `)
+    .bind(from, to, from, to, churchId)
+    .all<{
+      id: string; name: string; age_group: string; class_id: string | null; class_name: string | null;
+      present_count: number; completed_count: number;
+    }>();
+}
+
+/** (student_id, week_id) completion pairs for every student of `churchId` within the week range. */
+export async function getCompletionsByChurch(db: D1Database, churchId: string, from: number, to: number) {
+  return db
+    .prepare(`
+      SELECT c.student_id, c.week_id
+      FROM completions c JOIN students s ON s.id = c.student_id
+      WHERE s.church_id = ? AND c.week_id BETWEEN ? AND ?
+      ORDER BY c.student_id, c.week_id
+    `)
+    .bind(churchId, from, to)
+    .all<{ student_id: string; week_id: number }>();
 }

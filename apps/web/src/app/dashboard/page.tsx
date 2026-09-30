@@ -10,10 +10,11 @@ import { StudentsTab } from "./tabs/StudentsTab";
 import { ClassesTab } from "./tabs/ClassesTab";
 import { TeachersTab } from "./tabs/TeachersTab";
 import { AttendanceTab } from "./tabs/AttendanceTab";
+import { ReportsTab } from "./tabs/ReportsTab";
 import { SettingsTab } from "./tabs/SettingsTab";
 import { TeacherDashboard } from "./TeacherDashboard";
 
-type TabId = "overview" | "students" | "classes" | "teachers" | "attendance" | "settings";
+type TabId = "overview" | "students" | "classes" | "teachers" | "attendance" | "reports" | "settings";
 
 export default function DashboardPage() {
   const { me, loading, logout } = useAuth(["admin", "teacher"]);
@@ -55,6 +56,7 @@ export default function DashboardPage() {
     { id: "classes",    label: "Classes",    icon: "📚", badge: classes.length || undefined },
     { id: "teachers",   label: "Teachers",   icon: "👩‍🏫", badge: teachers.length || undefined },
     { id: "attendance", label: "Attendance", icon: "✅" },
+    { id: "reports",    label: "Reports",    icon: "📊" },
     { id: "settings",   label: "Settings",   icon: "⚙️" },
   ];
 
@@ -82,7 +84,8 @@ export default function DashboardPage() {
           {tab === "classes"    && <ClassesTab    classes={classes}   onChange={refreshAll} openAdd={openAddClass}   setOpenAdd={setOpenAddClass}   />}
           {tab === "teachers"   && <TeachersTab   teachers={teachers} classes={classes} onChange={refreshAll} openAdd={openAddTeacher} setOpenAdd={setOpenAddTeacher} />}
           {tab === "attendance" && <AttendanceTab classes={classes} />}
-          {tab === "settings"   && <SettingsTab   church={church} me={me} onChurchUpdate={refreshAll} onLogout={logout} />}
+          {tab === "reports"    && <ReportsTab    classes={classes} />}
+          {tab === "settings"  && <SettingsTab   church={church} me={me} onChurchUpdate={refreshAll} onLogout={logout} />}
         </>
       )}
     </PageLayout>

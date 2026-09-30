@@ -1,27 +1,19 @@
+/**
+ * Shared types for the parent/child (magic-token) surface.
+ *
+ * These describe exactly what the `/child` API endpoints return (camelCase, JSON columns
+ * already parsed). They are consumed by the web `child` page and by the token path of the
+ * lesson pages. Teacher/admin endpoints return raw snake_case rows and are NOT described here.
+ */
+
 export type AgeGroup = "0-4" | "5-9" | "10-12" | "13-19";
 
-export interface Church {
-  id: string;
-  name: string;
-  createdAt: string;
-}
-
-export interface Teacher {
-  id: string;
-  churchId: string;
-  name: string;
-  email: string;
-  ageGroup: AgeGroup;
-  createdAt: string;
-}
-
+/** The student as exposed to their own parent. Never includes parent contact details or IDs. */
 export interface Student {
-  id: string;
-  teacherId: string;
   name: string;
   ageGroup: AgeGroup;
-  magicToken: string;
-  createdAt: string;
+  /** Name of the class the student is assigned to, or null if unassigned. */
+  className: string | null;
 }
 
 export interface Week {
@@ -29,6 +21,29 @@ export interface Week {
   title: string;
   theme: string;
   bigTruth: string;
+}
+
+export interface WorkbookPage {
+  activity: string;
+  prompt: string;
+  prayerGuide?: string;
+}
+
+export interface Song {
+  title: string;
+  lyrics: string;
+  actions?: string[];
+}
+
+/** Optional per-lesson extras (stored as JSON in `lessons.teaching_extra`). */
+export interface TeachingExtra {
+  introduction?: string;
+  activityNote?: string;
+  confession?: string;
+  closingPrayer?: string;
+  thinkAboutIt?: string;
+  videoDescription?: string;
+  song?: Song;
 }
 
 export interface Lesson {
@@ -40,26 +55,32 @@ export interface Lesson {
   bibleTeaching: string[];
   keyPoints: string[];
   lifeApplication: string;
-  youtubeUrl?: string;
+  youtubeUrl: string | null;
   workbook: WorkbookPage;
+  teachingExtra: TeachingExtra;
 }
 
-export interface WorkbookPage {
-  activity: string;
-  prompt: string;
-  prayerGuide?: string;
-}
-
+/** One completed week for "My Progress". */
 export interface Completion {
-  id: string;
-  studentId: string;
   weekId: number;
+  weekTitle: string;
   completedAt: string;
 }
 
-export interface MagicLinkView {
-  student: Pick<Student, "name" | "ageGroup">;
-  completions: { weekId: number; weekTitle: string; completedAt: string }[];
-  currentLesson: Lesson | null;
+/** GET /child?token=… (also GET /child/:token) */
+export interface ChildHome {
+  student: Student;
+  completions: Completion[];
   currentWeek: Week | null;
+  currentLesson: Lesson | null;
 }
+
+/** GET /child/lesson/:weekId/:ageGroup?token=… */
+export interface ChildLesson {
+  student: Student;
+  week: Week;
+  lesson: Lesson;
+}
+
+/** @deprecated Use {@link ChildHome}. Kept as an alias for existing imports. */
+export type MagicLinkView = ChildHome;

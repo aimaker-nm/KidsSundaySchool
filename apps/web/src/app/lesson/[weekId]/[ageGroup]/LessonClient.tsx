@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useLesson, withToken, childHomeHref, youtubeId } from "./useLesson";
 
 /* ── Age-group color themes ── */
 const THEMES = {
@@ -65,14 +65,15 @@ function TeachCard({ icon, num, label, themeText, themeBorder, children }: {
 export default function LessonClient() {
   const { weekId, ageGroup } = useParams<{ weekId: string; ageGroup: string }>();
   const router = useRouter();
-  const [lesson,  setLesson]  = useState<any>(null);
-  const [week,    setWeek]    = useState<any>(null);
-  const [loading, setLoading] = useState(true);
 
   const age = decodeURIComponent(ageGroup ?? "") as AgeKey;
   const T   = THEMES[age] ?? THEMES["5-9"];
   const is04 = age === "0-4";
   const is59 = age === "5-9";
+
+  // Child mode (?token=) fetches via the magic-token endpoint; teacher mode uses the JWT as before.
+  const { loading, mode, childToken, lesson, week } = useLesson(weekId, age);
+  const isChild = mode === "child";
 
   function dashboardUrl() {
     try {
@@ -84,25 +85,14 @@ export default function LessonClient() {
   }
 
   function goBack() {
+    // Parents always return to their child's home page — never the marketing page or a dashboard.
+    if (isChild && childToken) { router.push(childHomeHref(childToken)); return; }
     if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
       router.push(dashboardUrl());
     }
   }
-
-  useEffect(() => {
-    const token = localStorage.getItem("kss_token");
-    if (!token) { router.push("/"); return; }
-    const api = process.env.NEXT_PUBLIC_API_URL;
-    Promise.all([
-      fetch(`${api}/lesson/${weekId}/${encodeURIComponent(age)}`, { headers: { Authorization: `Bearer ${token}` } }),
-      fetch(`${api}/lesson/week/${weekId}`,                        { headers: { Authorization: `Bearer ${token}` } }),
-    ]).then(async ([lr, wr]) => {
-      const [ld, wd] = await Promise.all([lr.json(), wr.json()]);
-      setLesson(ld); setWeek(wd); setLoading(false);
-    }).catch(() => setLoading(false));
-  }, [weekId, age]);
 
   if (loading) return (
     <div className={`min-h-screen ${T.light} flex flex-col items-center justify-center gap-3`}>
@@ -114,18 +104,16 @@ export default function LessonClient() {
   );
   if (!lesson || !week) return (
     <div className="min-h-screen flex items-center justify-center">
-      <button onClick={() => router.back()} className={`${T.text} font-bold`}>← Back</button>
+      <button onClick={goBack} className={`${T.text} font-bold`}>← Back</button>
     </div>
   );
 
-  const ex   = lesson.teaching_extra ?? {};
+  const ex   = lesson.teachingExtra ?? {};
   const song = ex.song;
-  const thinkLines: string[] = (ex.think_about_it ?? "").split("\n").filter(Boolean);
-  const kp   = lesson.key_points as string[];
+  const thinkLines: string[] = (ex.thinkAboutIt ?? "").split("\n").filter(Boolean);
+  const kp   = lesson.keyPoints;
   const wb   = lesson.workbook;
-  const videoId = lesson.youtube_url
-    ? (lesson.youtube_url.split("v=")[1] ?? lesson.youtube_url.split("/").pop())
-    : null;
+  const videoId = youtubeId(lesson.youtubeUrl);
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50 font-sans overflow-x-hidden">
@@ -190,9 +178,9 @@ export default function LessonClient() {
               </div>
               <div className={`${T.light} px-5 py-4`}>
                 <p className={`text-base md:text-lg font-bold italic text-gray-800 leading-relaxed`}>
-                  &ldquo;{lesson.memory_verse}&rdquo;
+                  &ldquo;{lesson.memoryVerse}&rdquo;
                 </p>
-                <p className={`${T.text} text-xs font-black mt-2 uppercase tracking-widest`}>{lesson.memory_verse_ref}</p>
+                <p className={`${T.text} text-xs font-black mt-2 uppercase tracking-widest`}>{lesson.memoryVerseRef}</p>
               </div>
             </div>
 
@@ -205,7 +193,7 @@ export default function LessonClient() {
             <TeachCard icon="📚" num={3} label="Bible Teaching" themeText={T.text} themeBorder={T.border}>
               <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">We learn from the Bible:</p>
               <ul className="space-y-2">
-                {lesson.bible_teaching.map((pt: string, i: number) => (
+                {lesson.bibleTeaching.map((pt, i) => (
                   <li key={i} className="flex items-start gap-2.5">
                     <div className={`w-5 h-5 ${T.bg} rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm`}>
                       <span className="text-white text-xs font-black">{i+1}</span>
@@ -232,7 +220,7 @@ export default function LessonClient() {
             </TeachCard>
 
             <TeachCard icon="❤️" num={5} label="Life Application" themeText={T.text} themeBorder={T.border}>
-              <p className="text-sm text-gray-700 leading-relaxed">{lesson.life_application}</p>
+              <p className="text-sm text-gray-700 leading-relaxed">{lesson.lifeApplication}</p>
             </TeachCard>
 
             {ex.confession && (
@@ -243,9 +231,9 @@ export default function LessonClient() {
               </TeachCard>
             )}
 
-            {ex.closing_prayer && (
+            {ex.closingPrayer && (
               <TeachCard icon="🙏" num={7} label="Closing Prayer" themeText={T.text} themeBorder={T.border}>
-                <p className="text-sm text-gray-700 italic leading-relaxed">{ex.closing_prayer}</p>
+                <p className="text-sm text-gray-700 italic leading-relaxed">{ex.closingPrayer}</p>
               </TeachCard>
             )}
           </div>
@@ -281,7 +269,7 @@ export default function LessonClient() {
                 <div className="aspect-video flex flex-col items-center justify-center bg-gray-800 gap-3">
                   <span className="text-6xl">📺</span>
                   <p className="text-gray-400 text-sm text-center font-semibold px-6">
-                    {ex.video_description ?? "Video coming soon!"}
+                    {ex.videoDescription ?? "Video coming soon!"}
                   </p>
                 </div>
               )}
@@ -320,7 +308,7 @@ export default function LessonClient() {
                 <div className="p-5 space-y-4">
                   <div className={`${T.light} rounded-2xl p-5`}>
                     <div className="text-center space-y-0.5">
-                      {song.lyrics.split("\n").map((line: string, i: number) => (
+                      {song.lyrics.split("\n").map((line, i) => (
                         <p key={i} className={`leading-relaxed ${
                           line.startsWith("(")
                             ? `${T.chorus} font-black text-sm md:text-base`
@@ -330,10 +318,10 @@ export default function LessonClient() {
                       ))}
                     </div>
                   </div>
-                  {song.actions?.length > 0 && (
+                  {song.actions && song.actions.length > 0 && (
                     <div className="space-y-2">
                       <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Actions</p>
-                      {song.actions.map((a: string, i: number) => (
+                      {song.actions.map((a, i) => (
                         <div key={i} className={`flex items-center gap-3 bg-white border ${T.border} border-opacity-30 rounded-xl px-4 py-2.5 shadow-sm`}>
                           <span className="text-2xl flex-shrink-0">{a.split(" ")[0]}</span>
                           <span className="text-sm text-gray-700 font-semibold">{a.split(" ").slice(1).join(" ")}</span>
@@ -350,10 +338,10 @@ export default function LessonClient() {
                   <span className="text-white font-black text-sm uppercase tracking-wide">Discussion Guide</span>
                 </div>
                 <div className="p-5 space-y-3">
-                  {ex.video_description && (
+                  {ex.videoDescription && (
                     <div className={`${T.light} rounded-xl p-3`}>
                       <p className="text-xs font-black text-gray-500 uppercase mb-1">After watching:</p>
-                      <p className="text-sm text-gray-700 italic">{ex.video_description}</p>
+                      <p className="text-sm text-gray-700 italic">{ex.videoDescription}</p>
                     </div>
                   )}
                   {thinkLines.map((q, i) => (
@@ -379,11 +367,14 @@ export default function LessonClient() {
           icon="✏️"
           grad={T.grad}
           action={
-            <a href={`/lesson/${weekId}/${encodeURIComponent(age)}/workbook?print=true`}
-              target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 bg-white bg-opacity-25 hover:bg-opacity-40 text-white font-black text-xs px-3 py-1.5 rounded-xl transition flex-shrink-0 backdrop-blur-sm">
-              📥 PDF
-            </a>
+            /* Print-for-class is a teacher tool; hidden for parents (child mode). */
+            isChild ? undefined : (
+              <a href={withToken(`/lesson/${weekId}/${encodeURIComponent(age)}/workbook?print=true`, childToken)}
+                target="_blank" rel="noopener noreferrer"
+                className="flex items-center gap-1.5 bg-white bg-opacity-25 hover:bg-opacity-40 text-white font-black text-xs px-3 py-1.5 rounded-xl transition flex-shrink-0 backdrop-blur-sm">
+                📥 PDF
+              </a>
+            )
           }
         />
 

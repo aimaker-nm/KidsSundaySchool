@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useLesson, childHomeHref } from "../useLesson";
 
 function DrawBox({ label, minH = 140 }: { label?: string; minH?: number }) {
   return (
@@ -35,25 +36,17 @@ export default function WorkbookClient() {
   const { weekId, ageGroup } = useParams<{ weekId: string; ageGroup: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [lesson, setLesson] = useState<any>(null);
-  const [week,   setWeek]   = useState<any>(null);
-  const [loading, setLoading] = useState(true);
   const age   = decodeURIComponent(ageGroup ?? "");
   const is04  = age === "0-4";
   const is59  = age === "5-9";
 
-  useEffect(() => {
-    const token = localStorage.getItem("kss_token");
-    if (!token) { router.push("/"); return; }
-    const api = process.env.NEXT_PUBLIC_API_URL;
-    Promise.all([
-      fetch(`${api}/lesson/${weekId}/${encodeURIComponent(age)}`, { headers: { Authorization: `Bearer ${token}` } }),
-      fetch(`${api}/lesson/week/${weekId}`, { headers: { Authorization: `Bearer ${token}` } }),
-    ]).then(async ([lr, wr]) => {
-      const [ld, wd] = await Promise.all([lr.json(), wr.json()]);
-      setLesson(ld); setWeek(wd); setLoading(false);
-    }).catch(() => setLoading(false));
-  }, [weekId, age]);
+  // Child mode (?token=) fetches via the magic-token endpoint; teacher mode uses the JWT as before.
+  const { loading, mode, childToken, lesson, week } = useLesson(weekId, age);
+
+  function goBack() {
+    if (mode === "child" && childToken) router.push(childHomeHref(childToken));
+    else router.back();
+  }
 
   // Auto-print when opened with ?print=true
   useEffect(() => {
@@ -73,12 +66,12 @@ export default function WorkbookClient() {
   );
   if (!lesson || !week) return (
     <div className="min-h-screen flex items-center justify-center">
-      <button onClick={() => router.back()} className="text-blue-600 font-bold">← Back</button>
+      <button onClick={goBack} className="text-blue-600 font-bold">← Back</button>
     </div>
   );
 
   const wb = lesson.workbook;
-  const kp = lesson.key_points as string[];
+  const kp = lesson.keyPoints;
 
   return (
     /* workbook-print-root is revealed by @media print CSS */
@@ -86,14 +79,14 @@ export default function WorkbookClient() {
 
       {/* WEEK HEADER — hidden when printing */}
       <div className="no-print bg-amber-300 py-2.5 px-6 flex items-center gap-4">
-        <button onClick={() => router.back()}
+        <button onClick={goBack}
           className="text-gray-700 font-black text-xs bg-white bg-opacity-50 px-3 py-1.5 rounded-lg hover:bg-opacity-70 transition flex-shrink-0">
           ← Back
         </button>
         <p className="flex-1 text-center text-sm md:text-base font-black text-gray-800 uppercase tracking-widest">
           Week {weekId} – {week.title}
         </p>
-        {/* Download PDF button */}
+        {/* Download PDF button (plain window.print — works for parents too, no JWT needed) */}
         <button onClick={handleDownload}
           className="flex items-center gap-1.5 bg-white text-purple-800 font-black text-xs px-3 py-1.5 rounded-lg hover:bg-purple-50 transition shadow-sm flex-shrink-0 border border-purple-200">
           📥 Download PDF

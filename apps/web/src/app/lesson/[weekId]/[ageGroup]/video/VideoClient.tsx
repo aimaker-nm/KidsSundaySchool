@@ -1,27 +1,19 @@
 "use client";
-import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useLesson, childHomeHref, youtubeId } from "../useLesson";
 
 export default function VideoClient() {
   const { weekId, ageGroup } = useParams<{ weekId: string; ageGroup: string }>();
   const router = useRouter();
-  const [lesson, setLesson] = useState<any>(null);
-  const [week,   setWeek]   = useState<any>(null);
-  const [loading, setLoading] = useState(true);
   const age = decodeURIComponent(ageGroup ?? "");
 
-  useEffect(() => {
-    const token = localStorage.getItem("kss_token");
-    if (!token) { router.push("/"); return; }
-    const api = process.env.NEXT_PUBLIC_API_URL;
-    Promise.all([
-      fetch(`${api}/lesson/${weekId}/${encodeURIComponent(age)}`, { headers: { Authorization: `Bearer ${token}` } }),
-      fetch(`${api}/lesson/week/${weekId}`, { headers: { Authorization: `Bearer ${token}` } }),
-    ]).then(async ([lr, wr]) => {
-      const [ld, wd] = await Promise.all([lr.json(), wr.json()]);
-      setLesson(ld); setWeek(wd); setLoading(false);
-    }).catch(() => setLoading(false));
-  }, [weekId, age]);
+  // Child mode (?token=) fetches via the magic-token endpoint; teacher mode uses the JWT as before.
+  const { loading, mode, childToken, lesson, week } = useLesson(weekId, age);
+
+  function goBack() {
+    if (mode === "child" && childToken) router.push(childHomeHref(childToken));
+    else router.back();
+  }
 
   if (loading) return (
     <div className="min-h-screen bg-amber-50 flex items-center justify-center">
@@ -30,24 +22,22 @@ export default function VideoClient() {
   );
   if (!lesson || !week) return (
     <div className="min-h-screen flex items-center justify-center">
-      <button onClick={() => router.back()} className="text-blue-600 font-bold">← Back</button>
+      <button onClick={goBack} className="text-blue-600 font-bold">← Back</button>
     </div>
   );
 
-  const ex = lesson.teaching_extra ?? {};
+  const ex = lesson.teachingExtra ?? {};
   const song = ex.song;
-  const thinkLines: string[] = (ex.think_about_it ?? "").split("\n").filter(Boolean);
+  const thinkLines: string[] = (ex.thinkAboutIt ?? "").split("\n").filter(Boolean);
 
-  const videoId = lesson.youtube_url
-    ? (lesson.youtube_url.split("v=")[1] ?? lesson.youtube_url.split("/").pop())
-    : null;
+  const videoId = youtubeId(lesson.youtubeUrl);
 
   return (
     <div className="min-h-screen flex flex-col bg-white font-sans">
 
       {/* WEEK HEADER */}
       <div className="bg-amber-300 py-2.5 px-6 flex items-center gap-4">
-        <button onClick={() => router.back()}
+        <button onClick={goBack}
           className="text-gray-700 font-black text-xs bg-white bg-opacity-50 px-3 py-1.5 rounded-lg hover:bg-opacity-70 transition flex-shrink-0">
           ← Back
         </button>
@@ -87,7 +77,7 @@ export default function VideoClient() {
                   <div className="bg-gray-700 rounded-xl w-full h-full flex flex-col items-center justify-center p-6 min-h-[160px]">
                     <span className="text-6xl md:text-8xl mb-4">📺</span>
                     <p className="text-gray-300 text-sm md:text-base text-center font-semibold">
-                      {ex.video_description ?? "Video coming soon!"}
+                      {ex.videoDescription ?? "Video coming soon!"}
                     </p>
                   </div>
                 </div>
@@ -104,7 +94,7 @@ export default function VideoClient() {
               </div>
             )}
             <p className="text-sm md:text-base text-gray-600 font-semibold italic text-center">
-              {ex.video_description}
+              {ex.videoDescription}
             </p>
           </div>
 
@@ -154,7 +144,7 @@ export default function VideoClient() {
                 {/* Lyrics box */}
                 <div className="bg-yellow-50 border-2 border-amber-200 rounded-2xl p-6 shadow-sm">
                   <div className="text-center space-y-1">
-                    {song.lyrics.split("\n").map((line: string, i: number) => (
+                    {song.lyrics.split("\n").map((line, i) => (
                       <p key={i} className={`leading-relaxed ${
                         line.startsWith("(")
                           ? "text-orange-500 font-black text-base md:text-lg"
@@ -170,7 +160,7 @@ export default function VideoClient() {
 
                 {/* Actions */}
                 <div className="space-y-3">
-                  {song.actions?.map((a: string, i: number) => (
+                  {song.actions?.map((a, i) => (
                     <div key={i} className="flex items-center gap-4 bg-white border border-gray-100 rounded-2xl px-5 py-3 shadow-sm">
                       <span className="text-2xl flex-shrink-0">{a.split(" ")[0]}</span>
                       <span className="text-sm md:text-base text-gray-700 font-semibold">
@@ -191,7 +181,7 @@ export default function VideoClient() {
               <div className="flex-1 p-6 md:p-8 space-y-5">
                 <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4">
                   <p className="text-xs font-black text-blue-700 uppercase mb-1">After watching the video:</p>
-                  <p className="text-sm md:text-base text-gray-700 italic leading-relaxed">{ex.video_description}</p>
+                  <p className="text-sm md:text-base text-gray-700 italic leading-relaxed">{ex.videoDescription}</p>
                 </div>
                 {thinkLines.map((q, i) => (
                   <div key={i} className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">

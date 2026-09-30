@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useLesson, childHomeHref } from "../useLesson";
 
 const SECTIONS = [
   { num: 1, label: "MEMORY VERSE",     bg: "bg-blue-600",   icon: "📖" },
@@ -34,23 +34,15 @@ function Bullet({ bg }: { bg: string }) {
 export default function TeachingClient() {
   const { weekId, ageGroup } = useParams<{ weekId: string; ageGroup: string }>();
   const router = useRouter();
-  const [lesson, setLesson] = useState<any>(null);
-  const [week,   setWeek]   = useState<any>(null);
-  const [loading, setLoading] = useState(true);
   const age = decodeURIComponent(ageGroup ?? "");
 
-  useEffect(() => {
-    const token = localStorage.getItem("kss_token");
-    if (!token) { router.push("/"); return; }
-    const api = process.env.NEXT_PUBLIC_API_URL;
-    Promise.all([
-      fetch(`${api}/lesson/${weekId}/${encodeURIComponent(age)}`, { headers: { Authorization: `Bearer ${token}` } }),
-      fetch(`${api}/lesson/week/${weekId}`, { headers: { Authorization: `Bearer ${token}` } }),
-    ]).then(async ([lr, wr]) => {
-      const [ld, wd] = await Promise.all([lr.json(), wr.json()]);
-      setLesson(ld); setWeek(wd); setLoading(false);
-    }).catch(() => setLoading(false));
-  }, [weekId, age]);
+  // Child mode (?token=) fetches via the magic-token endpoint; teacher mode uses the JWT as before.
+  const { loading, mode, childToken, lesson, week } = useLesson(weekId, age);
+
+  function goBack() {
+    if (mode === "child" && childToken) router.push(childHomeHref(childToken));
+    else router.back();
+  }
 
   if (loading) return (
     <div className="min-h-screen bg-amber-50 flex items-center justify-center">
@@ -59,18 +51,18 @@ export default function TeachingClient() {
   );
   if (!lesson || !week) return (
     <div className="min-h-screen flex items-center justify-center">
-      <button onClick={() => router.back()} className="text-blue-600 font-bold">← Back</button>
+      <button onClick={goBack} className="text-blue-600 font-bold">← Back</button>
     </div>
   );
 
-  const ex = lesson.teaching_extra ?? {};
+  const ex = lesson.teachingExtra ?? {};
 
   return (
     <div className="min-h-screen flex flex-col bg-white font-sans">
 
       {/* ── WEEK HEADER ── */}
       <div className="bg-amber-300 py-2.5 px-6 flex items-center gap-4">
-        <button onClick={() => router.back()}
+        <button onClick={goBack}
           className="text-gray-700 font-black text-xs bg-white bg-opacity-50 px-3 py-1.5 rounded-lg hover:bg-opacity-70 transition flex-shrink-0">
           ←  Back
         </button>
@@ -97,9 +89,9 @@ export default function TeachingClient() {
             <Head i={0} />
             <div className="ml-10 md:ml-12">
               <p className="text-sm md:text-base text-gray-800 font-semibold italic leading-snug">
-                &ldquo;{lesson.memory_verse}&rdquo;
+                &ldquo;{lesson.memoryVerse}&rdquo;
               </p>
-              <p className="text-xs md:text-sm font-black text-gray-500 mt-1">{lesson.memory_verse_ref}</p>
+              <p className="text-xs md:text-sm font-black text-gray-500 mt-1">{lesson.memoryVerseRef}</p>
             </div>
           </div>
 
@@ -117,7 +109,7 @@ export default function TeachingClient() {
             <div className="ml-10 md:ml-12">
               <p className="text-xs md:text-sm font-bold text-gray-600 mb-2">We learn from the Bible:</p>
               <ul className="space-y-2">
-                {lesson.bible_teaching.map((pt: string, i: number) => (
+                {lesson.bibleTeaching.map((pt, i) => (
                   <li key={i} className="flex items-start gap-2.5">
                     <Bullet bg="bg-orange-500" />
                     <span className="text-sm md:text-base text-gray-700 leading-snug">{pt}</span>
@@ -135,7 +127,7 @@ export default function TeachingClient() {
           <div>
             <Head i={3} />
             <ul className="ml-10 md:ml-12 space-y-1.5">
-              {lesson.key_points.map((pt: string, i: number) => (
+              {lesson.keyPoints.map((pt, i) => (
                 <li key={i} className="flex items-start gap-2.5">
                   <Bullet bg="bg-blue-500" />
                   <span className="text-sm md:text-base text-gray-700 font-semibold">{pt}</span>
@@ -148,14 +140,14 @@ export default function TeachingClient() {
           <div>
             <Head i={4} />
             <div className="ml-10 md:ml-12">
-              <p className="text-sm md:text-base text-gray-700 leading-relaxed">{lesson.life_application}</p>
+              <p className="text-sm md:text-base text-gray-700 leading-relaxed">{lesson.lifeApplication}</p>
             </div>
           </div>
 
           {/* 6. Activity */}
           <div>
             <Head i={5} />
-            <p className="ml-10 md:ml-12 text-sm md:text-base text-gray-700">{ex.activity_note ?? "See activity page."}</p>
+            <p className="ml-10 md:ml-12 text-sm md:text-base text-gray-700">{ex.activityNote ?? "See activity page."}</p>
           </div>
 
           {/* 7. Confession */}
@@ -169,11 +161,11 @@ export default function TeachingClient() {
           )}
 
           {/* 8. Closing Prayer */}
-          {ex.closing_prayer && (
+          {ex.closingPrayer && (
             <div>
               <Head i={7} />
               <p className="ml-10 md:ml-12 text-sm md:text-base text-gray-700 italic leading-relaxed">
-                {ex.closing_prayer}
+                {ex.closingPrayer}
               </p>
             </div>
           )}
