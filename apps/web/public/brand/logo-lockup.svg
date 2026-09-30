@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 64" role="img" aria-labelledby="t">
+  <title id="t">The Growing Disciples</title>
+  <circle cx="32" cy="27" r="20" fill="#FFD23F"/>
+  <path d="M17 15l6 7 9-12 9 12 6-7-3 19H20z" fill="#5B2C9F" stroke="#5B2C9F" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M9 39q11.5-7 23 0v17q-11.5-7-23 0z" fill="#fff" stroke="#5B2C9F" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M55 39q-11.5-7-23 0v17q11.5-7 23 0z" fill="#fff" stroke="#5B2C9F" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M15 46q8.5-4.5 14 -1.5M49 46q-8.5-4.5-14-1.5" fill="none" stroke="#C9B6E6" stroke-width="2" stroke-linecap="round"/>
+  <g font-family="Fredoka, Nunito, sans-serif" font-weight="700" font-size="26">
+    <text x="72" y="27" fill="#5B2C9F">The Growing</text>
+    <text x="72" y="55"><tspan fill="#F97316">D</tspan><tspan fill="#4CAF50">i</tspan><tspan fill="#2F80ED">s</tspan><tspan fill="#E84393">c</tspan><tspan fill="#F58A1F">i</tspan><tspan fill="#5B2C9F">p</tspan><tspan fill="#4CAF50">l</tspan><tspan fill="#2F80ED">e</tspan><tspan fill="#E84393">s</tspan></text>
+  </g>
+</svg>

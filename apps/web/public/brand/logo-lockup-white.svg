@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 64" role="img" aria-labelledby="t">
+  <title id="t">The Growing Disciples</title>
+  <g fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round">
+    <circle cx="32" cy="27" r="18.5"/>
+    <path d="M17 15l6 7 9-12 9 12 6-7-3 19H20z" fill="#fff"/>
+    <path d="M9 39q11.5-7 23 0v17q-11.5-7-23 0z"/>
+    <path d="M55 39q-11.5-7-23 0v17q11.5-7 23 0z"/>
+  </g>
+  <g font-family="Fredoka, Nunito, sans-serif" font-weight="700" font-size="26" fill="#fff">
+    <text x="72" y="27">The Growing</text>
+    <text x="72" y="55">Disciples</text>
+  </g>
+</svg>

@@ -2,23 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ------------------------------------------------------------------
+   Brand tokens: The Growing Disciples, direction A "Sunrise Storybook".
+   Hex values match tailwind.config.ts (`ld` palette) and design/brand-kit.md.
+   ------------------------------------------------------------------ */
 :root {
-  --age-0-4: #f97316;
-  --age-5-9: #22c55e;
-  --age-10-12: #3b82f6;
-  --age-13-19: #ec4899;
+  --ld-primary: #5B2C9F;
+  --ld-primary-dark: #3E1B72;
+  --ld-primary-soft: #EFE7F8;
+  --ld-secondary: #F58A1F;
+  --ld-accent: #FFD23F;
+  --ld-bg: #FFF8EA;
+  --ld-text: #2A1A4A;
+  --ld-surface: #FFFFFF;
+
+  --ld-age-0-4: #F97316;
+  --ld-age-0-4-soft: #FFEBDD;
+  --ld-age-5-9: #4CAF50;
+  --ld-age-5-9-soft: #E3F4E4;
+  --ld-age-10-12: #2F80ED;
+  --ld-age-10-12-soft: #E1ECFC;
+  --ld-age-13-19: #E84393;
+  --ld-age-13-19-soft: #FBE1EE;
+
+  --ld-radius: 18px;
+  --ld-radius-sm: 12px;
+  --ld-shadow: 0 10px 28px rgba(91, 44, 159, 0.14);
+  --ld-btn-shadow: 0 4px 0 var(--ld-primary-dark);
+  --ld-hero: linear-gradient(135deg, #FFD23F 0%, #F58A1F 55%, #F06A2B 100%);
+
+  --ld-font-display: var(--font-fredoka), "Fredoka", "Nunito", system-ui, sans-serif;
+  --ld-font-body: var(--font-nunito), "Nunito", system-ui, -apple-system, sans-serif;
+
+  /* Legacy aliases kept for older markup; now point at the brand tints. */
+  --age-0-4: var(--ld-age-0-4);
+  --age-5-9: var(--ld-age-5-9);
+  --age-10-12: var(--ld-age-10-12);
+  --age-13-19: var(--ld-age-13-19);
 }
 
 @layer utilities {
-  .age-0-4 { background-color: #f97316; }
-  .age-5-9 { background-color: #22c55e; }
-  .age-10-12 { background-color: #3b82f6; }
-  .age-13-19 { background-color: #ec4899; }
+  .age-0-4 { background-color: var(--ld-age-0-4); }
+  .age-5-9 { background-color: var(--ld-age-5-9); }
+  .age-10-12 { background-color: var(--ld-age-10-12); }
+  .age-13-19 { background-color: var(--ld-age-13-19); }
 
-  .border-age-0-4 { border-color: #f97316; }
-  .border-age-5-9 { border-color: #22c55e; }
-  .border-age-10-12 { border-color: #3b82f6; }
-  .border-age-13-19 { border-color: #ec4899; }
+  .border-age-0-4 { border-color: var(--ld-age-0-4); }
+  .border-age-5-9 { border-color: var(--ld-age-5-9); }
+  .border-age-10-12 { border-color: var(--ld-age-10-12); }
+  .border-age-13-19 { border-color: var(--ld-age-13-19); }
 }
 
 @keyframes float-kid {

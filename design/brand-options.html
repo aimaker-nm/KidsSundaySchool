@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en" data-dir="A">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Disciples Brand Options</title>
+<meta name="description" content="Three brand directions, age-group mascots and a live re-themable preview for the Little Disciples curriculum app. A menu to choose from, not a final.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;500;600&family=Baloo+2:wght@600;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- page chrome (neutral, light) ---------- */
+  :root {
+    --ink: #1f1a2e; --paper: #fbfaf7; --card: #ffffff; --line: #e6e2dc; --muted: #6b6478;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Nunito', system-ui, -apple-system, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+  h1, h2, h3, h4, p { margin: 0; }
+  h1 { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; }
+  h2 { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: clamp(22px, 3vw, 28px); margin-bottom: 6px; }
+  .lead { color: var(--muted); max-width: 720px; }
+  section { padding: 40px 0; }
+  .hdr { padding: 40px 0 20px; }
+  .eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; color: var(--muted); margin-bottom: 8px; }
+  .note { font-size: 13px; color: var(--muted); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f1eee9; padding: 1px 5px; border-radius: 4px; }
+
+  /* ---------- selector ---------- */
+  .selbar { position: sticky; top: 0; z-index: 20; background: rgba(251,250,247,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .selbar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 10px; padding-bottom: 10px; }
+  .selbar strong { font-family: 'Fredoka', sans-serif; font-weight: 600; }
+  .radios { display: flex; gap: 8px; flex-wrap: wrap; }
+  .radios label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; cursor: pointer; font-weight: 700; font-size: 14px; }
+  .radios label:has(input:checked) { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .radios input { accent-color: currentColor; margin: 0; }
+  .selbar .note { flex-basis: 100%; }
+  @media (min-width: 720px) { .selbar .note { flex-basis: auto; margin-left: auto; } }
+
+  /* ---------- theme token sets ---------- */
+  .theme-A {
+    --p: #5B2C9F; --p-dk: #3E1B72; --p-soft: #EFE7F8;
+    --s: #F58A1F; --a: #FFD23F; --bg: #FFF8EA; --tx: #2A1A4A; --surface: #ffffff;
+    --age1: #F97316; --age1-soft: #FFEBDD; --age2: #4CAF50; --age2-soft: #E3F4E4;
+    --age3: #2F80ED; --age3-soft: #E1ECFC; --age4: #E84393; --age4-soft: #FBE1EE;
+    --fd: 'Fredoka', sans-serif; --fb: 'Nunito', sans-serif;
+    --r: 18px; --r-sm: 12px; --shadow: 0 10px 28px rgba(91,44,159,.14); --btn-shadow: 0 4px 0 var(--p-dk);
+    --hero: linear-gradient(135deg, #FFD23F 0%, #F58A1F 55%, #F06A2B 100%);
+    --hero-tx: #2A1A4A;
+  }
+  .theme-B {
+    --p: #4F46E5; --p-dk: #3730A3; --p-soft: #EEF0FD;
+    --s: #0F9E99; --a: #F59E0B; --bg: #F7F8FC; --tx: #111827; --surface: #ffffff;
+    --age1: #F97316; --age1-soft: #FFF1E6; --age2: #16A34A; --age2-soft: #E7F6EC;
+    --age3: #0284C7; --age3-soft: #E3F1FA; --age4: #DB2777; --age4-soft: #FCE7F1;
+    --fd: 'Plus Jakarta Sans', sans-serif; --fb: 'Inter', sans-serif;
+    --r: 12px; --r-sm: 8px; --shadow: 0 1px 2px rgba(17,24,39,.06), 0 8px 24px rgba(17,24,39,.06); --btn-shadow: none;
+    --hero: linear-gradient(135deg, #4F46E5 0%, #3730A3 100%);
+    --hero-tx: #ffffff;
+  }
+  .theme-C {
+    --p: #6A2ED6; --p-dk: #4A1FA0; --p-soft: #F0E8FF;
+    --s: #FFC72C; --a: #1FC7B5; --bg: #FFFDF4; --tx: #1E1540; --surface: #ffffff;
+    --age1: #FF7A1A; --age1-soft: #FFE9D6; --age2: #2ECC71; --age2-soft: #DDF7E7;
+    --age3: #1E9BFF; --age3-soft: #DCEFFF; --age4: #FF3D8A; --age4-soft: #FFDFEB;
+    --fd: 'Baloo 2', sans-serif; --fb: 'Quicksand', sans-serif;
+    --r: 24px; --r-sm: 14px; --shadow: 6px 6px 0 var(--tx); --btn-shadow: 4px 4px 0 var(--tx);
+    --hero: linear-gradient(120deg, #FFC72C 0%, #FF7A1A 60%, #FF3D8A 100%);
+    --hero-tx: #1E1540;
+  }
+
+  /* ---------- direction cards ---------- */
+  .dirs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .dir { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+  .dir-head { display: flex; align-items: flex-start; gap: 12px; }
+  .dir-letter { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--p); color: #fff; font-family: var(--fd); font-weight: 700; font-size: 20px; }
+  .dir h3 { font-family: var(--fd); font-weight: 700; font-size: 22px; color: var(--tx); line-height: 1.15; }
+  .dir .why { color: var(--muted); font-size: 14px; }
+  .block { display: flex; flex-direction: column; gap: 8px; }
+  .block .eyebrow { margin: 0; }
+
+  /* palette */
+  .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sw { border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  .sw i { display: block; height: 44px; }
+  .sw b { display: block; font-size: 12px; padding: 5px 7px 0; }
+  .sw small { display: block; font-size: 11px; color: var(--muted); padding: 0 7px 6px; font-family: ui-monospace, Menlo, monospace; }
+  .sw.ages i { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .sw.ages i span { display: block; }
+  .sw.ages small { font-size: 9.5px; letter-spacing: -.01em; }
+
+  /* type */
+  .type { background: var(--bg); border-radius: 14px; padding: 14px; color: var(--tx); }
+  .type .th { font-family: var(--fd); font-weight: 700; font-size: 26px; line-height: 1.1; color: var(--p); }
+  .type .tb { font-family: var(--fb); font-size: 14px; margin: 8px 0 12px; }
+  .type .tf { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  /* logo */
+  .logos { display: flex; flex-direction: column; gap: 10px; }
+  .logo-big { background: var(--bg); border-radius: 14px; padding: 16px; display: grid; place-items: center; }
+  .logo-big svg { width: 200px; height: auto; }
+  .logo-small { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--bg); border-radius: 14px; padding: 10px 14px; }
+  .logo-small svg { height: 32px; width: auto; }
+  .logo-small .note { margin-left: auto; }
+  .wm { font-family: var(--fd); font-weight: 700; }
+  .logo-dark { background: var(--p); }
+
+  /* mini UI, shared by cards and preview */
+  .ui { font-family: var(--fb); color: var(--tx); }
+  .btn { font-family: var(--fd); font-weight: 700; font-size: 15px; letter-spacing: .01em; background: var(--p); color: #fff; border: 0; border-radius: var(--r-sm); padding: 10px 18px; box-shadow: var(--btn-shadow); cursor: pointer; }
+  .btn.ghost { background: var(--surface); color: var(--p); box-shadow: none; border: 2px solid var(--p); }
+  .btn.accent { background: var(--a); color: var(--tx); }
+  .badge { display: inline-block; font-family: var(--fb); font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+  .badge.age1 { background: var(--age1-soft); color: var(--age1); }
+  .badge.age2 { background: var(--age2-soft); color: var(--age2); }
+  .badge.age3 { background: var(--age3-soft); color: var(--age3); }
+  .badge.age4 { background: var(--age4-soft); color: var(--age4); }
+  .badge.solid { background: var(--p); color: #fff; }
+  .badge.new { background: var(--a); color: var(--tx); }
+  .ui-bg { background: var(--bg); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .lcard { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; border-top: 6px solid var(--age1); }
+  .lcard .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .lcard .wk { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .lcard h4 { font-family: var(--fd); font-weight: 700; font-size: 19px; color: var(--tx); line-height: 1.2; }
+  .lcard .verse { font-size: 13px; color: var(--muted); margin: 6px 0 10px; }
+  .prog { height: 8px; border-radius: 999px; background: var(--p-soft); overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 60%; background: var(--s); border-radius: 999px; }
+  .lcard .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .lcard .pages { font-size: 12px; color: var(--muted); }
+  .ui-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  /* ---------- mascots ---------- */
+  .mascots { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+  .mascot { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; text-align: center; font-family: var(--fb); color: var(--tx); }
+  .mascot svg { width: 100%; max-width: 160px; height: auto; display: block; margin: 0 auto 8px; }
+  .mascot b { display: block; font-family: var(--fd); font-size: 17px; }
+  .mascot small { color: var(--muted); font-size: 12px; }
+  .m-p { fill: var(--p); } .m-pd { fill: var(--p-dk); } .m-a { fill: var(--a); } .m-s { fill: var(--s); } .m-tx { fill: var(--tx); }
+  .m-t1 { fill: var(--age1); } .m-so1 { fill: var(--age1-soft); }
+  .m-t2 { fill: var(--age2); } .m-so2 { fill: var(--age2-soft); }
+  .m-t3 { fill: var(--age3); } .m-so3 { fill: var(--age3-soft); }
+  .m-t4 { fill: var(--age4); } .m-so4 { fill: var(--age4-soft); }
+  .m-line { stroke: var(--tx); }
+
+  /* ---------- live preview ---------- */
+  .preview { border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--bg); font-family: var(--fb); color: var(--tx); }
+  .dash { display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid rgba(0,0,0,.06); flex-wrap: wrap; }
+  .dash .lockup { display: flex; align-items: center; gap: 8px; }
+  .dash .lockup svg { height: 32px; width: auto; }
+  .dash nav { display: flex; gap: 4px; margin-left: 8px; }
+  .dash nav a { text-decoration: none; color: var(--tx); font-weight: 600; font-size: 13px; padding: 6px 10px; border-radius: 999px; }
+  .dash nav a.on { background: var(--p-soft); color: var(--p); }
+  .dash .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .dash .church { font-size: 12px; color: var(--muted); }
+  .dash .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--age2); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 12px; }
+  .hero { background: var(--hero); color: var(--hero-tx); padding: 28px 16px; display: grid; grid-template-columns: 1fr; gap: 20px; align-items: center; }
+  .hero .copy { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .hero h3 { font-family: var(--fd); font-weight: 700; font-size: clamp(26px, 4vw, 38px); line-height: 1.05; }
+  .hero .verse { font-size: 15px; opacity: .9; max-width: 480px; }
+  .hero .badge { background: rgba(255,255,255,.85); color: var(--tx); }
+  .hero .m { width: 160px; justify-self: center; }
+  .hero .m svg { width: 100%; height: auto; }
+  .lesson-body { padding: 16px; display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .lesson-body .lcard { border-top-color: var(--age2); }
+  .lesson-body .lcard.c3 { border-top-color: var(--age3); }
+  .lesson-body .lcard.c4 { border-top-color: var(--age4); }
+  @media (min-width: 720px) {
+    .hero { grid-template-columns: 1fr 200px; padding: 36px 28px; }
+    .hero .m { width: 200px; }
+    .lesson-body { grid-template-columns: repeat(3, 1fr); padding: 20px 28px 28px; }
+    .dash { padding: 12px 28px; }
+  }
+  .tokens { margin-top: 12px; font-size: 12px; color: var(--muted); display: flex; gap: 6px 14px; flex-wrap: wrap; }
+  .tokens span { display: inline-flex; align-items: center; gap: 5px; }
+  .tokens i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0,0,0,.08); }
+
+  /* ---------- footer ---------- */
+  footer { padding: 40px 0 60px; border-top: 1px solid var(--line); }
+  footer ol { padding-left: 22px; margin: 12px 0 0; }
+  footer li { margin-bottom: 10px; }
+  footer li b { display: block; }
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap">
+    <div class="eyebrow">Little Disciples &middot; thegrowingdisciples.com</div>
+    <h1>Brand option boards</h1>
+    <p class="lead" style="margin-top:8px">Three directions to react to, one shared mascot set, and a live preview that re-themes when you pick a direction. Nothing here is final. It is a menu, so mix and match: a palette from one, a type pair from another.</p>
+  </div>
+</header>
+
+<div class="selbar">
+  <div class="wrap">
+    <strong>Preview direction</strong>
+    <div class="radios" role="radiogroup" aria-label="Brand direction">
+      <label><input type="radio" name="dir" value="A" checked> A &middot; Sunrise Storybook</label>
+      <label><input type="radio" name="dir" value="B"> B &middot; Clear Sky</label>
+      <label><input type="radio" name="dir" value="C"> C &middot; Big Joy</label>
+    </div>
+    <span class="note">Switches the mascots and the dashboard preview below.</span>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<section id="directions">
+  <div class="wrap">
+    <div class="eyebrow">1 &middot; Three directions</div>
+    <h2>Pick a lane</h2>
+    <p class="lead">Each card is fully rendered in its own tokens so you can compare side by side. Same content, three personalities.</p>
+
+    <div class="dirs" style="margin-top:22px">
+
+      <!-- ===================== A ===================== -->
+      <article class="dir theme-A ui">
+        <div class="dir-head">
+          <div class="dir-letter">A</div>
+          <div>
+            <h3>Sunrise Storybook</h3>
+            <p class="why">Evolves the book cover: sunburst gold and orange, deep royal purple, rainbow age letters. Warm and illustrated, but tidied up for screens.</p>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Palette</div>
+          <div class="swatches">
+            <div class="sw"><i style="background:#5B2C9F"></i><b>Primary</b><small>#5B2C9F</small></div>
+            <div class="sw"><i style="background:#F58A1F"></i><b>Secondary</b><small>#F58A1F</small></div>
+            <div class="sw"><i style="background:#FFD23F"></i><b>Accent</b><small>#FFD23F</small></div>
+            <div class="sw"><i style="background:#FFF8EA"></i><b>Background</b><small>#FFF8EA</small></div>
+            <div class="sw"><i style="background:#2A1A4A"></i><b>Text</b><small>#2A1A4A</small></div>
+            <div class="sw ages"><i><span style="background:#F97316"></span><span style="background:#4CAF50"></span><span style="background:#2F80ED"></span><span style="background:#E84393"></span></i><b>Age tints</b><small>F97316 4CAF50 2F80ED E84393</small></div>
+          </div>
+          <p class="note">Age tints stay close to what the app uses today (orange, green, blue, pink), so nothing teachers already know changes.</p>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Type: Fredoka + Nunito</div>
+          <div class="type">
+            <div class="th">Blessed to Be a Blessing</div>
+            <p class="tb">&ldquo;Children, obey your parents in the Lord, for this is right.&rdquo; Ephesians 6:1. Rounded, friendly body copy that still reads well in a teacher guide.</p>
+            <button class="btn">Start lesson</button>
+            <p class="tf">Fredoka 700 for headings, Nunito 400/700 for body and UI. Both are rounded, so they match the cover lettering without needing a novelty font.</p>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Logo concept: crown, sun and open book</div>
+          <div class="logos">
+            <div class="logo-big">
+              <svg viewBox="0 0 230 64" role="img" aria-label="Little Disciples lockup, direction A">
+                <g>
+                  <circle cx="32" cy="27" r="20" fill="#FFD23F"/>
+                  <path d="M17 15l6 7 9-12 9 12 6-7-3 19H20z" fill="#5B2C9F"/>
+                  <path d="M9 39q11.5-7 23 0v17q-11.5-7-23 0z" fill="#fff" stroke="#5B2C9F" stroke-width="3" stroke-linejoin="round"/>
+                  <path d="M55 39q-11.5-7-23 0v17q11.5-7 23 0z" fill="#fff" stroke="#5B2C9F" stroke-width="3" stroke-linejoin="round"/>
+                </g>
+                <text class="wm" x="72" y="27" font-size="26" fill="#5B2C9F">Little</text>
+                <text class="wm" x="72" y="55" font-size="26"><tspan fill="#F97316">D</tspan><tspan fill="#4CAF50">i</tspan><tspan fill="#2F80ED">s</tspan><tspan fill="#E84393">c</tspan><tspan fill="#F58A1F">i</tspan><tspan fill="#5B2C9F">p</tspan><tspan fill="#4CAF50">l</tspan><tspan fill="#2F80ED">e</tspan><tspan fill="#E84393">s</tspan></text>
+              </svg>
+            </div>
+            <div class="logo-small">
+              <svg viewBox="0 0 64 64" role="img" aria-label="Mark at 32px">
+                <circle cx="32" cy="27" r="20" fill="#FFD23F"/>
+                <path d="M17 15l6 7 9-12 9 12 6-7-3 19H20z" fill="#5B2C9F"/>
+                <path d="M9 39q11.5-7 23 0v17q-11.5-7-23 0z" fill="#fff" stroke="#5B2C9F" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M55 39q-11.5-7-23 0v17q11.5-7 23 0z" fill="#fff" stroke="#5B2C9F" stroke-width="3" stroke-linejoin="round"/>
+              </svg>
+              <svg viewBox="0 0 230 64" role="img" aria-label="Lockup at 32px">
+                <circle cx="32" cy="27" r="20" fill="#FFD23F"/>
+                <path d="M17 15l6 7 9-12 9 12 6-7-3 19H20z" fill="#5B2C9F"/>
+                <path d="M9 39q11.5-7 23 0v17q-11.5-7-23 0z" fill="#fff" stroke="#5B2C9F" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M55 39q-11.5-7-23 0v17q11.5-7 23 0z" fill="#fff" stroke="#5B2C9F" stroke-width="3" stroke-linejoin="round"/>
+                <text class="wm" x="72" y="27" font-size="26" fill="#5B2C9F">Little</text>
+                <text class="wm" x="72" y="55" font-size="26" fill="#5B2C9F">Disciples</text>
+              </svg>
+              <span class="note">32px: rainbow letters drop to solid purple</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">UI sample</div>
+          <div class="ui-bg">
+            <div class="lcard">
+              <div class="top"><span class="badge age1">Ages 0&ndash;4</span><span class="wk">Week 1</span></div>
+              <h4>Blessed to Be a Blessing</h4>
+              <p class="verse">&ldquo;Children, obey your parents.&rdquo; Ephesians 6:1</p>
+              <div class="prog"><i></i></div>
+              <div class="row"><button class="btn">Open lesson</button><span class="pages">2 of 3 pages done</span></div>
+            </div>
+            <div class="ui-row"><button class="btn">Primary</button><button class="btn ghost">Secondary</button><span class="badge new">New this week</span><span class="badge solid">Teacher</span></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===================== B ===================== -->
+      <article class="dir theme-B ui">
+        <div class="dir-head">
+          <div class="dir-letter">B</div>
+          <div>
+            <h3>Clear Sky</h3>
+            <p class="why">A clean church-SaaS look: indigo and teal, calm surfaces, lots of white. Feels trustworthy to an admin buying for a whole church, still friendly for kids through the age tints and mascots.</p>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Palette</div>
+          <div class="swatches">
+            <div class="sw"><i style="background:#4F46E5"></i><b>Primary</b><small>#4F46E5</small></div>
+            <div class="sw"><i style="background:#0F9E99"></i><b>Secondary</b><small>#0F9E99</small></div>
+            <div class="sw"><i style="background:#F59E0B"></i><b>Accent</b><small>#F59E0B</small></div>
+            <div class="sw"><i style="background:#F7F8FC"></i><b>Background</b><small>#F7F8FC</small></div>
+            <div class="sw"><i style="background:#111827"></i><b>Text</b><small>#111827</small></div>
+            <div class="sw ages"><i><span style="background:#F97316"></span><span style="background:#16A34A"></span><span style="background:#0284C7"></span><span style="background:#DB2777"></span></i><b>Age tints</b><small>F97316 16A34A 0284C7 DB2777</small></div>
+          </div>
+          <p class="note">Age tints are slightly deeper for contrast on white; used as thin accents, not big fills.</p>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Type: Plus Jakarta Sans + Inter</div>
+          <div class="type">
+            <div class="th">Blessed to Be a Blessing</div>
+            <p class="tb">&ldquo;Children, obey your parents in the Lord, for this is right.&rdquo; Ephesians 6:1. Neutral, highly legible body copy for dense admin tables and attendance lists.</p>
+            <button class="btn">Start lesson</button>
+            <p class="tf">Plus Jakarta Sans 800 for headings gives soft geometry without looking childish. Inter handles forms, tables and long text.</p>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Logo concept: sprout on an open book (nods to the current Growing Disciples mark)</div>
+          <div class="logos">
+            <div class="logo-big">
+              <svg viewBox="0 0 300 64" role="img" aria-label="Little Disciples lockup, direction B">
+                <rect width="64" height="64" rx="16" fill="#4F46E5"/>
+                <path d="M14 40q9-6 18 0v14q-9-6-18 0z" fill="#fff"/>
+                <path d="M50 40q-9-6-18 0v14q9-6 18 0z" fill="#fff" opacity=".8"/>
+                <path d="M32 40V24" stroke="#0F9E99" stroke-width="3" stroke-linecap="round"/>
+                <path d="M32 30q-11-11-13-1 7 6 13 1z" fill="#0F9E99"/>
+                <path d="M32 24q11-11 13-1-7 6-13 1z" fill="#F59E0B"/>
+                <text class="wm" x="78" y="43" font-size="30" fill="#111827">Little <tspan fill="#4F46E5">Disciples</tspan></text>
+              </svg>
+            </div>
+            <div class="logo-small">
+              <svg viewBox="0 0 64 64" role="img" aria-label="Mark at 32px">
+                <rect width="64" height="64" rx="16" fill="#4F46E5"/>
+                <path d="M14 40q9-6 18 0v14q-9-6-18 0z" fill="#fff"/>
+                <path d="M50 40q-9-6-18 0v14q9-6 18 0z" fill="#fff" opacity=".8"/>
+                <path d="M32 40V24" stroke="#0F9E99" stroke-width="3" stroke-linecap="round"/>
+                <path d="M32 30q-11-11-13-1 7 6 13 1z" fill="#0F9E99"/>
+                <path d="M32 24q11-11 13-1-7 6-13 1z" fill="#F59E0B"/>
+              </svg>
+              <svg viewBox="0 0 300 64" role="img" aria-label="Lockup at 32px">
+                <rect width="64" height="64" rx="16" fill="#4F46E5"/>
+                <path d="M14 40q9-6 18 0v14q-9-6-18 0z" fill="#fff"/>
+                <path d="M50 40q-9-6-18 0v14q9-6 18 0z" fill="#fff" opacity=".8"/>
+                <path d="M32 40V24" stroke="#0F9E99" stroke-width="3" stroke-linecap="round"/>
+                <path d="M32 30q-11-11-13-1 7 6 13 1z" fill="#0F9E99"/>
+                <path d="M32 24q11-11 13-1-7 6-13 1z" fill="#F59E0B"/>
+                <text class="wm" x="78" y="43" font-size="30" fill="#111827">Little <tspan fill="#4F46E5">Disciples</tspan></text>
+              </svg>
+              <span class="note">32px: tile mark works as favicon and app icon</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">UI sample</div>
+          <div class="ui-bg">
+            <div class="lcard">
+              <div class="top"><span class="badge age1">Ages 0&ndash;4</span><span class="wk">Week 1</span></div>
+              <h4>Blessed to Be a Blessing</h4>
+              <p class="verse">&ldquo;Children, obey your parents.&rdquo; Ephesians 6:1</p>
+              <div class="prog"><i></i></div>
+              <div class="row"><button class="btn">Open lesson</button><span class="pages">2 of 3 pages done</span></div>
+            </div>
+            <div class="ui-row"><button class="btn">Primary</button><button class="btn ghost">Secondary</button><span class="badge new">New this week</span><span class="badge solid">Teacher</span></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===================== C ===================== -->
+      <article class="dir theme-C ui">
+        <div class="dir-head">
+          <div class="dir-letter">C</div>
+          <div>
+            <h3>Big Joy</h3>
+            <p class="why">Kids-first and bold: grape purple, sunshine yellow, aqua accent, chunky type and sticker-style hard shadows. Built for a child holding a phone; admins get the same system at a quieter volume.</p>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Palette</div>
+          <div class="swatches">
+            <div class="sw"><i style="background:#6A2ED6"></i><b>Primary</b><small>#6A2ED6</small></div>
+            <div class="sw"><i style="background:#FFC72C"></i><b>Secondary</b><small>#FFC72C</small></div>
+            <div class="sw"><i style="background:#1FC7B5"></i><b>Accent</b><small>#1FC7B5</small></div>
+            <div class="sw"><i style="background:#FFFDF4"></i><b>Background</b><small>#FFFDF4</small></div>
+            <div class="sw"><i style="background:#1E1540"></i><b>Text</b><small>#1E1540</small></div>
+            <div class="sw ages"><i><span style="background:#FF7A1A"></span><span style="background:#2ECC71"></span><span style="background:#1E9BFF"></span><span style="background:#FF3D8A"></span></i><b>Age tints</b><small>FF7A1A 2ECC71 1E9BFF FF3D8A</small></div>
+          </div>
+          <p class="note">Age tints are saturated and used as big fills: each age group could own a whole screen colour.</p>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Type: Baloo 2 + Quicksand</div>
+          <div class="type">
+            <div class="th">Blessed to Be a Blessing</div>
+            <p class="tb">&ldquo;Children, obey your parents in the Lord, for this is right.&rdquo; Ephesians 6:1. Quicksand keeps the bounce in body text while staying readable for early readers.</p>
+            <button class="btn">Start lesson</button>
+            <p class="tf">Baloo 2 800 is the closest web font to the cover's chunky lettering. Quicksand 500/700 for body and buttons.</p>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">Logo concept: crowned smiley sun</div>
+          <div class="logos">
+            <div class="logo-big">
+              <svg viewBox="0 0 320 64" role="img" aria-label="Little Disciples lockup, direction C">
+                <circle cx="32" cy="36" r="26" fill="#FFC72C"/>
+                <path d="M15 22l6 6 11-16 11 16 6-6-4 14H19z" fill="#6A2ED6"/>
+                <circle cx="23" cy="41" r="3.5" fill="#1E1540"/><circle cx="41" cy="41" r="3.5" fill="#1E1540"/>
+                <path d="M21 49q11 10 22 0" fill="none" stroke="#1E1540" stroke-width="4" stroke-linecap="round"/>
+                <text class="wm" x="72" y="45" font-size="34" font-weight="800" fill="#6A2ED6">Little <tspan fill="#1E1540">Disciples</tspan></text>
+                <path d="M198 54h116" stroke="#1FC7B5" stroke-width="5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="logo-small">
+              <svg viewBox="0 0 64 64" role="img" aria-label="Mark at 32px">
+                <circle cx="32" cy="36" r="26" fill="#FFC72C"/>
+                <path d="M15 22l6 6 11-16 11 16 6-6-4 14H19z" fill="#6A2ED6"/>
+                <circle cx="23" cy="41" r="3.5" fill="#1E1540"/><circle cx="41" cy="41" r="3.5" fill="#1E1540"/>
+                <path d="M21 49q11 10 22 0" fill="none" stroke="#1E1540" stroke-width="4" stroke-linecap="round"/>
+              </svg>
+              <svg viewBox="0 0 320 64" role="img" aria-label="Lockup at 32px">
+                <circle cx="32" cy="36" r="26" fill="#FFC72C"/>
+                <path d="M15 22l6 6 11-16 11 16 6-6-4 14H19z" fill="#6A2ED6"/>
+                <circle cx="23" cy="41" r="3.5" fill="#1E1540"/><circle cx="41" cy="41" r="3.5" fill="#1E1540"/>
+                <path d="M21 49q11 10 22 0" fill="none" stroke="#1E1540" stroke-width="4" stroke-linecap="round"/>
+                <text class="wm" x="72" y="45" font-size="34" font-weight="800" fill="#6A2ED6">Little <tspan fill="#1E1540">Disciples</tspan></text>
+              </svg>
+              <span class="note">32px: underline dropped, face still reads</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="eyebrow">UI sample</div>
+          <div class="ui-bg">
+            <div class="lcard">
+              <div class="top"><span class="badge age1">Ages 0&ndash;4</span><span class="wk">Week 1</span></div>
+              <h4>Blessed to Be a Blessing</h4>
+              <p class="verse">&ldquo;Children, obey your parents.&rdquo; Ephesians 6:1</p>
+              <div class="prog"><i></i></div>
+              <div class="row"><button class="btn">Open lesson</button><span class="pages">2 of 3 pages done</span></div>
+            </div>
+            <div class="ui-row"><button class="btn">Primary</button><button class="btn ghost">Secondary</button><span class="badge new">New this week</span><span class="badge solid">Teacher</span></div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="mascots" class="live theme-A">
+  <div class="wrap">
+    <div class="eyebrow">2 &middot; Age-group characters</div>
+    <h2>One mascot per age group</h2>
+    <p class="lead">Flat cartoon, round shapes, one consistent style. Clothing and backgrounds use the age tint of the selected direction, faces stay the same. Showing <b data-dirname>Sunrise Storybook</b> colours.</p>
+
+    <div class="mascots" style="margin-top:22px">
+
+      <!-- 0-4: Pip -->
+      <div class="mascot">
+        <svg viewBox="0 0 120 140" role="img" aria-label="Mascot for ages 0 to 4">
+          <circle cx="60" cy="72" r="56" class="m-so1"/>
+          <rect x="30" y="84" width="60" height="44" rx="22" class="m-t1"/>
+          <path d="M60 94l3.2 6.4 7 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7-1z" class="m-a"/>
+          <circle cx="28" cy="102" r="8" fill="#F1C27D"/><circle cx="92" cy="102" r="8" fill="#F1C27D"/>
+          <ellipse cx="46" cy="128" rx="11" ry="6" fill="#F1C27D"/><ellipse cx="74" cy="128" rx="11" ry="6" fill="#F1C27D"/>
+          <circle cx="60" cy="58" r="32" fill="#F1C27D"/>
+          <path d="M58 26q-2-10 8-11-3 5 0 9" fill="none" stroke="#3A2A1A" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="48" cy="58" r="4" class="m-tx"/><circle cx="72" cy="58" r="4" class="m-tx"/>
+          <circle cx="41" cy="68" r="5" fill="#F58A8A" opacity=".55"/><circle cx="79" cy="68" r="5" fill="#F58A8A" opacity=".55"/>
+          <path d="M52 70q8 8 16 0" fill="none" stroke-width="3" stroke-linecap="round" class="m-line"/>
+        </svg>
+        <b>Pip</b><small>Ages 0&ndash;4 &middot; onesie, one curl, star badge</small>
+      </div>
+
+      <!-- 5-9: Zuri -->
+      <div class="mascot">
+        <svg viewBox="0 0 120 140" role="img" aria-label="Mascot for ages 5 to 9">
+          <circle cx="60" cy="72" r="56" class="m-so2"/>
+          <rect x="30" y="86" width="60" height="42" rx="16" class="m-t2"/>
+          <rect x="44" y="100" width="32" height="22" rx="3" fill="#fff"/>
+          <path d="M60 100v22" stroke-width="2" class="m-line" opacity=".5"/>
+          <path d="M48 106h8M48 111h8M64 106h8M64 111h8" stroke-width="2" stroke-linecap="round" class="m-p"/>
+          <circle cx="28" cy="104" r="8" fill="#8D5524"/><circle cx="92" cy="104" r="8" fill="#8D5524"/>
+          <circle cx="36" cy="40" r="12" fill="#1A1A1A"/><circle cx="84" cy="40" r="12" fill="#1A1A1A"/>
+          <circle cx="60" cy="58" r="30" fill="#8D5524"/>
+          <path d="M31 50a30 30 0 0 1 58 0q-29-10-58 0z" fill="#1A1A1A"/>
+          <path d="M30 46q30-14 60 0" fill="none" stroke-width="5" stroke-linecap="round" class="m-a" style="stroke:var(--a)"/>
+          <circle cx="49" cy="60" r="4" class="m-tx"/><circle cx="71" cy="60" r="4" class="m-tx"/>
+          <circle cx="42" cy="70" r="5" fill="#F58A8A" opacity=".5"/><circle cx="78" cy="70" r="5" fill="#F58A8A" opacity=".5"/>
+          <path d="M51 71q9 9 18 0" fill="none" stroke-width="3" stroke-linecap="round" class="m-line"/>
+        </svg>
+        <b>Zuri</b><small>Ages 5&ndash;9 &middot; puffs, headband, holds a book</small>
+      </div>
+
+      <!-- 10-12: Theo -->
+      <div class="mascot">
+        <svg viewBox="0 0 120 140" role="img" aria-label="Mascot for ages 10 to 12">
+          <circle cx="60" cy="72" r="56" class="m-so3"/>
+          <path d="M30 128v-30q0-14 14-14h32q14 0 14 14v30z" class="m-t3"/>
+          <path d="M46 84q14 12 28 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+          <rect x="52" y="98" width="16" height="6" rx="3" fill="#fff" opacity=".8"/>
+          <circle cx="28" cy="106" r="8" fill="#E0AC69"/><circle cx="92" cy="106" r="8" fill="#E0AC69"/>
+          <circle cx="60" cy="56" r="30" fill="#E0AC69"/>
+          <path d="M30 52q4-26 30-26 22 0 30 20-10-8-26-6-6 2-10 10-8-4-24 2z" fill="#B5651D"/>
+          <circle cx="48" cy="60" r="9" fill="none" stroke-width="3" class="m-line"/>
+          <circle cx="72" cy="60" r="9" fill="none" stroke-width="3" class="m-line"/>
+          <path d="M57 60h6" stroke-width="3" class="m-line"/>
+          <circle cx="48" cy="60" r="3.5" class="m-tx"/><circle cx="72" cy="60" r="3.5" class="m-tx"/>
+          <path d="M52 74q8 6 16 0" fill="none" stroke-width="3" stroke-linecap="round" class="m-line"/>
+        </svg>
+        <b>Theo</b><small>Ages 10&ndash;12 &middot; glasses, swoop hair, hoodie</small>
+      </div>
+
+      <!-- 13-19: Nia -->
+      <div class="mascot">
+        <svg viewBox="0 0 120 140" role="img" aria-label="Mascot for ages 13 to 19">
+          <circle cx="60" cy="72" r="56" class="m-so4"/>
+          <path d="M32 130v-32q0-14 14-14h28q14 0 14 14v32z" class="m-t4"/>
+          <path d="M54 84h12l-6 14z" fill="#fff" opacity=".7"/>
+          <path d="M60 98v18" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+          <circle cx="30" cy="108" r="8" fill="#C68642"/><circle cx="90" cy="108" r="8" fill="#C68642"/>
+          <ellipse cx="60" cy="54" rx="27" ry="31" fill="#C68642"/>
+          <path d="M33 50q2-26 27-27 25 1 27 27-6-14-27-14t-27 14z" fill="#2B1B14"/>
+          <path d="M31 50q0-32 29-32t29 32" fill="none" stroke-width="5" stroke-linecap="round" class="m-line" style="stroke:var(--p)"/>
+          <rect x="24" y="44" width="12" height="20" rx="6" class="m-p"/>
+          <rect x="84" y="44" width="12" height="20" rx="6" class="m-p"/>
+          <circle cx="49" cy="58" r="3.5" class="m-tx"/><circle cx="71" cy="58" r="3.5" class="m-tx"/>
+          <path d="M50 70q10 8 20 0" fill="none" stroke-width="3" stroke-linecap="round" class="m-line"/>
+          <path d="M45 52q4-4 8 0M67 52q4-4 8 0" fill="none" stroke-width="2.5" stroke-linecap="round" class="m-line"/>
+        </svg>
+        <b>Nia</b><small>Ages 13&ndash;19 &middot; headphones, hoodie, taller face</small>
+      </div>
+
+    </div>
+    <p class="note" style="margin-top:12px">Names are placeholders. The four could also stand in for the four kids on the book cover if you want continuity with that illustration.</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="preview" class="live theme-A">
+  <div class="wrap">
+    <div class="eyebrow">3 &middot; Live preview</div>
+    <h2>Dashboard header and lesson hero</h2>
+    <p class="lead">Currently themed as <b data-dirname>Sunrise Storybook</b>. Change the direction at the top and this re-themes without reloading. Content is placeholder.</p>
+
+    <div class="preview ui" style="margin-top:22px">
+      <div class="dash">
+        <div class="lockup">
+          <!-- mark swaps by direction via JS -->
+          <svg viewBox="0 0 64 64" id="pv-mark" aria-hidden="true">
+            <g data-mark="A">
+              <circle cx="32" cy="27" r="20" fill="var(--a)"/>
+              <path d="M17 15l6 7 9-12 9 12 6-7-3 19H20z" fill="var(--p)"/>
+              <path d="M9 39q11.5-7 23 0v17q-11.5-7-23 0z" fill="#fff" stroke="var(--p)" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M55 39q-11.5-7-23 0v17q11.5-7 23 0z" fill="#fff" stroke="var(--p)" stroke-width="3" stroke-linejoin="round"/>
+            </g>
+            <g data-mark="B" style="display:none">
+              <rect width="64" height="64" rx="16" fill="var(--p)"/>
+              <path d="M14 40q9-6 18 0v14q-9-6-18 0z" fill="#fff"/>
+              <path d="M50 40q-9-6-18 0v14q9-6 18 0z" fill="#fff" opacity=".8"/>
+              <path d="M32 40V24" stroke="var(--s)" stroke-width="3" stroke-linecap="round"/>
+              <path d="M32 30q-11-11-13-1 7 6 13 1z" fill="var(--s)"/>
+              <path d="M32 24q11-11 13-1-7 6-13 1z" fill="var(--a)"/>
+            </g>
+            <g data-mark="C" style="display:none">
+              <circle cx="32" cy="36" r="26" fill="var(--s)"/>
+              <path d="M15 22l6 6 11-16 11 16 6-6-4 14H19z" fill="var(--p)"/>
+              <circle cx="23" cy="41" r="3.5" fill="var(--tx)"/><circle cx="41" cy="41" r="3.5" fill="var(--tx)"/>
+              <path d="M21 49q11 10 22 0" fill="none" stroke="var(--tx)" stroke-width="4" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <span class="wm" style="font-size:18px;color:var(--p)">Little Disciples</span>
+        </div>
+        <nav aria-label="Sample navigation"><a class="on" href="#preview">Lessons</a><a href="#preview">Classes</a><a href="#preview">Attendance</a><a href="#preview">Reports</a></nav>
+        <div class="right"><span class="church">Grace Chapel &middot; Admin</span><span class="avatar">GC</span></div>
+      </div>
+
+      <div class="hero">
+        <div class="copy">
+          <span class="badge">Ages 5&ndash;9 &middot; Week 2</span>
+          <h3>I Choose to Obey</h3>
+          <p class="verse">&ldquo;You will be blessed when you come in and blessed when you go out.&rdquo; Deuteronomy 28:6</p>
+          <div class="ui-row"><button class="btn">Start teaching</button><button class="btn accent">Print workbook</button></div>
+        </div>
+        <div class="m" aria-hidden="true">
+          <svg viewBox="0 0 120 140">
+            <circle cx="60" cy="72" r="56" fill="#fff" opacity=".55"/>
+            <rect x="30" y="86" width="60" height="42" rx="16" class="m-t2"/>
+            <rect x="44" y="100" width="32" height="22" rx="3" fill="#fff"/>
+            <path d="M60 100v22" stroke-width="2" class="m-line" opacity=".5"/>
+            <path d="M48 106h8M48 111h8M64 106h8M64 111h8" stroke-width="2" stroke-linecap="round" class="m-p"/>
+            <circle cx="28" cy="104" r="8" fill="#8D5524"/><circle cx="92" cy="104" r="8" fill="#8D5524"/>
+            <circle cx="36" cy="40" r="12" fill="#1A1A1A"/><circle cx="84" cy="40" r="12" fill="#1A1A1A"/>
+            <circle cx="60" cy="58" r="30" fill="#8D5524"/>
+            <path d="M31 50a30 30 0 0 1 58 0q-29-10-58 0z" fill="#1A1A1A"/>
+            <path d="M30 46q30-14 60 0" fill="none" stroke-width="5" stroke-linecap="round" style="stroke:var(--a)"/>
+            <circle cx="49" cy="60" r="4" class="m-tx"/><circle cx="71" cy="60" r="4" class="m-tx"/>
+            <circle cx="42" cy="70" r="5" fill="#F58A8A" opacity=".5"/><circle cx="78" cy="70" r="5" fill="#F58A8A" opacity=".5"/>
+            <path d="M51 71q9 9 18 0" fill="none" stroke-width="3" stroke-linecap="round" class="m-line"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="lesson-body">
+        <div class="lcard">
+          <div class="top"><span class="badge age2">Page 1 &middot; Teaching</span><span class="wk">10 min</span></div>
+          <h4>Obedience Brings God's Blessing</h4>
+          <p class="verse">Story, memory verse and three discussion prompts.</p>
+          <div class="prog"><i style="width:100%"></i></div>
+          <div class="row"><button class="btn ghost">Review</button><span class="pages">Done</span></div>
+        </div>
+        <div class="lcard c3">
+          <div class="top"><span class="badge age3">Page 2 &middot; Song and video</span><span class="wk">6 min</span></div>
+          <h4>I Will Obey</h4>
+          <p class="verse">Sing-along video with lyrics on screen.</p>
+          <div class="prog"><i style="width:40%"></i></div>
+          <div class="row"><button class="btn">Play</button><span class="pages">In progress</span></div>
+        </div>
+        <div class="lcard c4">
+          <div class="top"><span class="badge age4">Page 3 &middot; Workbook</span><span class="wk">15 min</span></div>
+          <h4>I Can Make Good Choices</h4>
+          <p class="verse">Draw a time you made a good choice. Printable A4.</p>
+          <div class="prog"><i style="width:0"></i></div>
+          <div class="row"><button class="btn ghost">Print</button><span class="badge new">New</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tokens" id="tokens" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<footer>
+  <div class="wrap">
+    <div class="eyebrow">4 &middot; What I'd need from you</div>
+    <h2>To turn this into a brand kit</h2>
+    <ol>
+      <li><b>Pick a direction (A, B or C), or a blend.</b> For example "B's layout and type with A's palette" is a perfectly good answer.</li>
+      <li><b>Pick a font pair.</b> Fredoka + Nunito, Plus Jakarta Sans + Inter, or Baloo 2 + Quicksand. They are interchangeable across directions.</li>
+      <li><b>Tell me the must-keep elements from the book cover.</b> Candidates: the crown, the sunburst, the rainbow "Disciples" letters, the four kids with the Bible, the tagline "Walking with Jesus Every Day", the Teach / Engage / Equip / Impact line.</li>
+      <li><b>Confirm the name.</b> The cover says "Little Disciples", the site and current logo say "The Growing Disciples". Is one the product and the other the company, or do they merge?</li>
+      <li><b>Confirm the age tints stay orange / green / blue / pink.</b> Teachers may already associate them with the four groups; changing them is a training cost.</li>
+      <li><b>Mascot feedback.</b> Keep, change, or drop the four characters; and whether they should match the cover kids.</li>
+    </ol>
+    <p class="note" style="margin-top:20px">Once chosen, the next deliverable is a tokens file (CSS variables and Tailwind theme), an SVG logo set (mark, lockup, mono, favicon), and the four mascots as final SVGs.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var names = { A: 'Sunrise Storybook', B: 'Clear Sky', C: 'Big Joy' };
+  var fonts = { A: 'Fredoka + Nunito', B: 'Plus Jakarta Sans + Inter', C: 'Baloo 2 + Quicksand' };
+  var tokenKeys = [['--p', 'primary'], ['--s', 'secondary'], ['--a', 'accent'], ['--bg', 'background'], ['--tx', 'text'], ['--age1', '0-4'], ['--age2', '5-9'], ['--age3', '10-12'], ['--age4', '13-19']];
+  var live = document.querySelectorAll('.live');
+  var radios = document.querySelectorAll('input[name="dir"]');
+  var tokens = document.getElementById('tokens');
+  var marks = document.querySelectorAll('#pv-mark [data-mark]');
+
+  function apply(dir) {
+    if (!names[dir]) dir = 'A';
+    document.documentElement.setAttribute('data-dir', dir);
+    for (var i = 0; i < live.length; i++) {
+      live[i].classList.remove('theme-A', 'theme-B', 'theme-C');
+      live[i].classList.add('theme-' + dir);
+    }
+    var labels = document.querySelectorAll('[data-dirname]');
+    for (var j = 0; j < labels.length; j++) labels[j].textContent = names[dir];
+    for (var k = 0; k < marks.length; k++) marks[k].style.display = marks[k].getAttribute('data-mark') === dir ? '' : 'none';
+    for (var r = 0; r < radios.length; r++) radios[r].checked = radios[r].value === dir;
+    renderTokens(dir);
+    try { localStorage.setItem('ld-brand-dir', dir); } catch (e) {}
+  }
+
+  function renderTokens(dir) {
+    if (!tokens) return;
+    var el = document.getElementById('preview');
+    var cs = getComputedStyle(el);
+    var html = '<span><b>' + names[dir] + '</b> &middot; ' + fonts[dir] + '</span>';
+    for (var i = 0; i < tokenKeys.length; i++) {
+      var v = cs.getPropertyValue(tokenKeys[i][0]).trim();
+      html += '<span><i style="background:' + v + '"></i>' + tokenKeys[i][1] + ' ' + v + '</span>';
+    }
+    tokens.innerHTML = html;
+  }
+
+  for (var i = 0; i < radios.length; i++) {
+    radios[i].addEventListener('change', function (e) { apply(e.target.value); });
+  }
+
+  var saved = 'A';
+  try { saved = localStorage.getItem('ld-brand-dir') || 'A'; } catch (e) {}
+  apply(saved);
+})();
+</script>
+</body>
+</html>

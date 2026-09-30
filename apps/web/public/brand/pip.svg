@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" role="img" aria-labelledby="t" data-age="0-4">
+  <title id="t">Pip, mascot for ages 0 to 4</title>
+  <circle cx="60" cy="72" r="56" fill="#FFEBDD"/>
+  <rect x="30" y="84" width="60" height="44" rx="22" fill="#F97316"/>
+  <path d="M60 94l3.2 6.4 7 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7-1z" fill="#FFD23F"/>
+  <g fill="#F1C27D">
+    <circle cx="28" cy="102" r="8"/><circle cx="92" cy="102" r="8"/>
+    <ellipse cx="46" cy="128" rx="11" ry="6"/><ellipse cx="74" cy="128" rx="11" ry="6"/>
+    <circle cx="60" cy="58" r="32"/>
+  </g>
+  <path d="M58 26q-2-10 8-11-3 5 0 9" fill="none" stroke="#3A2A1A" stroke-width="4" stroke-linecap="round"/>
+  <g fill="#2A1A4A"><circle cx="48" cy="58" r="4"/><circle cx="72" cy="58" r="4"/></g>
+  <g fill="#F58A8A" opacity=".5"><circle cx="41" cy="68" r="5"/><circle cx="79" cy="68" r="5"/></g>
+  <path d="M52 70q8 8 16 0" fill="none" stroke="#2A1A4A" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" role="img" aria-labelledby="t" data-age="5-9">
+  <title id="t">Zuri, mascot for ages 5 to 9</title>
+  <circle cx="60" cy="72" r="56" fill="#E3F4E4"/>
+  <rect x="30" y="86" width="60" height="42" rx="16" fill="#4CAF50"/>
+  <rect x="44" y="100" width="32" height="22" rx="3" fill="#fff"/>
+  <path d="M60 100v22" stroke="#2A1A4A" stroke-width="2" opacity=".5"/>
+  <path d="M48 106h8M48 111h8M64 106h8M64 111h8" stroke="#5B2C9F" stroke-width="2" stroke-linecap="round"/>
+  <g fill="#8D5524"><circle cx="28" cy="104" r="8"/><circle cx="92" cy="104" r="8"/></g>
+  <g fill="#1A1A1A"><circle cx="36" cy="40" r="12"/><circle cx="84" cy="40" r="12"/></g>
+  <circle cx="60" cy="58" r="30" fill="#8D5524"/>
+  <path d="M31 50a30 30 0 0 1 58 0q-29-10-58 0z" fill="#1A1A1A"/>
+  <path d="M30 46q30-14 60 0" fill="none" stroke="#FFD23F" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#2A1A4A"><circle cx="49" cy="60" r="4"/><circle cx="71" cy="60" r="4"/></g>
+  <g fill="#F58A8A" opacity=".5"><circle cx="42" cy="70" r="5"/><circle cx="78" cy="70" r="5"/></g>
+  <path d="M51 71q9 9 18 0" fill="none" stroke="#2A1A4A" stroke-width="3" stroke-linecap="round"/>
+</svg>

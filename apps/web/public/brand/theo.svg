@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" role="img" aria-labelledby="t" data-age="10-12">
+  <title id="t">Theo, mascot for ages 10 to 12</title>
+  <circle cx="60" cy="72" r="56" fill="#E1ECFC"/>
+  <path d="M30 128v-30q0-14 14-14h32q14 0 14 14v30z" fill="#2F80ED"/>
+  <path d="M46 84q14 12 28 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  <rect x="52" y="98" width="16" height="6" rx="3" fill="#fff" opacity=".8"/>
+  <g fill="#E0AC69"><circle cx="28" cy="106" r="8"/><circle cx="92" cy="106" r="8"/><circle cx="60" cy="56" r="30"/></g>
+  <path d="M30 52q4-26 30-26 22 0 30 20-10-8-26-6-6 2-10 10-8-4-24 2z" fill="#B5651D"/>
+  <g fill="none" stroke="#2A1A4A" stroke-width="3">
+    <circle cx="48" cy="60" r="9"/><circle cx="72" cy="60" r="9"/><path d="M57 60h6"/>
+  </g>
+  <g fill="#2A1A4A"><circle cx="48" cy="60" r="4"/><circle cx="72" cy="60" r="4"/></g>
+  <g fill="#F58A8A" opacity=".5"><circle cx="38" cy="72" r="5"/><circle cx="82" cy="72" r="5"/></g>
+  <path d="M52 74q8 6 16 0" fill="none" stroke="#2A1A4A" stroke-width="3" stroke-linecap="round"/>
+</svg>

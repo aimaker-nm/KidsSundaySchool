@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" role="img" aria-labelledby="t" data-age="13-19">
+  <title id="t">Nia, mascot for ages 13 to 19</title>
+  <circle cx="60" cy="72" r="56" fill="#FBE1EE"/>
+  <path d="M32 130v-32q0-14 14-14h28q14 0 14 14v32z" fill="#E84393"/>
+  <path d="M54 84h12l-6 14z" fill="#fff" opacity=".7"/>
+  <path d="M60 98v18" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  <g fill="#C68642"><circle cx="30" cy="108" r="8"/><circle cx="90" cy="108" r="8"/><ellipse cx="60" cy="54" rx="27" ry="31"/></g>
+  <path d="M33 50q2-26 27-27 25 1 27 27-6-14-27-14t-27 14z" fill="#2B1B14"/>
+  <path d="M31 50q0-32 29-32t29 32" fill="none" stroke="#5B2C9F" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#5B2C9F"><rect x="24" y="44" width="12" height="20" rx="6"/><rect x="84" y="44" width="12" height="20" rx="6"/></g>
+  <g fill="#2A1A4A"><circle cx="49" cy="58" r="4"/><circle cx="71" cy="58" r="4"/></g>
+  <g fill="#F58A8A" opacity=".5"><circle cx="42" cy="68" r="5"/><circle cx="78" cy="68" r="5"/></g>
+  <path d="M50 70q10 8 20 0" fill="none" stroke="#2A1A4A" stroke-width="3" stroke-linecap="round"/>
+  <path d="M45 52q4-4 8 0M67 52q4-4 8 0" fill="none" stroke="#2A1A4A" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

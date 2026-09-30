@@ -1,8 +1,30 @@
+/**
+ * Brand tokens for The Growing Disciples (direction A "Sunrise Storybook").
+ * Class names below map to the `ld` palette in tailwind.config.ts; the raw hex
+ * values live in src/app/globals.css as --ld-* variables and in design/brand-kit.md.
+ */
+
 export const ageColors = {
-  "0-4":   { solid: "bg-orange-500",  soft: "bg-orange-50",  text: "text-orange-600", ring: "ring-orange-300",  border: "border-orange-300"  },
-  "5-9":   { solid: "bg-green-600",   soft: "bg-green-50",   text: "text-green-700",  ring: "ring-green-300",   border: "border-green-300"   },
-  "10-12": { solid: "bg-blue-600",    soft: "bg-blue-50",    text: "text-blue-700",   ring: "ring-blue-300",    border: "border-blue-300"    },
-  "13-19": { solid: "bg-pink-600",    soft: "bg-pink-50",    text: "text-pink-700",   ring: "ring-pink-300",    border: "border-pink-300"    },
+  "0-4":   { solid: "bg-ld-age-0-4",   soft: "bg-ld-age-0-4-soft",   text: "text-ld-age-0-4",   ring: "ring-ld-age-0-4/40",   border: "border-ld-age-0-4/40"   },
+  "5-9":   { solid: "bg-ld-age-5-9",   soft: "bg-ld-age-5-9-soft",   text: "text-ld-age-5-9",   ring: "ring-ld-age-5-9/40",   border: "border-ld-age-5-9/40"   },
+  "10-12": { solid: "bg-ld-age-10-12", soft: "bg-ld-age-10-12-soft", text: "text-ld-age-10-12", ring: "ring-ld-age-10-12/40", border: "border-ld-age-10-12/40" },
+  "13-19": { solid: "bg-ld-age-13-19", soft: "bg-ld-age-13-19-soft", text: "text-ld-age-13-19", ring: "ring-ld-age-13-19/40", border: "border-ld-age-13-19/40" },
+} as const;
+
+/** Raw hex values for the age tints, for inline styles, SVG fills and charts. */
+export const ageHex = {
+  "0-4":   { tint: "#F97316", soft: "#FFEBDD" },
+  "5-9":   { tint: "#4CAF50", soft: "#E3F4E4" },
+  "10-12": { tint: "#2F80ED", soft: "#E1ECFC" },
+  "13-19": { tint: "#E84393", soft: "#FBE1EE" },
+} as const;
+
+/** Mascot per age group; files live in public/brand/. */
+export const ageMascots = {
+  "0-4":   { name: "Pip",  src: "/brand/pip.svg"  },
+  "5-9":   { name: "Zuri", src: "/brand/zuri.svg" },
+  "10-12": { name: "Theo", src: "/brand/theo.svg" },
+  "13-19": { name: "Nia",  src: "/brand/nia.svg"  },
 } as const;
 
 export const AGE_GROUPS = [
@@ -13,8 +35,15 @@ export const AGE_GROUPS = [
 ];
 
 export const brand = {
-  primary:  "purple-700",
-  primaryDark: "purple-900",
-  accent:   "yellow-400",
-  radius:   "rounded-2xl",
+  name:        "The Growing Disciples",
+  primary:     "ld-primary",
+  primaryDark: "ld-primary-dark",
+  accent:      "ld-accent",
+  radius:      "rounded-ld",
+  logo: {
+    mark:   "/brand/logo-mark.svg",
+    lockup: "/brand/logo-lockup.svg",
+    mono:   "/brand/logo-lockup-mono.svg",
+    white:  "/brand/logo-lockup-white.svg",
+  },
 };
