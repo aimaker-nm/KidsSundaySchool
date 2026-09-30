@@ -23,10 +23,59 @@ export interface Week {
   bigTruth: string;
 }
 
+/* ─── Workbook (stored as JSON in `lessons.workbook`) ─── */
+
+/** Memory-verse tracing. `text` defaults to the lesson's memory verse when omitted. */
+export interface WorkbookTraceSection   { kind: "trace";     title?: string; text?: string; lines?: number }
+/** Draw a line from each label to its icon. Rendered label — dashed line — icon. */
+export interface WorkbookMatchSection   { kind: "match";     title?: string; instruction?: string; pairs: { icon: string; label: string }[] }
+/** Free drawing box with a prompt. */
+export interface WorkbookDrawSection    { kind: "draw";      title?: string; prompt: string }
+/** Colouring box with a prompt (e.g. "Colour the picture. Circle the children who are sharing."). */
+export interface WorkbookColourSection  { kind: "colour";    title?: string; prompt: string }
+/** Sentences with blanks. Blanks are written as runs of underscores, e.g. "God loves a ____ giver." */
+export interface WorkbookFillSection    { kind: "fill";      title?: string; instruction?: string; sentences: string[] }
+/** Tick-box list ("This week I will…"). */
+export interface WorkbookChecklistSection { kind: "checklist"; title?: string; instruction?: string; items: string[] }
+/** Prayer guide text. */
+export interface WorkbookPrayerSection  { kind: "prayer";    title?: string; text: string }
+/** Reflection questions, optionally introduced by a scenario. Each question gets `lines` writing lines. */
+export interface WorkbookReflectSection { kind: "reflect";   title?: string; scenario?: string; questions: string[]; lines?: number }
+/** A written response: a prompt followed by `lines` writing lines. */
+export interface WorkbookWriteSection   { kind: "write";     title?: string; prompt: string; lines?: number }
+
+export type WorkbookSection =
+  | WorkbookTraceSection
+  | WorkbookMatchSection
+  | WorkbookDrawSection
+  | WorkbookColourSection
+  | WorkbookFillSection
+  | WorkbookChecklistSection
+  | WorkbookPrayerSection
+  | WorkbookReflectSection
+  | WorkbookWriteSection;
+
+export type WorkbookSectionKind = WorkbookSection["kind"];
+
+export const WORKBOOK_SECTION_KINDS: readonly WorkbookSectionKind[] = [
+  "trace", "match", "draw", "colour", "fill", "checklist", "prayer", "reflect", "write",
+] as const;
+
+/**
+ * One workbook page for a lesson.
+ *
+ * `sections` is the source of truth for what is rendered. `activity` / `prompt` / `prayerGuide`
+ * are the original summary fields; they are kept so that older rows (and the admin editor's
+ * quick fields) keep working — when `sections` is missing or empty the UI derives an
+ * age-appropriate default page from them and from the lesson (see web `Workbook.tsx`).
+ */
 export interface WorkbookPage {
   activity: string;
   prompt: string;
   prayerGuide?: string;
+  /** Optional heading shown above the page (defaults to "Workbook / Activities"). */
+  title?: string;
+  sections?: WorkbookSection[];
 }
 
 export interface Song {

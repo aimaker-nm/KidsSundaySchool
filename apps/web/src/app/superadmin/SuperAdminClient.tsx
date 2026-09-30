@@ -13,6 +13,14 @@ const AGE_COLORS: Record<string, string> = {
 
 type Tab = "churches" | "lessons" | "resets" | "settings";
 
+/* Workbook section schema (mirrors WorkbookSection in @kss/types) — used to validate the editor's JSON. */
+const WORKBOOK_KINDS = ["trace", "match", "draw", "colour", "fill", "checklist", "prayer", "reflect", "write"];
+const WORKBOOK_REQUIRED: Record<string, [string, "string" | "array"][]> = {
+  trace: [], match: [["pairs", "array"]], draw: [["prompt", "string"]], colour: [["prompt", "string"]],
+  fill: [["sentences", "array"]], checklist: [["items", "array"]], prayer: [["text", "string"]],
+  reflect: [["questions", "array"]], write: [["prompt", "string"]],
+};
+
 function Badge({ label, color }: { label: string; color?: string }) {
   return (
     <span className={`${color ?? "bg-slate-600"} text-white text-xs font-black px-2.5 py-1 rounded-full`}>{label}</span>
@@ -35,6 +43,7 @@ function LessonEditor({
     workbook_activity:    lesson.workbook?.activity ?? "",
     workbook_prompt:      lesson.workbook?.prompt ?? "",
     workbook_prayerGuide: lesson.workbook?.prayerGuide ?? "",
+    workbook_sections:    JSON.stringify(Array.isArray(lesson.workbook?.sections) ? lesson.workbook.sections : [], null, 2),
     intro:            lesson.teaching_extra?.introduction ?? "",
     confession:       lesson.teaching_extra?.confession ?? "",
     closing_prayer:   lesson.teaching_extra?.closing_prayer ?? "",
@@ -46,11 +55,38 @@ function LessonEditor({
   });
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<"video" | "content" | "workbook" | "extra">("video");
+  const [sectionsError, setSectionsError] = useState<string | null>(null);
 
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm(f => ({ ...f, [k]: e.target.value }));
 
+  /** Basic validation of the workbook sections JSON: an array of { kind, ... } objects. */
+  function parseSections(text: string): { ok: true; sections: any[] } | { ok: false; error: string } {
+    if (!text.trim()) return { ok: true, sections: [] };
+    let parsed: unknown;
+    try { parsed = JSON.parse(text); } catch (e: any) { return { ok: false, error: `Not valid JSON: ${e?.message ?? e}` }; }
+    if (!Array.isArray(parsed)) return { ok: false, error: "Sections must be a JSON array [ ... ]." };
+    for (let i = 0; i < parsed.length; i++) {
+      const s = parsed[i];
+      if (!s || typeof s !== "object" || Array.isArray(s)) return { ok: false, error: `Section ${i + 1} must be an object.` };
+      if (typeof s.kind !== "string" || !WORKBOOK_KINDS.includes(s.kind)) {
+        return { ok: false, error: `Section ${i + 1}: "kind" must be one of ${WORKBOOK_KINDS.join(", ")}.` };
+      }
+      const need = WORKBOOK_REQUIRED[s.kind];
+      for (const [field, type] of need) {
+        const v = s[field];
+        if (type === "string" ? typeof v !== "string" : !Array.isArray(v)) {
+          return { ok: false, error: `Section ${i + 1} (${s.kind}): "${field}" must be a ${type === "string" ? "string" : "JSON array"}.` };
+        }
+      }
+    }
+    return { ok: true, sections: parsed };
+  }
+
   async function handleSave() {
+    const parsed = parseSections(form.workbook_sections);
+    if (!parsed.ok) { setSectionsError(parsed.error); setActiveTab("workbook"); return; }
+    setSectionsError(null);
     setSaving(true);
     const te = {
       ...lesson.teaching_extra,
@@ -76,6 +112,7 @@ function LessonEditor({
         activity:   form.workbook_activity,
         prompt:     form.workbook_prompt,
         prayerGuide:form.workbook_prayerGuide,
+        sections:   parsed.sections,
       },
       teaching_extra: te,
     });
@@ -188,6 +225,19 @@ function LessonEditor({
               <div>
                 <label className={labelCls}>Prayer Guide</label>
                 <textarea value={form.workbook_prayerGuide} onChange={set("workbook_prayerGuide")} rows={3} className={inputCls} />
+              </div>
+              <div>
+                <label className={labelCls}>Workbook Sections (JSON)</label>
+                <textarea value={form.workbook_sections} onChange={(e) => { setSectionsError(null); set("workbook_sections")(e); }}
+                  rows={12} spellCheck={false}
+                  placeholder={'[\n  { "kind": "draw", "title": "Draw", "prompt": "Draw a time you obeyed." },\n  { "kind": "prayer", "text": "Dear God, ..." }\n]'}
+                  className={`${inputCls} font-mono text-xs ${sectionsError ? "border-red-500" : ""}`} />
+                {sectionsError
+                  ? <p className="text-xs text-red-400 mt-1.5 font-semibold">{sectionsError}</p>
+                  : <p className="text-xs text-slate-500 mt-1.5">
+                      Array of sections rendered on the workbook page, in order. Kinds: {WORKBOOK_KINDS.join(", ")}.
+                      Leave empty to use the age-group default built from the fields above.
+                    </p>}
               </div>
               <div>
                 <label className={labelCls}>Activity Note (shown in Teaching Outline)</label>

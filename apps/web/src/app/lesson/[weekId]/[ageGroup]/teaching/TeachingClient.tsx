@@ -1,5 +1,5 @@
 "use client";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useLesson, childHomeHref } from "../useLesson";
 
 const SECTIONS = [
@@ -32,12 +32,11 @@ function Bullet({ bg }: { bg: string }) {
 }
 
 export default function TeachingClient() {
-  const { weekId, ageGroup } = useParams<{ weekId: string; ageGroup: string }>();
   const router = useRouter();
-  const age = decodeURIComponent(ageGroup ?? "");
 
   // Child mode (?token=) fetches via the magic-token endpoint; teacher mode uses the JWT as before.
-  const { loading, mode, childToken, lesson, week } = useLesson(weekId, age);
+  // weekId / ageGroup come from the real URL (window.location), not the prebuilt shell's params.
+  const { loading, mode, childToken, lesson, week, weekId, ageGroup: age } = useLesson();
 
   function goBack() {
     if (mode === "child" && childToken) router.push(childHomeHref(childToken));

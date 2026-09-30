@@ -1,10 +1,9 @@
 import { Suspense } from "react";
 import WorkbookClient from "./WorkbookClient";
+import { lessonStaticParams } from "../staticParams";
 
 export function generateStaticParams() {
-  return ["1","2","3"].flatMap((weekId) =>
-    ["0-4","5-9","10-12","13-19"].map((ageGroup) => ({ weekId, ageGroup }))
-  );
+  return lessonStaticParams();
 }
 
 export default function WorkbookPage() {

@@ -1,11 +1,8 @@
 import LessonClient from "./LessonClient";
+import { lessonStaticParams } from "./staticParams";
 
 export function generateStaticParams() {
-  const weeks = ["1", "2", "3"];
-  const ages = ["0-4", "5-9", "10-12", "13-19"];
-  return weeks.flatMap((weekId) =>
-    ages.map((ageGroup) => ({ weekId, ageGroup }))
-  );
+  return lessonStaticParams();
 }
 
 export default function LessonPage() {

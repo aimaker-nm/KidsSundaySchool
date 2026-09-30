@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Lesson, TeachingExtra, Week } from "@kss/types";
+import type { Lesson, TeachingExtra, Week, WorkbookPage, WorkbookSection } from "@kss/types";
 import { childApi } from "@/lib/api";
 
 /**
@@ -15,9 +15,22 @@ import { childApi } from "@/lib/api";
  *               and behaves exactly as before (redirects to "/" when missing).
  *
  * Both modes resolve to the same camelCase `Lesson` / `Week` shapes from @kss/types.
+ *
+ * Routing: the site is a static export, so only a fixed set of `/lesson/<week>/<age>` HTML
+ * shells exist. Cloudflare Pages rewrites (public/_redirects) serve the week-1 shell for any
+ * other week, and church-scoped `/<slug>/lesson/...` URLs are served by the same shells. The
+ * shell's baked-in route params are therefore meaningless; `useLessonRoute()` reads the real
+ * week / age group from `window.location.pathname` instead of `useParams()`.
  */
 
 export type LessonMode = "teacher" | "child";
+
+export type LessonRoute = {
+  weekId: string;
+  ageGroup: string;
+  /** `/lesson/<week>/<age>` including any church slug prefix, e.g. `/acme/lesson/4/5-9`. */
+  basePath: string;
+};
 
 export type LessonState = {
   loading: boolean;
@@ -26,9 +39,36 @@ export type LessonState = {
   childToken: string | null;
   lesson: Lesson | null;
   week: Week | null;
+  /** Week / age group taken from the URL (empty strings until mounted). */
+  weekId: string;
+  ageGroup: string;
+  /** `/lesson/<week>/<age>` (with any `/<slug>` prefix) — use it to build sub-page links. */
+  basePath: string;
 };
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "";
+
+const EMPTY_ROUTE: LessonRoute = { weekId: "", ageGroup: "", basePath: "" };
+
+/** Parse `/[slug/]lesson/<week>/<age>[/sub]` into its parts. */
+export function parseLessonPath(pathname: string): LessonRoute {
+  const m = /\/lesson\/([^/]+)\/([^/]+)/.exec(pathname);
+  if (!m || m.index === undefined) return EMPTY_ROUTE;
+  let ageGroup = m[2];
+  try { ageGroup = decodeURIComponent(m[2]); } catch { /* keep raw */ }
+  return {
+    weekId: m[1],
+    ageGroup,
+    basePath: pathname.slice(0, m.index + m[0].length),
+  };
+}
+
+/** Week / age group from the real browser URL (not the prebuilt shell's params). Empty until mounted. */
+export function useLessonRoute(): LessonRoute {
+  const [route, setRoute] = useState<LessonRoute>(EMPTY_ROUTE);
+  useEffect(() => { setRoute(parseLessonPath(window.location.pathname)); }, []);
+  return route;
+}
 
 /** Read `?token=` from the current URL (client only). */
 export function readChildToken(): string | null {
@@ -81,8 +121,27 @@ export function fromTeacherExtra(raw: unknown): TeachingExtra {
   return out;
 }
 
+/**
+ * Normalise a raw `workbook` JSON value (string or object, old or new shape) to a WorkbookPage.
+ * Unknown / malformed `sections` are dropped so the renderer can fall back to defaults.
+ */
+export function fromRawWorkbook(raw: unknown): WorkbookPage {
+  const wb = asObject(raw);
+  const out: WorkbookPage = {
+    activity: typeof wb.activity === "string" ? wb.activity : "",
+    prompt:   typeof wb.prompt   === "string" ? wb.prompt   : "",
+  };
+  if (typeof wb.prayerGuide === "string") out.prayerGuide = wb.prayerGuide;
+  if (typeof wb.title === "string" && wb.title)      out.title = wb.title;
+  if (Array.isArray(wb.sections)) {
+    out.sections = wb.sections.filter(
+      (s: unknown): s is WorkbookSection => !!s && typeof s === "object" && typeof (s as any).kind === "string",
+    );
+  }
+  return out;
+}
+
 export function fromTeacherLesson(r: any): Lesson {
-  const wb = asObject(r.workbook);
   return {
     id: String(r.id),
     weekId: Number(r.week_id),
@@ -93,7 +152,7 @@ export function fromTeacherLesson(r: any): Lesson {
     keyPoints: asArray(r.key_points),
     lifeApplication: r.life_application ?? "",
     youtubeUrl: r.youtube_url || null,
-    workbook: { activity: wb.activity ?? "", prompt: wb.prompt ?? "", prayerGuide: wb.prayerGuide },
+    workbook: fromRawWorkbook(r.workbook),
     teachingExtra: fromTeacherExtra(r.teaching_extra),
   };
 }
@@ -110,23 +169,29 @@ export function youtubeId(url: string | null | undefined): string | null {
   return id || null;
 }
 
-export function useLesson(weekId: string, age: string): LessonState {
+/**
+ * Load the lesson for the week / age group in the current URL.
+ * Stays in `loading` until the route has been read from `window.location` on mount.
+ */
+export function useLesson(): LessonState {
   const router = useRouter();
-  const [state, setState] = useState<LessonState>({
+  const { weekId, ageGroup: age, basePath } = useLessonRoute();
+  const [data, setData] = useState<Omit<LessonState, "weekId" | "ageGroup" | "basePath">>({
     loading: true, mode: "teacher", childToken: null, lesson: null, week: null,
   });
 
   useEffect(() => {
+    if (!weekId || !age) return; // route not read yet (first server/hydration render)
     let cancelled = false;
     const childToken = readChildToken();
 
     /* ── child (magic token) ── */
     if (childToken) {
-      setState((s) => ({ ...s, mode: "child", childToken }));
+      setData((s) => ({ ...s, mode: "child", childToken }));
       childApi.lesson(childToken, weekId, age).then((res) => {
         if (cancelled) return;
         if (res.ok) {
-          setState({ loading: false, mode: "child", childToken, lesson: res.data.lesson, week: res.data.week });
+          setData({ loading: false, mode: "child", childToken, lesson: res.data.lesson, week: res.data.week });
           return;
         }
         // Wrong age group in the URL: send the parent to their own child's page for this week.
@@ -134,12 +199,12 @@ export function useLesson(weekId: string, age: string): LessonState {
           const from = `/lesson/${weekId}/${encodeURIComponent(age)}`;
           const to   = `/lesson/${weekId}/${encodeURIComponent(res.ageGroup)}`;
           const path = window.location.pathname.replace(from, to);
-          router.replace(withToken(path, childToken));
+          window.location.replace(withToken(path, childToken));
           return;
         }
-        setState({ loading: false, mode: "child", childToken, lesson: null, week: null });
+        setData({ loading: false, mode: "child", childToken, lesson: null, week: null });
       }).catch(() => {
-        if (!cancelled) setState({ loading: false, mode: "child", childToken, lesson: null, week: null });
+        if (!cancelled) setData({ loading: false, mode: "child", childToken, lesson: null, week: null });
       });
       return () => { cancelled = true; };
     }
@@ -154,18 +219,18 @@ export function useLesson(weekId: string, age: string): LessonState {
     ]).then(async ([lr, wr]) => {
       if (cancelled) return;
       if (!lr.ok || !wr.ok) {
-        setState({ loading: false, mode: "teacher", childToken: null, lesson: null, week: null });
+        setData({ loading: false, mode: "teacher", childToken: null, lesson: null, week: null });
         return;
       }
       const [ld, wd] = await Promise.all([lr.json(), wr.json()]);
       if (cancelled) return;
-      setState({ loading: false, mode: "teacher", childToken: null, lesson: fromTeacherLesson(ld), week: fromTeacherWeek(wd) });
+      setData({ loading: false, mode: "teacher", childToken: null, lesson: fromTeacherLesson(ld), week: fromTeacherWeek(wd) });
     }).catch(() => {
-      if (!cancelled) setState({ loading: false, mode: "teacher", childToken: null, lesson: null, week: null });
+      if (!cancelled) setData({ loading: false, mode: "teacher", childToken: null, lesson: null, week: null });
     });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekId, age]);
 
-  return state;
+  return { ...data, weekId, ageGroup: age, basePath };
 }

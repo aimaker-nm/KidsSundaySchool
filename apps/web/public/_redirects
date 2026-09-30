@@ -1,5 +1,19 @@
+# Cloudflare Pages rules (first match wins; "200" = rewrite, URL stays as typed).
+# The site is a static export: only /lesson/<1..12>/<age>[/sub] shells are prebuilt, but every
+# lesson page reads its week / age group from window.location at runtime, so ANY week can be
+# served by the week-1 shell for the same sub-page. Placeholders (:name) match one path segment.
+
 # Each church gets /{slug}/dashboard → served by /dashboard
 /:slug/dashboard /dashboard 200
 
-# Church-scoped lesson routes
-/:slug/lesson/:rest* /lesson/:rest 200
+# Lesson pages for any week (incl. weeks with no prebuilt shell) → week-1 shell, same sub-page
+/lesson/:week/:age/teaching /lesson/1/:age/teaching 200
+/lesson/:week/:age/video    /lesson/1/:age/video    200
+/lesson/:week/:age/workbook /lesson/1/:age/workbook 200
+/lesson/:week/:age          /lesson/1/:age          200
+
+# Church-scoped lesson routes: /{slug}/lesson/... → the same shells
+/:slug/lesson/:week/:age/teaching /lesson/1/:age/teaching 200
+/:slug/lesson/:week/:age/video    /lesson/1/:age/video    200
+/:slug/lesson/:week/:age/workbook /lesson/1/:age/workbook 200
+/:slug/lesson/:week/:age          /lesson/1/:age          200

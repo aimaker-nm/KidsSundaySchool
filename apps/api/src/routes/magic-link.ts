@@ -17,6 +17,8 @@ import type {
   Student,
   TeachingExtra,
   Week,
+  WorkbookPage,
+  WorkbookSection,
 } from "@kss/types";
 
 /**
@@ -98,6 +100,27 @@ function toTeachingExtra(raw: unknown): TeachingExtra {
   return out;
 }
 
+/**
+ * `lessons.workbook` JSON → WorkbookPage. Passes `sections` / `title` through untouched (the web
+ * renderer validates section shapes); rows still in the old `{activity, prompt, prayerGuide}`
+ * shape come back without `sections` and the web falls back to an age-appropriate default page.
+ */
+function toWorkbook(raw: unknown): WorkbookPage {
+  const wb = safeJson<Record<string, any>>(raw, {}) ?? {};
+  const out: WorkbookPage = {
+    activity: typeof wb.activity === "string" ? wb.activity : "",
+    prompt:   typeof wb.prompt   === "string" ? wb.prompt   : "",
+  };
+  if (typeof wb.prayerGuide === "string") out.prayerGuide = wb.prayerGuide;
+  if (typeof wb.title === "string" && wb.title) out.title = wb.title;
+  if (Array.isArray(wb.sections)) {
+    out.sections = wb.sections.filter(
+      (s: unknown): s is WorkbookSection => !!s && typeof s === "object" && typeof (s as any).kind === "string",
+    );
+  }
+  return out;
+}
+
 function toLesson(row: any): Lesson {
   return {
     id: row.id,
@@ -109,7 +132,7 @@ function toLesson(row: any): Lesson {
     keyPoints: safeJson<string[]>(row.key_points, []),
     lifeApplication: row.life_application ?? "",
     youtubeUrl: row.youtube_url || null,
-    workbook: safeJson(row.workbook, { activity: "", prompt: "" }),
+    workbook: toWorkbook(row.workbook),
     teachingExtra: toTeachingExtra(row.teaching_extra),
   };
 }

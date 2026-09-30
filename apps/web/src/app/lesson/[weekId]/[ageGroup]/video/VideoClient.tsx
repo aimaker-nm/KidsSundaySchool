@@ -1,14 +1,13 @@
 "use client";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useLesson, childHomeHref, youtubeId } from "../useLesson";
 
 export default function VideoClient() {
-  const { weekId, ageGroup } = useParams<{ weekId: string; ageGroup: string }>();
   const router = useRouter();
-  const age = decodeURIComponent(ageGroup ?? "");
 
   // Child mode (?token=) fetches via the magic-token endpoint; teacher mode uses the JWT as before.
-  const { loading, mode, childToken, lesson, week } = useLesson(weekId, age);
+  // weekId / ageGroup come from the real URL (window.location), not the prebuilt shell's params.
+  const { loading, mode, childToken, lesson, week, weekId, ageGroup: age } = useLesson();
 
   function goBack() {
     if (mode === "child" && childToken) router.push(childHomeHref(childToken));
@@ -71,31 +70,20 @@ export default function VideoClient() {
                   className="w-full h-full" allowFullScreen title="Lesson video" />
               </div>
             ) : (
-              /* TV placeholder — styled like the curriculum */
-              <div className="rounded-2xl overflow-hidden shadow-lg bg-gray-800 flex flex-col">
-                <div className="flex-1 flex items-center justify-center p-8 min-h-[200px] md:min-h-[260px]">
-                  <div className="bg-gray-700 rounded-xl w-full h-full flex flex-col items-center justify-center p-6 min-h-[160px]">
-                    <span className="text-6xl md:text-8xl mb-4">📺</span>
-                    <p className="text-gray-300 text-sm md:text-base text-center font-semibold">
-                      {ex.videoDescription ?? "Video coming soon!"}
-                    </p>
-                  </div>
-                </div>
-                {/* QR code row */}
-                <div className="bg-gray-900 px-6 py-4 flex items-center gap-4">
-                  <div className="w-16 h-16 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
-                    <span className="text-3xl">⬛</span>
-                  </div>
-                  <div>
-                    <p className="text-gray-300 text-sm font-semibold">Scan to watch the video!</p>
-                    <p className="text-gray-500 text-xs mt-0.5">Ask your teacher for the link</p>
-                  </div>
-                </div>
+              /* No video attached to this lesson yet — calm placeholder, no fake QR code */
+              <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50 flex flex-col items-center justify-center p-8 min-h-[200px] md:min-h-[260px] gap-2">
+                <span className="text-5xl opacity-60">📺</span>
+                <p className="text-gray-700 text-sm md:text-base text-center font-bold">No video for this lesson yet</p>
+                <p className="text-gray-400 text-xs md:text-sm text-center font-semibold">
+                  Use the song and the discussion questions below.
+                </p>
               </div>
             )}
-            <p className="text-sm md:text-base text-gray-600 font-semibold italic text-center">
-              {ex.videoDescription}
-            </p>
+            {ex.videoDescription && (
+              <p className="text-sm md:text-base text-gray-600 font-semibold italic text-center">
+                {ex.videoDescription}
+              </p>
+            )}
           </div>
 
           {/* THINK ABOUT IT — amber strip at the bottom */}
