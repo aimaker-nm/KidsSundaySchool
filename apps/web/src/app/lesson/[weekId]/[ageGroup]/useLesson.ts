@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Lesson, TeachingExtra, Week, WorkbookPage, WorkbookSection } from "@kss/types";
+import type { Lesson, Student, TeachingExtra, Week, WorkbookPage, WorkbookSection } from "@kss/types";
 import { childApi } from "@/lib/api";
 
 /**
@@ -39,6 +39,8 @@ export type LessonState = {
   childToken: string | null;
   lesson: Lesson | null;
   week: Week | null;
+  /** The child (name, age group, class name) in child mode; null in teacher mode. */
+  student: Student | null;
   /** Week / age group taken from the URL (empty strings until mounted). */
   weekId: string;
   ageGroup: string;
@@ -177,7 +179,7 @@ export function useLesson(): LessonState {
   const router = useRouter();
   const { weekId, ageGroup: age, basePath } = useLessonRoute();
   const [data, setData] = useState<Omit<LessonState, "weekId" | "ageGroup" | "basePath">>({
-    loading: true, mode: "teacher", childToken: null, lesson: null, week: null,
+    loading: true, mode: "teacher", childToken: null, lesson: null, week: null, student: null,
   });
 
   useEffect(() => {
@@ -191,7 +193,7 @@ export function useLesson(): LessonState {
       childApi.lesson(childToken, weekId, age).then((res) => {
         if (cancelled) return;
         if (res.ok) {
-          setData({ loading: false, mode: "child", childToken, lesson: res.data.lesson, week: res.data.week });
+          setData({ loading: false, mode: "child", childToken, lesson: res.data.lesson, week: res.data.week, student: res.data.student ?? null });
           return;
         }
         // Wrong age group in the URL: send the parent to their own child's page for this week.
@@ -202,9 +204,9 @@ export function useLesson(): LessonState {
           window.location.replace(withToken(path, childToken));
           return;
         }
-        setData({ loading: false, mode: "child", childToken, lesson: null, week: null });
+        setData({ loading: false, mode: "child", childToken, lesson: null, week: null, student: null });
       }).catch(() => {
-        if (!cancelled) setData({ loading: false, mode: "child", childToken, lesson: null, week: null });
+        if (!cancelled) setData({ loading: false, mode: "child", childToken, lesson: null, week: null, student: null });
       });
       return () => { cancelled = true; };
     }
@@ -219,14 +221,14 @@ export function useLesson(): LessonState {
     ]).then(async ([lr, wr]) => {
       if (cancelled) return;
       if (!lr.ok || !wr.ok) {
-        setData({ loading: false, mode: "teacher", childToken: null, lesson: null, week: null });
+        setData({ loading: false, mode: "teacher", childToken: null, lesson: null, week: null, student: null });
         return;
       }
       const [ld, wd] = await Promise.all([lr.json(), wr.json()]);
       if (cancelled) return;
-      setData({ loading: false, mode: "teacher", childToken: null, lesson: fromTeacherLesson(ld), week: fromTeacherWeek(wd) });
+      setData({ loading: false, mode: "teacher", childToken: null, lesson: fromTeacherLesson(ld), week: fromTeacherWeek(wd), student: null });
     }).catch(() => {
-      if (!cancelled) setData({ loading: false, mode: "teacher", childToken: null, lesson: null, week: null });
+      if (!cancelled) setData({ loading: false, mode: "teacher", childToken: null, lesson: null, week: null, student: null });
     });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

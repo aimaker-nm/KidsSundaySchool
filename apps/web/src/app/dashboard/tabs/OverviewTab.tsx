@@ -1,119 +1,172 @@
 "use client";
-import { Card } from "@/components/ui/Card";
-import { AgeBadge } from "@/components/ui/Badge";
-import { AGE_GROUPS } from "@/lib/theme";
+import { useState } from "react";
+import { Card, CardTitle } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Badge, AgeChip } from "@/components/ui/Badge";
+import { StatCard } from "@/components/ui/Stat";
+import { Notice } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Mascot } from "@/components/brand/Mascot";
+import { IconKid, IconBook, IconTeam, IconBolt, IconPrint } from "@/components/icons";
+import { AGE_GROUPS, ageColors } from "@/lib/theme";
+import { useAutoAssign, ageGroupsMissingClass } from "./useAutoAssign";
 
-export function OverviewTab({ church, students, classes, teachers, onQuickAdd }: {
+/** Must match MAX_CLASSES in apps/api/src/routes/admin.ts */
+const MAX_CLASSES = 4;
+
+function greeting(): string {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
+export function OverviewTab({ church, students, classes, teachers, weeks, onQuickAdd, onChange }: {
   church: any;
   students: any[];
   classes: any[];
   teachers: any[];
-  onQuickAdd: (kind: "student" | "class" | "teacher") => void;
+  weeks: any[];
+  onQuickAdd: (kind: "student" | "class" | "teacher", ageGroup?: string) => void;
+  onChange: () => void;
 }) {
-  const unassigned = students.filter(s => !s.class_id).length;
-  const stats = [
-    { label: "Students",  value: students.length, icon: "🧒", color: "bg-orange-100 text-orange-700" },
-    { label: "Classes",   value: classes.length,  icon: "📚", color: "bg-green-100 text-green-700"  },
-    { label: "Teachers",  value: teachers.length, icon: "👩‍🏫", color: "bg-blue-100 text-blue-700"    },
-    { label: "Unassigned", value: unassigned,     icon: "⚡", color: "bg-pink-100 text-pink-700"   },
-  ];
+  const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  function showToast(kind: "ok" | "err", text: string) {
+    setToast({ kind, text });
+    if (kind === "ok") setTimeout(() => setToast(t => (t?.text === text ? null : t)), 5000);
+  }
+
+  const { autoAssign, autoAssigning, unassignedCount: unassigned, canAutoAssign, autoAssignTitle } =
+    useAutoAssign({ students, classes, onChange, notify: showToast });
+  const missing = ageGroupsMissingClass(students, classes);
+  const atClassLimit = classes.length >= MAX_CLASSES;
+
+  // "This week" = the latest published week (highest id), same rule as the child page.
+  const week = weeks.length ? weeks.reduce((a, b) => (Number(b.id) > Number(a.id) ? b : a)) : null;
+  // The lesson links use the first class's age group (or 5–9 when there are no classes yet).
+  const primaryAge: string = classes[0]?.age_group ?? "5-9";
+  const tone = ageColors[primaryAge as keyof typeof ageColors] ?? ageColors["5-9"];
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300">
-      {/* Welcome */}
-      <Card className="bg-gradient-to-br from-purple-700 via-purple-800 to-purple-900 border-0 text-white">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-purple-200 text-xs font-black uppercase tracking-widest mb-1">Welcome back</p>
-            <h2 className="text-2xl md:text-3xl font-black">{church?.name ?? "Your Church"}</h2>
-            <p className="text-purple-200 text-sm mt-1">Manage your Sunday School classes, students, and teachers.</p>
-          </div>
-          <div className="text-5xl md:text-6xl">✝️</div>
-        </div>
-      </Card>
+    <div className="space-y-4">
+      <PageHeader
+        showTitleOnMobile
+        title={`${greeting()}, ${church?.name ?? "your church"}`}
+        subtitle="Manage your Sunday school classes, students and teachers."
+        actions={
+          <>
+            {week && <Badge color="purple" className="hidden sm:inline-flex">Week {week.id} · {week.title}</Badge>}
+            <Button size="sm" onClick={() => onQuickAdd("student")}>+ Add student</Button>
+          </>
+        }
+      />
 
-      {/* Stats grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {stats.map(s => (
-          <Card key={s.label} className="hover:shadow-md hover:-translate-y-0.5 transition">
-            <div className={`${s.color} w-10 h-10 rounded-xl flex items-center justify-center text-xl mb-2`}>{s.icon}</div>
-            <div className="text-3xl font-black text-gray-900">{s.value}</div>
-            <div className="text-xs font-bold text-gray-500 uppercase tracking-wider mt-0.5">{s.label}</div>
-          </Card>
-        ))}
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatCard icon={<IconKid />}  value={students.length} label="Students" tone="0-4"   onClick={() => onQuickAdd("student")} />
+        <StatCard icon={<IconBook />} value={classes.length}  label="Classes"  tone="5-9"   suffix={`/ ${MAX_CLASSES}`} />
+        <StatCard icon={<IconTeam />} value={teachers.length} label="Teachers" tone="10-12" />
+        <StatCard icon={<IconBolt />} value={unassigned}      label="Unassigned" tone="accent" highlight={unassigned > 0} />
       </div>
 
-      {/* Unassigned students nudge — teachers only see students in their class */}
+      {toast && <Notice kind={toast.kind} onClose={() => setToast(null)}>{toast.text}</Notice>}
+
+      {/* Unassigned nudge — teachers only see students in their class */}
       {unassigned > 0 && (
-        <Card className="bg-orange-50 border-orange-200">
-          <div className="flex items-start gap-3">
-            <div className="text-2xl">⚡</div>
-            <div className="flex-1">
-              <p className="font-black text-orange-900">{unassigned} student{unassigned === 1 ? " isn't" : "s aren't"} in a class yet</p>
-              <p className="text-sm text-orange-800 mt-0.5">
-                Teachers only see students assigned to their class.{" "}
-                {classes.length === 0
-                  ? "Create a class first, then assign students from the Students tab."
-                  : "Use “Auto-assign by age” or the class dropdown in the Students tab."}
-              </p>
-            </div>
-            {classes.length === 0 && (
-              <button onClick={() => onQuickAdd("class")} className="text-sm font-bold text-orange-800 border-2 border-orange-300 hover:bg-orange-100 px-3 py-1.5 rounded-xl transition whitespace-nowrap">
-                Create class
-              </button>
-            )}
+        <div className="bg-[#FFF3C4] border border-[#F1D45C] rounded-ld p-4 flex flex-wrap items-center gap-3">
+          <span className="w-10 h-10 rounded-ld-sm bg-ld-accent text-ld-text grid place-items-center flex-none"><IconBolt className="w-[22px] h-[22px]" /></span>
+          <div className="flex-1 min-w-[14rem]">
+            <p className="font-display font-semibold text-base text-ld-text">{unassigned} student{unassigned === 1 ? " isn't" : "s aren't"} in a class yet</p>
+            <p className="text-[13px] font-semibold text-[#5C3A00]">
+              Teachers only see students assigned to their class.{" "}
+              {classes.length === 0
+                ? "Create a class first, then assign students from the Students tab."
+                : missing.length > 0
+                  ? `No class exists yet for ages ${missing.join(", ")}.`
+                  : "Use Auto-assign by age or the class dropdown in the Students tab."}
+            </p>
           </div>
-        </Card>
+          <div className="flex flex-wrap gap-2">
+            {missing.map(g => (
+              <Button key={g} size="sm" variant="soft" onClick={() => onQuickAdd("class", g)} disabled={atClassLimit} title={atClassLimit ? `Maximum of ${MAX_CLASSES} classes` : undefined}>
+                Create a {g} class
+              </Button>
+            ))}
+            <Button size="sm" variant="dark" onClick={autoAssign} loading={autoAssigning} disabled={!canAutoAssign} title={autoAssignTitle}>
+              Auto-assign by age ({unassigned})
+            </Button>
+          </div>
+        </div>
       )}
 
-      {/* Age group breakdown */}
-      <Card>
-        <h3 className="font-black text-gray-900 mb-3">Students by Age Group</h3>
-        <div className="space-y-2">
-          {AGE_GROUPS.map(g => {
-            const count = students.filter(s => s.age_group === g.value).length;
-            const pct   = students.length ? Math.round((count / students.length) * 100) : 0;
-            return (
-              <div key={g.value} className="flex items-center gap-3">
-                <div className="w-20 flex-shrink-0"><AgeBadge value={g.value} /></div>
-                <div className="flex-1 h-3 bg-gray-100 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      g.value === "0-4" ? "bg-orange-500" :
-                      g.value === "5-9" ? "bg-green-600" :
-                      g.value === "10-12" ? "bg-blue-600" : "bg-pink-600"
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Age group breakdown + quick actions */}
+        <Card>
+          <CardTitle right={<span className="text-xs font-bold text-[#6B5E85]">{students.length} total</span>}>Students by age group</CardTitle>
+          <div className="mt-2">
+            {AGE_GROUPS.map(g => {
+              const count = students.filter(s => s.age_group === g.value).length;
+              const pct   = students.length ? Math.round((count / students.length) * 100) : 0;
+              return (
+                <div key={g.value} className="flex items-center gap-2.5 mt-2 text-xs">
+                  <AgeChip value={g.value} className="w-[88px] justify-center" />
+                  <div className="flex-1 h-2 rounded-full bg-ld-primary-soft overflow-hidden" role="img" aria-label={`${g.label}: ${count} of ${students.length}`}>
+                    <div className={`h-full rounded-full transition-all duration-500 ${ageColors[g.value].solid}`} style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="w-6 text-right font-extrabold">{count}</span>
                 </div>
-                <div className="w-12 text-right text-sm font-bold text-gray-700">{count}</div>
-              </div>
-            );
-          })}
-        </div>
-      </Card>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-ld-text/[.07]">
+            <Button size="sm" variant="soft" onClick={() => onQuickAdd("student")}>+ Add student</Button>
+            <Button size="sm" variant="soft" onClick={() => onQuickAdd("class")} disabled={atClassLimit} title={atClassLimit ? `Maximum of ${MAX_CLASSES} classes` : undefined}>+ Create class</Button>
+            <Button size="sm" variant="soft" onClick={() => onQuickAdd("teacher")}>+ Add teacher</Button>
+          </div>
+        </Card>
 
-      {/* Quick actions */}
-      <Card>
-        <h3 className="font-black text-gray-900 mb-3">Quick Actions</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <button onClick={() => onQuickAdd("student")} className="text-left p-4 rounded-xl border-2 border-dashed border-orange-300 hover:border-orange-500 hover:bg-orange-50 transition active:scale-95">
-            <div className="text-2xl mb-1">🧒</div>
-            <div className="font-black text-gray-900">Add Student</div>
-            <div className="text-xs text-gray-500">Enroll a child</div>
-          </button>
-          <button onClick={() => onQuickAdd("class")} className="text-left p-4 rounded-xl border-2 border-dashed border-green-300 hover:border-green-500 hover:bg-green-50 transition active:scale-95">
-            <div className="text-2xl mb-1">📚</div>
-            <div className="font-black text-gray-900">Create Class</div>
-            <div className="text-xs text-gray-500">New age-group class</div>
-          </button>
-          <button onClick={() => onQuickAdd("teacher")} className="text-left p-4 rounded-xl border-2 border-dashed border-blue-300 hover:border-blue-500 hover:bg-blue-50 transition active:scale-95">
-            <div className="text-2xl mb-1">👩‍🏫</div>
-            <div className="font-black text-gray-900">Add Teacher</div>
-            <div className="text-xs text-gray-500">Invite a teacher</div>
-          </button>
-        </div>
-      </Card>
+        {/* This week */}
+        <Card className={tone.soft}>
+          {week ? (
+            <>
+              <div className="flex items-center gap-3.5">
+                <Mascot age={primaryAge} className="w-16 flex-none" decorative />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[.08em] text-[#6B5E85]">This week · Week {week.id}</p>
+                  <h3 className="font-display font-semibold text-[19px] leading-tight mt-0.5">{week.title}</h3>
+                  {week.theme && <p className="text-[12.5px] font-semibold text-[#6B5E85] mt-0.5">{week.theme}</p>}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5 mt-3">
+                {AGE_GROUPS.map(g => {
+                  const cls = classes.filter(c => c.age_group === g.value);
+                  if (cls.length === 0) return <Badge key={g.value} color="warn">{g.value} · no class</Badge>;
+                  return cls.map(c => (
+                    <a key={c.id} href={`/lesson/${week.id}/${g.value}`} className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50" title={`Open week ${week.id} for ${c.name}`}>
+                      <AgeChip value={g.value}>{g.value} · {c.name}</AgeChip>
+                    </a>
+                  ));
+                })}
+              </div>
+              <div className="flex flex-wrap gap-2 mt-3">
+                <a href={`/lesson/${week.id}/${primaryAge}`} className="inline-flex items-center justify-center whitespace-nowrap font-display font-semibold rounded-ld-sm bg-ld-primary text-white shadow-ld-btn hover:bg-ld-primary-dark px-3 py-1.5 text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50 focus-visible:ring-offset-2">
+                  Open lesson ({primaryAge})
+                </a>
+                <a href={`/lesson/${week.id}/${primaryAge}/workbook?print=true`} className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-display font-semibold rounded-ld-sm bg-white text-ld-primary border-2 border-ld-primary hover:bg-ld-primary-soft px-3 py-1 text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50 focus-visible:ring-offset-2">
+                  <IconPrint className="w-3.5 h-3.5" /> Print workbooks
+                </a>
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center gap-3.5">
+              <Mascot age={primaryAge} className="w-16 flex-none" decorative />
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-[.08em] text-[#6B5E85]">This week</p>
+                <h3 className="font-display font-semibold text-[19px] leading-tight mt-0.5">No lessons published yet</h3>
+                <p className="text-[12.5px] font-semibold text-[#6B5E85] mt-0.5">Lessons will appear here as soon as a week is available.</p>
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

@@ -1,12 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PageLayout, AppHeader } from "@/components/ui/PageLayout";
-import { Card } from "@/components/ui/Card";
+import { AppShell, NavItem, initialsOf } from "@/components/shell/AppShell";
+import { Card, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
-import { TabBar, Tab } from "@/components/ui/TabBar";
-import { AgeBadge } from "@/components/ui/Badge";
+import { AgeBadge, AgeChip, Badge } from "@/components/ui/Badge";
+import { StatCard } from "@/components/ui/Stat";
+import { Notice, FormMessage } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { AttendanceList } from "@/components/ui/AttendanceList";
+import { LogoMark } from "@/components/brand/Logo";
+import { Mascot } from "@/components/brand/Mascot";
+import { IconHome, IconKid, IconBook, IconCheck, IconGear, IconPrint, IconTick } from "@/components/icons";
+import { ageColors } from "@/lib/theme";
+import { ageBorderTop, statToneFor } from "@/components/ui/ageStyles";
 import { api } from "@/lib/api";
 
 type TabId = "home" | "students" | "lessons" | "attendance" | "settings";
@@ -26,6 +35,8 @@ const completionsFromRoster = (students: any[]): Set<string> => {
   }
   return set;
 };
+
+const softTone = (age?: string) => ageColors[age as keyof typeof ageColors]?.soft ?? "bg-ld-primary-soft";
 
 export function TeacherDashboard({ onLogout }: { onLogout: () => void }) {
   const router = useRouter();
@@ -78,37 +89,39 @@ export function TeacherDashboard({ onLogout }: { onLogout: () => void }) {
     return recordedWeek;
   }
 
-  const tabs: Tab<TabId>[] = [
-    { id: "home",       label: "Home",       icon: "🏠" },
-    { id: "students",   label: "Students",   icon: "🧒", badge: students.length || undefined },
-    { id: "lessons",    label: "Lessons",    icon: "📚" },
-    { id: "attendance", label: "Attendance", icon: "✅" },
-    { id: "settings",   label: "Settings",   icon: "⚙️" },
+  const nav: NavItem<TabId>[] = [
+    { id: "home",       label: "Home",       icon: <IconHome /> },
+    { id: "students",   label: "Students",   icon: <IconKid />, badge: students.length || undefined },
+    { id: "lessons",    label: "Lessons",    icon: <IconBook />, badge: weeks.length || undefined },
+    { id: "attendance", label: "Attendance", icon: <IconCheck /> },
+    { id: "settings",   label: "Settings",   icon: <IconGear /> },
   ];
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="animate-spin w-12 h-12 border-4 border-green-600 border-t-transparent rounded-full" />
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-ld-bg" role="status" aria-label="Loading">
+      <LogoMark className="w-14 h-14" />
+      <div className="animate-spin w-8 h-8 border-4 border-ld-primary border-t-transparent rounded-full" />
     </div>
   );
 
   return (
-    <PageLayout
-      header={
-        <AppHeader
-          subtitle={`${me?.name ?? "Teacher"} · ${me?.class?.name ?? "No class"}`}
-          right={<Button variant="ghost" size="sm" className="text-white hover:bg-white/10" onClick={onLogout}>Sign out</Button>}
-        />
-      }
+    <AppShell
+      nav={nav}
+      active={tab}
+      onNavigate={setTab}
+      church={me?.class?.name ?? "No class yet"}
+      role="Teacher"
+      userName={me?.name}
+      userEmail={me?.email}
+      onSignOut={onLogout}
+      mobileSubtitle={`${me?.name ?? "Teacher"} · ${me?.class?.name ?? "No class"}`}
     >
-      <div className="mb-4"><TabBar tabs={tabs} active={tab} onChange={setTab} /></div>
-
       {tab === "home"       && <HomeTab       me={me} students={students} weeks={weeks} weekId={weekId} onWeekChange={selectWeek} onOpenTab={setTab} />}
       {tab === "students"   && <StudentsView  me={me} students={students} weeks={weeks} weekId={weekId} onWeekChange={selectWeek} completed={completed} onMarkComplete={markComplete} />}
       {tab === "lessons"    && <LessonsTab    weeks={weeks} ageGroup={me?.ageGroup} onOpen={(wk) => router.push(`/lesson/${wk}/${me?.ageGroup}`)} />}
       {tab === "attendance" && <AttendanceTab me={me} students={students} weeks={weeks} weekId={weekId} onWeekChange={selectWeek} />}
       {tab === "settings"   && <SettingsView  me={me} onLogout={onLogout} />}
-    </PageLayout>
+    </AppShell>
   );
 }
 
@@ -127,57 +140,53 @@ function HomeTab({ me, students, weeks, weekId, onWeekChange, onOpenTab }: {
   me: any; students: any[]; weeks: any[]; weekId: number | null; onWeekChange: (id: number) => void; onOpenTab: (t: TabId) => void;
 }) {
   const currentWeek = weeks.find((w: any) => Number(w.id) === weekId);
+  const age: string | undefined = me?.ageGroup;
+  const tone = ageColors[age as keyof typeof ageColors];
   return (
-    <div className="space-y-4 animate-in fade-in duration-300">
-      <Card className="bg-gradient-to-br from-green-600 via-green-700 to-green-800 border-0 text-white">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-green-200 text-xs font-black uppercase tracking-widest mb-1">Welcome back</p>
-            <h2 className="text-2xl md:text-3xl font-black">{me?.name}</h2>
-            <div className="flex items-center gap-2 mt-2">
-              {me?.class ? (
-                <>
-                  <span className="bg-white/20 backdrop-blur rounded-full px-3 py-1 text-xs font-black">📚 {me.class.name}</span>
-                  <AgeBadge value={me?.ageGroup} />
-                </>
-              ) : (
-                <span className="bg-orange-500/30 border border-orange-300 text-orange-100 rounded-full px-3 py-1 text-xs font-black">⚠️ No class assigned — ask your admin</span>
-              )}
-            </div>
+    <div className="space-y-4">
+      {/* Greeting card in the class's age tint with its mascot */}
+      <div className={`rounded-ld shadow-ld text-white p-5 flex items-end gap-3 ${tone?.solid ?? "bg-ld-primary"}`}>
+        <div className="flex-1 min-w-0 pb-1">
+          <p className="text-[11px] font-extrabold uppercase tracking-[.1em] opacity-90">Welcome back</p>
+          <h1 className="font-display font-bold text-[26px] md:text-[30px] leading-tight mt-1 truncate">{me?.name}</h1>
+          <div className="flex items-center gap-2 mt-2 flex-wrap">
+            {me?.class ? (
+              <>
+                <span className="bg-white/20 rounded-full px-3 py-1 text-xs font-extrabold">{me.class.name}</span>
+                <span className="bg-white text-ld-text rounded-full px-2.5 py-1 text-[11px] font-extrabold">Ages {me.ageGroup}</span>
+              </>
+            ) : (
+              <span className="bg-ld-accent text-ld-text rounded-full px-3 py-1 text-xs font-extrabold">No class assigned — ask your admin</span>
+            )}
           </div>
-          <div className="text-5xl md:text-6xl">🍎</div>
         </div>
-      </Card>
+        <Mascot age={age} className="w-24 md:w-28 flex-none -mb-5 -mr-1" decorative />
+      </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <button onClick={() => onOpenTab("students")} className="text-left">
-          <Card className="hover:shadow-md hover:-translate-y-0.5 transition">
-            <div className="text-2xl mb-1">🧒</div>
-            <div className="text-3xl font-black text-gray-900">{students.length}</div>
-            <div className="text-xs font-bold text-gray-500 uppercase tracking-wider">Students</div>
-          </Card>
-        </button>
-        <button onClick={() => onOpenTab("lessons")} className="text-left">
-          <Card className="hover:shadow-md hover:-translate-y-0.5 transition">
-            <div className="text-2xl mb-1">📖</div>
-            <div className="text-3xl font-black text-gray-900">{weeks.length}</div>
-            <div className="text-xs font-bold text-gray-500 uppercase tracking-wider">Weekly Lessons</div>
-          </Card>
-        </button>
+        <StatCard icon={<IconKid />} value={students.length} label="Students" tone={statToneFor(age)} onClick={() => onOpenTab("students")} />
+        <StatCard icon={<IconBook />} value={weeks.length} label="Weekly lessons" tone="purple" onClick={() => onOpenTab("lessons")} />
       </div>
 
       {weeks.length > 0 && (
-        <Card>
+        <Card className={softTone(age)}>
           <WeekPicker weeks={weeks} weekId={weekId} onChange={onWeekChange} />
           {currentWeek && me?.ageGroup && (
-            <div className="mt-4 pt-4 border-t border-gray-100">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-black text-purple-600 bg-purple-100 px-2 py-0.5 rounded-full">WEEK {currentWeek.id}</span>
-                <span className="text-xs text-gray-500 font-semibold">This week's lesson</span>
+            <div className="mt-4 pt-4 border-t border-ld-text/10 flex items-start gap-3.5">
+              <Mascot age={age} className="w-14 flex-none hidden sm:block" decorative />
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-extrabold uppercase tracking-[.08em] text-[#6B5E85]">This week · Week {currentWeek.id}</p>
+                <h3 className="font-display font-semibold text-[19px] leading-tight mt-0.5">{currentWeek.title}</h3>
+                {currentWeek.theme && <p className="text-[12.5px] font-semibold text-[#6B5E85] mt-0.5">{currentWeek.theme}</p>}
+                <div className="flex flex-wrap gap-2 mt-3">
+                  <a href={`/lesson/${currentWeek.id}/${me.ageGroup}`} className="inline-flex items-center justify-center whitespace-nowrap font-display font-semibold rounded-ld-sm bg-ld-primary text-white shadow-ld-btn hover:bg-ld-primary-dark px-3 py-1.5 text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50 focus-visible:ring-offset-2">
+                    Open lesson
+                  </a>
+                  <a href={`/lesson/${currentWeek.id}/${me.ageGroup}/workbook?print=true`} className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-display font-semibold rounded-ld-sm bg-white text-ld-primary border-2 border-ld-primary hover:bg-ld-primary-soft px-3 py-1 text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50 focus-visible:ring-offset-2">
+                    <IconPrint className="w-3.5 h-3.5" /> Print workbooks
+                  </a>
+                </div>
               </div>
-              <h3 className="text-xl font-black text-gray-900">{currentWeek.title}</h3>
-              <p className="text-sm text-gray-500 mt-1">{currentWeek.theme}</p>
-              <a href={`/lesson/${currentWeek.id}/${me.ageGroup}`} className="inline-flex items-center gap-1 mt-3 text-purple-700 font-black hover:underline text-sm">Open lesson →</a>
             </div>
           )}
         </Card>
@@ -202,42 +211,41 @@ function StudentsView({ me, students, weeks, weekId, onWeekChange, completed, on
     finally { setBusy(null); }
   }
 
+  const tone = ageColors[me?.ageGroup as keyof typeof ageColors];
+
   return (
-    <div className="space-y-4 animate-in fade-in duration-300">
+    <div className="space-y-3.5">
+      <PageHeader title="Students" subtitle={`${students.length} student${students.length === 1 ? "" : "s"} in ${me?.class?.name ?? "your class"}`} />
       {students.length === 0 ? (
-        <Card className="text-center py-12">
-          <div className="text-5xl mb-3">🧒</div>
-          <p className="font-black text-gray-900">No students in your class yet</p>
-          <p className="text-sm text-gray-500 mt-1">Your admin will assign students to your class.</p>
-        </Card>
+        <EmptyState mascot={me?.ageGroup} title="No students in your class yet" text="Your admin will assign students to your class." />
       ) : (
         <>
           <Card>
             <WeekPicker weeks={weeks} weekId={weekId} onChange={onWeekChange} />
-            <p className="text-xs text-gray-500 mt-2">Mark a student's lesson complete for the selected week.</p>
-            {err && <p className="text-red-600 text-sm font-semibold mt-2">{err}</p>}
+            <p className="text-xs text-[#6B5E85] font-semibold mt-2">Mark a student's lesson complete for the selected week.</p>
+            {err && <Notice kind="err" className="mt-2">{err}</Notice>}
           </Card>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {students.map(s => {
               const done = weekId != null && completed.has(completionKey(weekId, s.id));
               return (
-                <Card key={s.id} className="hover:shadow-md transition">
+                <Card key={s.id} padding={false} className="p-4">
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 bg-green-100 text-green-700 rounded-full flex items-center justify-center font-black flex-shrink-0">
-                      {s.name.charAt(0).toUpperCase()}
-                    </div>
+                    <span aria-hidden="true" className={`w-10 h-10 rounded-full grid place-items-center font-extrabold text-white flex-none ${tone?.solid ?? "bg-ld-primary"}`}>
+                      {initialsOf(s.name)}
+                    </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 mb-1"><h4 className="font-black text-gray-900 truncate">{s.name}</h4><AgeBadge value={s.age_group} /></div>
-                      <p className="text-xs text-gray-500 truncate">👤 {s.parent_name || "—"}</p>
-                      <p className="text-xs text-gray-500 truncate">✉️ {s.parent_email || "—"}</p>
+                      <div className="flex items-center gap-2 flex-wrap"><h4 className="font-display font-semibold text-base truncate">{s.name}</h4><AgeBadge value={s.age_group} /></div>
+                      <p className="text-xs text-[#6B5E85] font-semibold truncate">{s.parent_name || "—"}</p>
+                      <p className="text-xs text-[#6B5E85] font-semibold truncate">{s.parent_email || "—"}</p>
                     </div>
                   </div>
                   {me?.classId && weekId != null && (
-                    <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-gray-500">Week {weekId}</span>
+                    <div className="mt-3 pt-3 border-t border-ld-text/[.07] flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#6B5E85]">Week {weekId}</span>
                       {done ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-black text-green-700 bg-green-50 border border-green-200 rounded-full px-3 py-1">✓ Completed</span>
+                        <Badge color="ok"><IconTick className="w-3 h-3" /> Completed</Badge>
                       ) : (
                         <Button size="sm" variant="secondary" loading={busy === s.id} disabled={busy != null} onClick={() => complete(s.id)}>Mark complete</Button>
                       )}
@@ -256,31 +264,29 @@ function StudentsView({ me, students, weeks, weekId, onWeekChange, completed, on
 /* ── LESSONS ── */
 function LessonsTab({ weeks, ageGroup, onOpen }: { weeks: any[]; ageGroup?: string; onOpen: (weekId: number) => void }) {
   if (!ageGroup) return (
-    <Card className="text-center py-12 animate-in fade-in duration-300">
-      <div className="text-5xl mb-3">⚠️</div>
-      <p className="font-black text-gray-900">No age group set</p>
-      <p className="text-sm text-gray-500 mt-1">Ask your admin to assign your age group.</p>
-    </Card>
+    <div className="space-y-3.5">
+      <PageHeader title="Lessons" />
+      <EmptyState mascot="10-12" title="No age group set" text="Ask your admin to assign your age group." />
+    </div>
   );
   return (
-    <div className="space-y-3 animate-in fade-in duration-300">
-      <p className="text-sm text-gray-600 font-semibold">Lessons for <AgeBadge value={ageGroup} /></p>
+    <div className="space-y-3.5">
+      <PageHeader title="Lessons" subtitle={<span className="inline-flex items-center gap-2">Lessons for <AgeBadge value={ageGroup} /></span>} />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {weeks.map((w: any) => (
           <button
             key={w.id}
+            type="button"
             onClick={() => onOpen(w.id)}
-            className="text-left"
+            className={`text-left bg-ld-surface rounded-ld shadow-ld p-4 border-t-[6px] ${ageBorderTop[ageGroup] ?? "border-t-ld-primary"} transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50`}
           >
-            <Card className="hover:shadow-md hover:-translate-y-0.5 transition h-full">
-              <div className="flex items-start justify-between mb-2">
-                <span className="text-xs font-black text-purple-600 bg-purple-100 px-2 py-0.5 rounded-full">WEEK {w.id}</span>
-                <span className="text-2xl">📖</span>
-              </div>
-              <h4 className="font-black text-gray-900 text-lg leading-tight">{w.title}</h4>
-              <p className="text-xs text-gray-500 mt-1">{w.theme}</p>
-              <p className="text-xs text-purple-700 font-bold mt-3">Open lesson →</p>
-            </Card>
+            <div className="flex items-start justify-between gap-2">
+              <AgeChip value={ageGroup}>Week {w.id}</AgeChip>
+              <Mascot age={ageGroup} className="w-10" decorative />
+            </div>
+            <h4 className="font-display font-semibold text-lg leading-tight mt-1">{w.title}</h4>
+            {w.theme && <p className="text-xs text-[#6B5E85] font-semibold mt-1">{w.theme}</p>}
+            <p className="text-xs text-ld-primary font-extrabold mt-3">Open lesson →</p>
           </button>
         ))}
       </div>
@@ -321,50 +327,30 @@ function AttendanceTab({ me, students, weeks, weekId, onWeekChange }: {
   }
 
   if (!me?.classId) return (
-    <Card className="text-center py-12 animate-in fade-in duration-300">
-      <div className="text-5xl mb-3">⚠️</div>
-      <p className="font-black text-gray-900">No class assigned</p>
-      <p className="text-sm text-gray-500 mt-1">Ask your admin to assign you to a class.</p>
-    </Card>
+    <div className="space-y-3.5">
+      <PageHeader title="Attendance" />
+      <EmptyState mascot={me?.ageGroup} title="No class assigned" text="Ask your admin to assign you to a class." />
+    </div>
   );
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300">
+    <div className="space-y-3.5">
+      <PageHeader title="Attendance" subtitle={me?.class?.name} />
       <Card>
         <WeekPicker weeks={weeks} weekId={weekId} onChange={onWeekChange} />
       </Card>
 
       <Card>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-black text-gray-900">Mark attendance</h3>
-          <div className="text-sm font-bold text-gray-600">{attended.size} / {students.length} present</div>
-        </div>
+        <CardTitle right={<span className="text-sm font-extrabold text-[#6B5E85]">{attended.size} / {students.length} present</span>}>Mark attendance</CardTitle>
 
         {students.length === 0 ? (
-          <p className="text-sm text-gray-500 italic py-6 text-center">No students to mark.</p>
+          <p className="text-sm text-[#6B5E85] font-semibold italic py-6 text-center">No students to mark.</p>
         ) : (
           <>
-            <div className="space-y-1">
-              {students.map(s => {
-                const on = attended.has(s.id);
-                return (
-                  <button
-                    key={s.id}
-                    onClick={() => toggle(s.id)}
-                    className={`w-full flex items-center justify-between p-3 rounded-xl border-2 transition ${on ? "bg-green-50 border-green-400" : "bg-white border-gray-200 hover:border-gray-300"}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white font-black text-sm ${on ? "bg-green-500" : "bg-gray-300"}`}>{on ? "✓" : ""}</div>
-                      <span className={`font-bold ${on ? "text-green-900" : "text-gray-700"}`}>{s.name}</span>
-                    </div>
-                    <span className={`text-xs font-bold ${on ? "text-green-700" : "text-gray-400"}`}>{on ? "PRESENT" : "TAP TO MARK"}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <div className="mt-3"><AttendanceList students={students} attended={attended} onToggle={toggle} /></div>
             <div className="mt-4 flex items-center gap-3">
               <Button onClick={save} loading={saving} disabled={weekId == null} className="flex-1">Save attendance</Button>
-              {saved && <span className="text-green-700 font-black text-sm animate-in fade-in">✓ Saved</span>}
+              {saved && <span role="status" className="text-[#256B2A] font-extrabold text-sm">✓ Saved</span>}
             </div>
           </>
         )}
@@ -391,30 +377,36 @@ function SettingsView({ me, onLogout }: { me: any; onLogout: () => void }) {
   }
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300">
-      <Card>
-        <h3 className="font-black text-gray-900 mb-3">My Profile</h3>
-        <div className="space-y-1 text-sm">
-          <p><span className="font-bold text-gray-500">Name:</span> {me?.name}</p>
-          <p><span className="font-bold text-gray-500">Email:</span> {me?.email}</p>
-          <p><span className="font-bold text-gray-500">Age group:</span> <AgeBadge value={me?.ageGroup} /></p>
-          <p><span className="font-bold text-gray-500">Class:</span> {me?.class?.name ?? "None"}</p>
-        </div>
-      </Card>
+    <div className="space-y-3.5">
+      <PageHeader title="Settings" subtitle="Your profile and password." />
+      <div className="grid gap-3.5 lg:grid-cols-2 items-start">
+        <Card>
+          <CardTitle>My profile</CardTitle>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm mt-3 items-center">
+            <dt className="font-bold text-[#6B5E85]">Name</dt><dd className="font-semibold">{me?.name}</dd>
+            <dt className="font-bold text-[#6B5E85]">Email</dt><dd className="font-semibold break-all">{me?.email}</dd>
+            <dt className="font-bold text-[#6B5E85]">Age group</dt><dd><AgeBadge value={me?.ageGroup} /></dd>
+            <dt className="font-bold text-[#6B5E85]">Class</dt><dd className="font-semibold">{me?.class?.name ?? "None"}</dd>
+          </dl>
+        </Card>
 
-      <Card>
-        <h3 className="font-black text-gray-900 mb-3">Change Password</h3>
-        <form onSubmit={submit} className="space-y-3">
-          <Input label="Current password" type="password" required value={pwd.current} onChange={e => setPwd(p => ({ ...p, current: e.target.value }))} />
-          <Input label="New password" type="password" required value={pwd.next} onChange={e => setPwd(p => ({ ...p, next: e.target.value }))} />
-          <Input label="Confirm new password" type="password" required value={pwd.confirm} onChange={e => setPwd(p => ({ ...p, confirm: e.target.value }))} />
-          {err && <p className="text-red-600 text-sm font-semibold">{err}</p>}
-          {ok  && <p className="text-green-700 text-sm font-semibold">{ok}</p>}
-          <Button type="submit" loading={loading}>Update password</Button>
-        </form>
-      </Card>
+        <Card>
+          <CardTitle>Change password</CardTitle>
+          <form onSubmit={submit} className="space-y-3 mt-3">
+            <Input label="Current password" type="password" required autoComplete="current-password" value={pwd.current} onChange={e => setPwd(p => ({ ...p, current: e.target.value }))} />
+            <Input label="New password" type="password" required autoComplete="new-password" value={pwd.next} onChange={e => setPwd(p => ({ ...p, next: e.target.value }))} />
+            <Input label="Confirm new password" type="password" required autoComplete="new-password" value={pwd.confirm} onChange={e => setPwd(p => ({ ...p, confirm: e.target.value }))} />
+            {err && <FormMessage kind="err">{err}</FormMessage>}
+            {ok  && <FormMessage kind="ok">{ok}</FormMessage>}
+            <Button type="submit" loading={loading}>Update password</Button>
+          </form>
+        </Card>
+      </div>
 
-      <Card><Button variant="danger" onClick={onLogout} className="w-full md:w-auto">Sign out</Button></Card>
+      <Card className="flex items-center justify-between gap-3 flex-wrap">
+        <p className="text-sm font-semibold text-[#6B5E85]">Signed in as {me?.email}</p>
+        <Button variant="danger" onClick={onLogout}>Sign out</Button>
+      </Card>
     </div>
   );
 }

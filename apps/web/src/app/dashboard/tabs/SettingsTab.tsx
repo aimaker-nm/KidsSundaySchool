@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
-import { Card } from "@/components/ui/Card";
+import { Card, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { FormMessage } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { api } from "@/lib/api";
 
 export function SettingsTab({ church, me, onChurchUpdate, onLogout }: {
@@ -40,36 +42,41 @@ export function SettingsTab({ church, me, onChurchUpdate, onLogout }: {
   }
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300">
-      <Card>
-        <h3 className="font-black text-gray-900 mb-3">Church Profile</h3>
-        <form onSubmit={saveChurch} className="space-y-3">
-          <Input label="Church name" value={churchName} onChange={e => setChurchName(e.target.value)} />
-          {chErr && <p className="text-red-600 text-sm font-semibold">{chErr}</p>}
-          {chOk && <p className="text-green-700 text-sm font-semibold">{chOk}</p>}
-          <Button type="submit" loading={chLoading}>Save changes</Button>
-        </form>
-      </Card>
+    <div className="space-y-3.5">
+      <PageHeader title="Settings" subtitle="Church profile and your account." />
 
-      <Card>
-        <h3 className="font-black text-gray-900 mb-3">My Account</h3>
-        <div className="space-y-1 text-sm mb-4">
-          <p><span className="font-bold text-gray-500">Email:</span> {me?.email}</p>
-          <p><span className="font-bold text-gray-500">Role:</span> {me?.role === "admin" ? "Church Admin" : me?.role}</p>
-        </div>
-        <form onSubmit={changePassword} className="space-y-3">
-          <h4 className="text-xs font-black text-gray-500 uppercase tracking-wider">Change password</h4>
-          <Input label="Current password" type="password" required value={pwd.current} onChange={e => setPwd(p => ({ ...p, current: e.target.value }))} />
-          <Input label="New password" type="password" required value={pwd.next} onChange={e => setPwd(p => ({ ...p, next: e.target.value }))} />
-          <Input label="Confirm new password" type="password" required value={pwd.confirm} onChange={e => setPwd(p => ({ ...p, confirm: e.target.value }))} />
-          {pwdErr && <p className="text-red-600 text-sm font-semibold">{pwdErr}</p>}
-          {pwdOk  && <p className="text-green-700 text-sm font-semibold">{pwdOk}</p>}
-          <Button type="submit" loading={pwdLoading}>Update password</Button>
-        </form>
-      </Card>
+      <div className="grid gap-3.5 lg:grid-cols-2 items-start">
+        <Card>
+          <CardTitle>Church profile</CardTitle>
+          <form onSubmit={saveChurch} className="space-y-3 mt-3">
+            <Input label="Church name" value={churchName} onChange={e => setChurchName(e.target.value)} />
+            {chErr && <FormMessage kind="err">{chErr}</FormMessage>}
+            {chOk && <FormMessage kind="ok">{chOk}</FormMessage>}
+            <Button type="submit" loading={chLoading}>Save changes</Button>
+          </form>
+        </Card>
 
-      <Card>
-        <Button variant="danger" onClick={onLogout} className="w-full md:w-auto">Sign out</Button>
+        <Card>
+          <CardTitle>My account</CardTitle>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm mt-3 mb-4">
+            <dt className="font-bold text-[#6B5E85]">Email</dt><dd className="font-semibold break-all">{me?.email}</dd>
+            <dt className="font-bold text-[#6B5E85]">Role</dt><dd className="font-semibold">{me?.role === "admin" ? "Church admin" : me?.role}</dd>
+          </dl>
+          <form onSubmit={changePassword} className="space-y-3">
+            <h4 className="text-[11px] font-extrabold text-[#6B5E85] uppercase tracking-[.08em]">Change password</h4>
+            <Input label="Current password" type="password" required autoComplete="current-password" value={pwd.current} onChange={e => setPwd(p => ({ ...p, current: e.target.value }))} />
+            <Input label="New password" type="password" required autoComplete="new-password" value={pwd.next} onChange={e => setPwd(p => ({ ...p, next: e.target.value }))} />
+            <Input label="Confirm new password" type="password" required autoComplete="new-password" value={pwd.confirm} onChange={e => setPwd(p => ({ ...p, confirm: e.target.value }))} />
+            {pwdErr && <FormMessage kind="err">{pwdErr}</FormMessage>}
+            {pwdOk  && <FormMessage kind="ok">{pwdOk}</FormMessage>}
+            <Button type="submit" loading={pwdLoading}>Update password</Button>
+          </form>
+        </Card>
+      </div>
+
+      <Card className="flex items-center justify-between gap-3 flex-wrap">
+        <p className="text-sm font-semibold text-[#6B5E85]">Signed in as {me?.email}</p>
+        <Button variant="danger" onClick={onLogout}>Sign out</Button>
       </Card>
     </div>
   );

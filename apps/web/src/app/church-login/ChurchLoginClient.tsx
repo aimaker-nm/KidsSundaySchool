@@ -1,9 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Badge } from "@/components/ui/Badge";
+import { Notice } from "@/components/ui/Notice";
+import { LogoMark, Wordmark } from "@/components/brand/Logo";
+import { Mascot } from "@/components/brand/Mascot";
+import { Sunburst, MascotHill, AgeBadgeRow, ValuesStrip } from "@/components/marketing/Sunburst";
+import { IconChurch, IconMail } from "@/components/icons";
 import { api } from "@/lib/api";
 import { setToken } from "@/lib/auth";
 import { rootUrl } from "@/lib/subdomain";
@@ -47,84 +52,97 @@ export function ChurchLoginClient({ slug }: { slug: string }) {
   }
 
   if (loading) return (
-    <div className="min-h-screen bg-purple-900 flex items-center justify-center">
-      <div className="animate-spin w-12 h-12 border-4 border-white border-t-transparent rounded-full" />
+    <div className="min-h-screen bg-ld-bg flex items-center justify-center">
+      <div className="animate-spin w-12 h-12 border-4 border-ld-primary border-t-transparent rounded-full" role="status" aria-label="Loading" />
     </div>
   );
 
   if (notFound) return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-900 to-purple-950 flex items-center justify-center p-4">
-      <Card className="max-w-md text-center">
-        <div className="text-5xl mb-3">🤔</div>
-        <h2 className="text-xl font-black text-gray-900">Church not found</h2>
-        <p className="text-sm text-gray-500 mt-2">This church sign-in page doesn't exist.</p>
-        <a href={rootUrl()} className="inline-block mt-4 text-purple-700 font-black hover:underline">← Go to main site</a>
-      </Card>
+    <div className="min-h-screen bg-ld-bg text-ld-text font-body flex items-center justify-center p-4">
+      <div className="bg-ld-surface rounded-ld shadow-ld p-6 max-w-md w-full text-center">
+        <Mascot age="10-12" className="w-24 mx-auto mb-3" decorative />
+        <h2 className="font-display font-bold text-xl">Church not found</h2>
+        <p className="text-sm text-[#6B5E85] font-semibold mt-2">This church sign-in page doesn't exist.</p>
+        <a href={rootUrl()} className="inline-block mt-4 text-ld-primary font-extrabold hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50">← Go to main site</a>
+      </div>
     </div>
   );
 
+  const churchName: string = church?.name ?? "your church";
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-purple-800 to-purple-950 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Decorative sparkles */}
-      <div className="absolute top-10 left-10 text-yellow-300 text-4xl animate-pulse">★</div>
-      <div className="absolute top-1/3 right-16 text-orange-300 text-3xl animate-pulse" style={{ animationDelay: "0.5s" }}>✦</div>
-      <div className="absolute bottom-20 left-1/4 text-pink-300 text-2xl animate-pulse" style={{ animationDelay: "1s" }}>✧</div>
-
-      <div className="w-full max-w-md relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center gap-3 mb-3">
-            <img src="/logo.png?v=5" alt="The Growing Disciples" className="h-20 w-auto object-contain drop-shadow-2xl" />
-          </div>
-          <div className="bg-white/10 backdrop-blur border border-white/20 rounded-full px-4 py-1.5 inline-block mb-3">
-            <p className="text-purple-200 text-xs font-black uppercase tracking-widest">⛪ {church?.name}</p>
-          </div>
-          <h1 className="text-white text-2xl md:text-3xl font-black">Sunday School Portal</h1>
-          <p className="text-purple-200 text-sm mt-1">Sign in to your class</p>
+    <main className="min-h-screen bg-ld-bg text-ld-text font-body overflow-x-hidden flex flex-col">
+      {/* ── Top nav ── */}
+      <header className="bg-ld-surface border-b border-ld-text/[.06]">
+        <div className="max-w-[1180px] mx-auto px-4 md:px-10 py-2.5 flex items-center gap-2.5">
+          <LogoMark className="w-8 h-8 md:w-9 md:h-9" />
+          <Wordmark className="text-base md:text-lg" />
+          <a href={rootUrl()} className="ml-auto text-xs sm:text-sm font-bold text-[#6B5E85] hover:text-ld-primary rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50">Not your church? →</a>
         </div>
+      </header>
 
-        {/* Card */}
-        <Card className="shadow-2xl">
-          {mode === "forgot" ? (
-            forgotSent ? (
-              <div className="text-center py-4">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <span className="text-3xl">✉️</span>
-                </div>
-                <h3 className="font-black text-gray-900 text-lg">Check your email</h3>
-                <p className="text-sm text-gray-500 mt-1">If that address is registered at {church?.name}, we've sent you a reset link. It expires in 1 hour.</p>
-                <Button variant="secondary" onClick={() => { setMode("login"); setForgotSent(false); setEmail(""); }} className="mt-4 w-full">Back to sign in</Button>
-              </div>
-            ) : (
-              <form onSubmit={forgot} className="space-y-3">
-                <button type="button" onClick={() => setMode("login")} className="text-sm text-gray-400 hover:text-gray-700 font-semibold">← Back</button>
-                <h3 className="font-black text-gray-900 text-lg">Reset your password</h3>
-                <Input label="Email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
-                {err && <p className="text-red-600 text-sm font-semibold">{err}</p>}
-                <Button type="submit" loading={submitting} className="w-full">Send reset link</Button>
-              </form>
-            )
-          ) : (
-            <form onSubmit={signIn} className="space-y-3">
-              <h3 className="font-black text-gray-900 text-lg">Sign in</h3>
-              <Input label="Email" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="your@email.com" />
-              <Input label="Password" type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" />
-              {err && (
-                <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
-                  <p className="text-red-700 text-sm font-semibold">⚠ {err}</p>
-                </div>
-              )}
-              <Button type="submit" loading={submitting} className="w-full" size="lg">Sign in →</Button>
-              <div className="flex justify-between items-center pt-1">
-                <button type="button" onClick={() => { setMode("forgot"); setErr(""); }} className="text-sm text-purple-700 hover:underline font-bold">Forgot password?</button>
-                <a href={rootUrl()} className="text-xs text-gray-400 hover:text-gray-700">Not your church? →</a>
-              </div>
-            </form>
-          )}
-        </Card>
+      {/* ── Sunrise hero with the church name ── */}
+      <Sunburst className="flex-1">
+        <div className="max-w-[1180px] mx-auto px-4 md:px-10 pt-6 md:pt-10">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-9 items-start">
+            <div className="min-w-0">
+              <Badge color="gray" className="!bg-white/75 !text-ld-text"><IconChurch className="w-3.5 h-3.5" />{churchName}</Badge>
+              <h1 className="font-display font-bold text-[32px] leading-[1.08] sm:text-[42px] lg:text-[50px] mt-3 max-w-[560px]">
+                Sunday school at {churchName}.
+              </h1>
+              <p className="font-semibold text-[15px] sm:text-[17px] mt-3 max-w-[520px]">
+                Admins and teachers, sign in to open this week's lessons, your class list and attendance.
+              </p>
+              <AgeBadgeRow className="mt-4" />
+              <p className="hidden lg:block text-sm font-bold mt-5">“Train up a child in the way he should go…” · Proverbs 22:6</p>
+              <MascotHill className="mt-5 lg:mt-6 -mx-4 md:-mx-10 lg:mx-0" />
+            </div>
 
-        <p className="text-center text-purple-300 text-xs mt-6 font-semibold">Powered by <a href={rootUrl()} className="underline hover:text-white">The Growing Disciples</a></p>
-      </div>
-    </div>
+            <div className="pb-6 lg:pb-10 -mt-2 lg:mt-0">
+              <div className="bg-ld-surface rounded-ld shadow-ld p-4 sm:p-5">
+                {mode === "forgot" ? (
+                  forgotSent ? (
+                    <div className="text-center py-2 space-y-3">
+                      <div className="w-14 h-14 bg-ld-age-5-9-soft text-ld-age-5-9 rounded-full grid place-items-center mx-auto"><IconMail className="w-7 h-7" /></div>
+                      <h2 className="font-display font-semibold text-lg">Check your email</h2>
+                      <p className="text-sm text-[#6B5E85] font-semibold">If that address is registered at {churchName}, we've sent you a reset link. It expires in 1 hour.</p>
+                      <Button variant="secondary" onClick={() => { setMode("login"); setForgotSent(false); setEmail(""); }} className="w-full">Back to sign in</Button>
+                    </div>
+                  ) : (
+                    <form onSubmit={forgot} className="space-y-3">
+                      <button type="button" onClick={() => setMode("login")} className="text-sm text-[#6B5E85] hover:text-ld-primary font-bold rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50">← Back</button>
+                      <h2 className="font-display font-bold text-[22px]">Reset your password</h2>
+                      <Input label="Email" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
+                      {err && <Notice kind="err">{err}</Notice>}
+                      <Button type="submit" loading={submitting} className="w-full" size="lg">Send reset link</Button>
+                    </form>
+                  )
+                ) : (
+                  <form onSubmit={signIn} className="space-y-2.5">
+                    <div>
+                      <h2 className="font-display font-bold text-[22px]">Sign in</h2>
+                      <p className="text-[13px] text-[#6B5E85] font-semibold mt-0.5">{churchName} · admins and teachers</p>
+                    </div>
+                    <Input label="Email" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="your@email.com" autoComplete="email" />
+                    <Input label="Password" type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" />
+                    {err && <Notice kind="err">{err}</Notice>}
+                    <Button type="submit" loading={submitting} className="w-full mt-1" size="lg">Sign in</Button>
+                    <div className="flex justify-between items-center pt-1 text-xs font-semibold">
+                      <button type="button" onClick={() => { setMode("forgot"); setErr(""); }} className="text-ld-primary font-extrabold hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50">Forgot password?</button>
+                      <a href={rootUrl()} className="text-[#6B5E85] hover:text-ld-primary rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50">Not your church? →</a>
+                    </div>
+                  </form>
+                )}
+              </div>
+              <p className="text-center text-xs font-bold mt-4 text-ld-text/80">
+                Powered by <a href={rootUrl()} className="underline hover:text-ld-primary rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50">The Growing Disciples</a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </Sunburst>
+
+      <ValuesStrip compact />
+    </main>
   );
 }

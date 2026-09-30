@@ -1,6 +1,26 @@
 "use client";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { LogoMark, Wordmark } from "@/components/brand/Logo";
+import { Mascot } from "@/components/brand/Mascot";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Notice } from "@/components/ui/Notice";
+import { IconTick } from "@/components/icons";
+
+function Frame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-ld-bg text-ld-text font-body flex items-center justify-center p-4">
+      <div className="w-full max-w-sm">
+        <div className="flex flex-col items-center text-center mb-6">
+          <LogoMark className="w-14 h-14 mb-2" />
+          <Wordmark className="text-xl" />
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export default function ResetPasswordClient() {
   const router = useRouter();
@@ -38,102 +58,46 @@ export default function ResetPasswordClient() {
   }
 
   if (!token) return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-lg p-8 max-w-sm w-full text-center">
-        <p className="text-4xl mb-4">⚠️</p>
-        <p className="text-gray-700 font-bold mb-2">Invalid reset link</p>
-        <p className="text-gray-400 text-sm mb-6">This link is missing the reset token.</p>
-        <button onClick={() => router.push("/")}
-          className="w-full bg-purple-800 text-white font-black py-3 rounded-xl text-sm">
-          Back to Login
-        </button>
+    <Frame>
+      <div className="bg-ld-surface rounded-ld shadow-ld p-6 text-center">
+        <Mascot age="10-12" className="w-20 mx-auto mb-3" decorative />
+        <p className="font-display font-semibold text-lg">Invalid reset link</p>
+        <p className="text-[#6B5E85] text-sm font-semibold mt-1 mb-5">This link is missing the reset token.</p>
+        <Button onClick={() => router.push("/#login")} className="w-full">Back to sign in</Button>
       </div>
-    </div>
+    </Frame>
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="w-14 h-14 bg-purple-800 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg">
-            <span className="text-2xl">🔑</span>
-          </div>
-          <h1 className="text-gray-900 font-black text-xl">The Growing Disciples</h1>
-          <p className="text-gray-400 text-sm mt-1">Set a new password</p>
+    <Frame>
+      <div className="bg-ld-surface rounded-ld shadow-ld overflow-hidden">
+        <div className="bg-ld-primary px-6 py-3">
+          <p className="text-white font-display font-semibold text-sm tracking-[.02em]">Set a new password</p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100">
-          <div className="bg-purple-800 px-6 py-3">
-            <p className="text-white font-black text-sm uppercase tracking-widest">Reset Password</p>
-          </div>
-
-          <div className="p-6">
-            {done ? (
-              <div className="text-center space-y-4">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-                  <span className="text-3xl">✅</span>
-                </div>
-                <div>
-                  <p className="text-gray-900 font-black text-lg">Password updated!</p>
-                  <p className="text-gray-400 text-sm mt-1">You can now log in with your new password.</p>
-                </div>
-                <button onClick={() => router.push("/")}
-                  className="w-full bg-purple-800 hover:bg-purple-900 text-white font-black py-3 rounded-xl text-sm transition">
-                  Go to Login →
-                </button>
+        <div className="p-5 sm:p-6">
+          {done ? (
+            <div className="text-center space-y-4">
+              <div className="w-14 h-14 bg-ld-age-5-9-soft text-ld-age-5-9 rounded-full grid place-items-center mx-auto"><IconTick className="w-7 h-7" /></div>
+              <div>
+                <p className="font-display font-semibold text-lg">Password updated!</p>
+                <p className="text-[#6B5E85] text-sm font-semibold mt-1">You can now sign in with your new password.</p>
               </div>
-            ) : (
-              <form onSubmit={handleReset} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">
-                    New Password
-                  </label>
-                  <input
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Min 8 characters"
-                    required
-                    className="w-full border-2 border-gray-200 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">
-                    Confirm Password
-                  </label>
-                  <input
-                    type="password"
-                    value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
-                    placeholder="Repeat new password"
-                    required
-                    className="w-full border-2 border-gray-200 focus:border-purple-500 rounded-xl px-4 py-3 text-sm outline-none transition bg-gray-50"
-                  />
-                </div>
-
-                {error && (
-                  <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex items-center gap-2">
-                    <span className="text-red-500">⚠</span>
-                    <p className="text-red-600 text-sm font-semibold">{error}</p>
-                  </div>
-                )}
-
-                <button type="submit" disabled={loading}
-                  className="w-full bg-purple-800 hover:bg-purple-900 disabled:opacity-50 text-white font-black py-3.5 rounded-xl text-base shadow transition">
-                  {loading ? "Saving…" : "Set New Password →"}
-                </button>
-
-                <button type="button" onClick={() => router.push("/")}
-                  className="w-full text-sm text-gray-400 hover:text-gray-700 py-2 transition">
-                  Cancel — Back to login
-                </button>
-              </form>
-            )}
-          </div>
+              <Button onClick={() => router.push("/#login")} className="w-full" size="lg">Go to sign in</Button>
+            </div>
+          ) : (
+            <form onSubmit={handleReset} className="space-y-3">
+              <Input label="New password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Min 8 characters" required autoComplete="new-password" />
+              <Input label="Confirm password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Repeat new password" required autoComplete="new-password" />
+              {error && <Notice kind="err">{error}</Notice>}
+              <Button type="submit" loading={loading} className="w-full" size="lg">Set new password</Button>
+              <button type="button" onClick={() => router.push("/#login")} className="w-full text-sm text-[#6B5E85] hover:text-ld-primary font-bold py-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50">
+                Cancel, back to sign in
+              </button>
+            </form>
+          )}
         </div>
       </div>
-    </div>
+    </Frame>
   );
 }

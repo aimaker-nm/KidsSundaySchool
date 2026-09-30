@@ -1,11 +1,16 @@
 "use client";
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
+import { Button, IconButton } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
-import { AgeBadge } from "@/components/ui/Badge";
-import { AGE_GROUPS } from "@/lib/theme";
+import { AgeBadge, Badge } from "@/components/ui/Badge";
+import { Notice, FormMessage } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { initialsOf } from "@/components/shell/AppShell";
+import { IconKey, IconTrash, IconMail, IconBook } from "@/components/icons";
+import { AGE_GROUPS, ageColors } from "@/lib/theme";
 import { api } from "@/lib/api";
 
 type Teacher = { id: string; name: string; email: string; age_group: string; class_id?: string | null };
@@ -52,52 +57,55 @@ export function TeachersTab({ teachers, classes, onChange, openAdd, setOpenAdd }
   }
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-gray-600 font-semibold">{teachers.length} teachers</p>
-        <Button onClick={() => setOpenAdd(true)}>+ Add Teacher</Button>
-      </div>
+    <div className="space-y-3.5">
+      <PageHeader
+        title="Teachers"
+        subtitle={`${teachers.length} teacher${teachers.length === 1 ? "" : "s"}`}
+        actions={<Button size="sm" onClick={() => setOpenAdd(true)}>+ Add teacher</Button>}
+      />
 
-      {toast && (
-        <div className={`flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold animate-in slide-in-from-top duration-300 ${
-          toast.kind === "ok" ? "bg-green-50 border-green-200 text-green-900" : "bg-red-50 border-red-200 text-red-800"
-        }`}>
-          <span>{toast.kind === "ok" ? "✓ " : "⚠️ "}{toast.text}</span>
-          <button onClick={() => setToast(null)} className="px-2 opacity-70 hover:opacity-100">×</button>
-        </div>
-      )}
+      {toast && <Notice kind={toast.kind} onClose={() => setToast(null)}>{toast.text}</Notice>}
 
       {teachers.length === 0 ? (
-        <Card className="text-center py-12">
-          <div className="text-5xl mb-3">👩‍🏫</div>
-          <p className="font-black text-gray-900">No teachers yet</p>
-          <p className="text-sm text-gray-500 mt-1">Invite teachers so they can manage their class.</p>
-          <Button onClick={() => setOpenAdd(true)} className="mt-4">+ Add your first teacher</Button>
-        </Card>
+        <EmptyState
+          mascot="13-19"
+          title="No teachers yet"
+          text="Invite teachers so they can manage their class."
+          action={<Button onClick={() => setOpenAdd(true)}>+ Add your first teacher</Button>}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {teachers.map(t => {
             const cls = classes.find(c => c.id === t.class_id);
+            const tone = ageColors[t.age_group as keyof typeof ageColors];
             return (
-              <Card key={t.id} className="hover:shadow-md transition group">
-                <div className="flex items-start justify-between gap-3">
+              <Card key={t.id} padding={false} className="p-4">
+                <div className="flex items-start gap-3">
+                  <span aria-hidden="true" className={`w-10 h-10 rounded-full grid place-items-center text-sm font-extrabold text-white flex-none ${tone?.solid ?? "bg-ld-primary"}`}>{initialsOf(t.name)}</span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-1"><h4 className="font-black text-gray-900 truncate">{t.name}</h4><AgeBadge value={t.age_group} /></div>
-                    <p className="text-xs text-gray-500 truncate">✉️ {t.email}</p>
-                    <p className="text-xs mt-1.5">
-                      {cls ? <span className="text-green-700 font-bold">📚 {cls.name}</span> : <span className="text-orange-600 font-bold">⚠️ Not assigned to a class</span>}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-display font-semibold text-base leading-tight truncate">{t.name}</h3>
+                      <AgeBadge value={t.age_group} />
+                    </div>
+                    <p className="text-xs text-[#6B5E85] font-semibold truncate flex items-center gap-1.5 mt-0.5"><IconMail className="w-3.5 h-3.5 flex-none" />{t.email}</p>
+                    <p className="text-xs mt-1.5 flex items-center gap-1.5">
+                      {cls
+                        ? <><IconBook className="w-3.5 h-3.5 text-[#256B2A] flex-none" /><span className="text-[#256B2A] font-extrabold">{cls.name}</span></>
+                        : <Badge color="warn">Not assigned to a class</Badge>}
                     </p>
                   </div>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 md:opacity-100 transition">
-                    <button onClick={() => setResetFor(t)} className="text-purple-600 hover:bg-purple-50 p-1.5 rounded-lg" title="Reset password">🔑</button>
-                    <button onClick={() => remove(t)} className="text-red-600 hover:bg-red-50 p-1.5 rounded-lg" title="Delete">🗑️</button>
+                  <div className="flex gap-0.5 flex-none">
+                    <IconButton label={`Reset password for ${t.name}`} onClick={() => setResetFor(t)}><IconKey className="w-[18px] h-[18px]" /></IconButton>
+                    <IconButton label={`Remove ${t.name}`} tone="danger" onClick={() => remove(t)}><IconTrash className="w-[18px] h-[18px]" /></IconButton>
                   </div>
                 </div>
                 <div className="mt-3">
                   <Select
+                    aria-label={`Class for ${t.name}`}
                     value={t.class_id ?? ""}
                     disabled={busyId === t.id}
                     onChange={e => assign(t, e.target.value || null)}
+                    className="!h-10 !text-xs"
                   >
                     <option value="">— No class —</option>
                     {classes.map(c => (
@@ -107,7 +115,7 @@ export function TeachersTab({ teachers, classes, onChange, openAdd, setOpenAdd }
                     ))}
                   </Select>
                   {classes.length === 0 && (
-                    <p className="text-xs text-orange-600 font-semibold mt-1.5">No classes exist yet — create one first.</p>
+                    <p className="text-xs text-[#9A4B00] font-semibold mt-1.5">No classes exist yet — create one first.</p>
                   )}
                 </div>
               </Card>
@@ -136,8 +144,6 @@ function TeacherModal({ classes, onClose, onSaved }: { classes: Class[]; onClose
     } catch (e: any) { setErr(e.message); setLoading(false); }
   }
 
-  const availableClasses = classes.filter(c => c.age_group === form.ageGroup);
-
   return (
     <Modal open={true} onClose={onClose} title="Add a teacher">
       <form onSubmit={submit} className="space-y-3">
@@ -157,7 +163,7 @@ function TeacherModal({ classes, onClose, onSaved }: { classes: Class[]; onClose
             ))}
           </Select>
         )}
-        {err && <p className="text-red-600 text-sm font-semibold">{err}</p>}
+        {err && <Notice kind="err">{err}</Notice>}
         <div className="flex gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose} className="flex-1">Cancel</Button>
           <Button type="submit" loading={loading} className="flex-1">Add teacher</Button>
@@ -183,8 +189,8 @@ function ResetPasswordModal({ teacher, onClose, onSaved }: { teacher: Teacher; o
     <Modal open={true} onClose={onClose} title={`Reset password — ${teacher.name}`}>
       <form onSubmit={submit} className="space-y-3">
         <Input label="New temporary password (min 8 characters)" type="text" minLength={8} required value={pwd} onChange={e => setPwd(e.target.value)} />
-        {err && <p className="text-red-600 text-sm font-semibold">{err}</p>}
-        {ok && <p className="text-green-700 text-sm font-semibold">{ok}</p>}
+        {err && <FormMessage kind="err">{err}</FormMessage>}
+        {ok && <FormMessage kind="ok">{ok}</FormMessage>}
         <div className="flex gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose} className="flex-1">Cancel</Button>
           <Button type="submit" loading={loading} className="flex-1">Reset password</Button>

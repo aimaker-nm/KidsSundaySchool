@@ -1,197 +1,44 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useLesson, childHomeHref, youtubeId } from "../useLesson";
+import { useLesson, withToken, childHomeHref, youtubeId } from "../useLesson";
+import { LessonHeader, LessonHero, LessonFooter, LessonLoading, LessonNotFound } from "@/components/lesson/LessonChrome";
+import { VideoSection } from "@/components/lesson/VideoSection";
 
+/** /lesson/[week]/[age]/video: the lesson header and hero with only the Song & Video section. */
 export default function VideoClient() {
   const router = useRouter();
 
   // Child mode (?token=) fetches via the magic-token endpoint; teacher mode uses the JWT as before.
   // weekId / ageGroup come from the real URL (window.location), not the prebuilt shell's params.
-  const { loading, mode, childToken, lesson, week, weekId, ageGroup: age } = useLesson();
+  const { loading, mode, childToken, lesson, week, student, weekId, ageGroup: age, basePath } = useLesson();
+  const isChild = mode === "child";
 
   function goBack() {
-    if (mode === "child" && childToken) router.push(childHomeHref(childToken));
+    if (isChild && childToken) router.push(childHomeHref(childToken));
     else router.back();
   }
 
-  if (loading) return (
-    <div className="min-h-screen bg-amber-50 flex items-center justify-center">
-      <span className="text-orange-400 font-black animate-pulse text-xl">Loading…</span>
-    </div>
-  );
-  if (!lesson || !week) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <button onClick={goBack} className="text-blue-600 font-bold">← Back</button>
-    </div>
-  );
+  if (loading) return <LessonLoading />;
+  if (!lesson || !week) return <LessonNotFound onBack={goBack} />;
 
-  const ex = lesson.teachingExtra ?? {};
-  const song = ex.song;
-  const thinkLines: string[] = (ex.thinkAboutIt ?? "").split("\n").filter(Boolean);
-
-  const videoId = youtubeId(lesson.youtubeUrl);
+  const lessonPage = withToken(basePath, childToken);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white font-sans">
-
-      {/* WEEK HEADER */}
-      <div className="bg-amber-300 py-2.5 px-6 flex items-center gap-4">
-        <button onClick={goBack}
-          className="text-gray-700 font-black text-xs bg-white bg-opacity-50 px-3 py-1.5 rounded-lg hover:bg-opacity-70 transition flex-shrink-0">
-          ← Back
-        </button>
-        <p className="flex-1 text-center text-sm md:text-base font-black text-gray-800 uppercase tracking-widest">
-          Week {weekId} – {week.title}
-        </p>
-      </div>
-
-      {/* SUBTITLE */}
-      <div className="bg-orange-500 py-3 px-6 text-center">
-        <h1 className="text-base md:text-2xl font-black text-white uppercase tracking-widest">
-          Video &amp; Song (Age {age})
-        </h1>
-      </div>
-
-      {/* FULL-WIDTH 2-COL */}
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-2 divide-x-0 md:divide-x divide-gray-200">
-
-        {/* LEFT — Watch the Video */}
-        <div className="flex flex-col border-b md:border-b-0 border-gray-100">
-
-          <div className="bg-orange-400 text-white px-6 py-3 flex items-center gap-3">
-            <span className="text-xl font-black">▶</span>
-            <span className="text-sm md:text-base font-black uppercase tracking-wide">Watch the Video</span>
-          </div>
-
-          <div className="flex-1 p-6 md:p-8 flex flex-col gap-4">
-            {videoId ? (
-              <div className="rounded-2xl overflow-hidden shadow-lg aspect-video">
-                <iframe src={`https://www.youtube.com/embed/${videoId}`}
-                  className="w-full h-full" allowFullScreen title="Lesson video" />
-              </div>
-            ) : (
-              /* No video attached to this lesson yet — calm placeholder, no fake QR code */
-              <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50 flex flex-col items-center justify-center p-8 min-h-[200px] md:min-h-[260px] gap-2">
-                <span className="text-5xl opacity-60">📺</span>
-                <p className="text-gray-700 text-sm md:text-base text-center font-bold">No video for this lesson yet</p>
-                <p className="text-gray-400 text-xs md:text-sm text-center font-semibold">
-                  Use the song and the discussion questions below.
-                </p>
-              </div>
-            )}
-            {ex.videoDescription && (
-              <p className="text-sm md:text-base text-gray-600 font-semibold italic text-center">
-                {ex.videoDescription}
-              </p>
-            )}
-          </div>
-
-          {/* THINK ABOUT IT — amber strip at the bottom */}
-          <div className="bg-amber-200 px-6 py-4">
-            <div className="flex items-start gap-3">
-              <span className="text-xl flex-shrink-0 mt-0.5">💡</span>
-              <div className="flex-1">
-                <p className="text-xs md:text-sm font-black text-gray-800 uppercase tracking-widest mb-2">
-                  Think About It
-                </p>
-                {thinkLines.length === 1 ? (
-                  <div>
-                    <p className="text-sm md:text-base text-gray-700 font-semibold">{thinkLines[0].replace(/^\d+\.\s*/,"")}</p>
-                    <div className="mt-2 border-b-2 border-dashed border-gray-400" />
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {thinkLines.map((q, i) => (
-                      <div key={i}>
-                        <p className="text-sm md:text-base text-gray-700 font-semibold">
-                          {i+1}. {q.replace(/^\d+\.\s*/,"")}
-                        </p>
-                        <div className="mt-1 border-b-2 border-dashed border-gray-400" />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT — Song or Discussion */}
-        <div className="flex flex-col">
-          {song ? (
-            <>
-              <div className="bg-amber-300 px-6 py-3 flex items-center gap-3">
-                <span className="text-xl">🎵</span>
-                <span className="text-sm md:text-base font-black text-gray-800 uppercase tracking-wide">
-                  Song: {song.title}
-                </span>
-                <span className="text-xl ml-auto">🎵</span>
-              </div>
-
-              <div className="flex-1 p-6 md:p-8 flex flex-col gap-6">
-                {/* Lyrics box */}
-                <div className="bg-yellow-50 border-2 border-amber-200 rounded-2xl p-6 shadow-sm">
-                  <div className="text-center space-y-1">
-                    {song.lyrics.split("\n").map((line, i) => (
-                      <p key={i} className={`leading-relaxed ${
-                        line.startsWith("(")
-                          ? "text-orange-500 font-black text-base md:text-lg"
-                          : line === ""
-                          ? "my-2"
-                          : "text-gray-800 font-semibold text-base md:text-lg"
-                      }`}>
-                        {line || " "}
-                      </p>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="space-y-3">
-                  {song.actions?.map((a, i) => (
-                    <div key={i} className="flex items-center gap-4 bg-white border border-gray-100 rounded-2xl px-5 py-3 shadow-sm">
-                      <span className="text-2xl flex-shrink-0">{a.split(" ")[0]}</span>
-                      <span className="text-sm md:text-base text-gray-700 font-semibold">
-                        {a.split(" ").slice(1).join(" ")}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="bg-blue-500 text-white px-6 py-3 flex items-center gap-3">
-                <span className="text-xl">💬</span>
-                <span className="text-sm md:text-base font-black uppercase tracking-wide">Discussion Guide</span>
-              </div>
-
-              <div className="flex-1 p-6 md:p-8 space-y-5">
-                <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4">
-                  <p className="text-xs font-black text-blue-700 uppercase mb-1">After watching the video:</p>
-                  <p className="text-sm md:text-base text-gray-700 italic leading-relaxed">{ex.videoDescription}</p>
-                </div>
-                {thinkLines.map((q, i) => (
-                  <div key={i} className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
-                    <p className="text-sm md:text-base font-bold text-gray-800 mb-3">
-                      {i+1}. {q.replace(/^\d+\.\s*/,"")}
-                    </p>
-                    <div className="space-y-2">
-                      <div className="h-8 border-b-2 border-dashed border-gray-200" />
-                      <div className="h-8 border-b-2 border-dashed border-gray-200" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* FOOTER */}
-      <div className="bg-amber-300 py-2 px-6 text-center">
-        <p className="text-sm font-bold text-gray-700">The Growing Disciples – Walking with Jesus Every Day</p>
-      </div>
+    <div className="min-h-screen flex flex-col bg-ld-bg text-ld-text font-body overflow-x-hidden">
+      <LessonHeader
+        weekId={week.id || weekId} title={week.title} age={age} className={student?.className}
+        hasSong={!!lesson.teachingExtra?.song} active="video"
+        hrefFor={(id) => `${lessonPage}#${id}`} onBack={goBack}
+        printHref={isChild ? null : withToken(`${basePath}/workbook?print=true`, childToken)}
+      />
+      <LessonHero
+        age={age} bigTruth={week.bigTruth || week.title} theme={week.theme}
+        verse={lesson.memoryVerse} verseRef={lesson.memoryVerseRef}
+      />
+      <main className="mx-auto w-full max-w-6xl px-4 md:px-7 py-5 md:py-6 flex-1">
+        <VideoSection lesson={lesson} videoId={youtubeId(lesson.youtubeUrl)} />
+      </main>
+      <LessonFooter />
     </div>
   );
 }

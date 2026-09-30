@@ -314,7 +314,7 @@ export function Workbook({ lesson, age, variant, palette }: {
           const title = s.title ?? meta.title;
           return (
             <div key={i} style={avoidBreak}
-              className={sheet ? "flex flex-col" : "bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100 flex flex-col"}>
+              className={sheet ? "flex flex-col" : "bg-white rounded-[14px] overflow-hidden border border-ld-text/[.08] flex flex-col"}>
               <div className={`${color} text-white ${sheet ? "px-4 md:px-6 py-2.5" : "px-3 py-2"} flex items-center gap-2`}>
                 <span className="text-base">{meta.icon}</span>
                 <span className={`${sheet ? "text-xs md:text-sm" : "text-xs"} font-black uppercase tracking-wide`}>{title}</span>
@@ -342,8 +342,8 @@ export function Workbook({ lesson, age, variant, palette }: {
 
     if (s.kind === "prayer") {
       return (
-        <div key={i} style={avoidBreak} className={`bg-purple-50 border-l-4 border-purple-600 rounded-2xl p-4 ${sheet ? "mt-2" : ""}`}>
-          <p className="text-xs font-black text-purple-700 uppercase mb-2">🙏 {title}</p>
+        <div key={i} style={avoidBreak} className={`bg-ld-primary-soft border-l-4 border-ld-primary rounded-r-xl p-4 ${sheet ? "mt-2" : ""}`}>
+          <p className="text-[11px] font-extrabold text-ld-primary uppercase tracking-[.08em] mb-2">{title}</p>
           <SectionBody s={s} lesson={lesson} P={P} sheet={sheet} tile={false} />
         </div>
       );
@@ -370,12 +370,12 @@ export function Workbook({ lesson, age, variant, palette }: {
 
   const colCls = sheet
     ? "p-6 md:p-8 space-y-6"
-    : "bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-5";
+    : "bg-white rounded-[14px] border border-ld-text/[.08] p-4 md:p-5 space-y-5";
 
   return (
     <div className={sheet
       ? "grid grid-cols-1 md:grid-cols-2 divide-x-0 md:divide-x divide-gray-200"
-      : "grid grid-cols-1 md:grid-cols-2 gap-4"}>
+      : "grid grid-cols-1 min-[900px]:grid-cols-2 gap-3.5 items-start"}>
       <div className={`${colCls} ${sheet ? "border-b md:border-b-0 border-gray-100" : ""}`}>{left.map(renderSection)}</div>
       {right.length > 0 && <div className={colCls}>{right.map(renderSection)}</div>}
     </div>

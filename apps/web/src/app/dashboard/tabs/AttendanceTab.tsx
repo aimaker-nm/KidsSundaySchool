@@ -1,9 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Card } from "@/components/ui/Card";
+import { Card, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Input";
 import { AgeBadge } from "@/components/ui/Badge";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { AttendanceList } from "@/components/ui/AttendanceList";
 import { api } from "@/lib/api";
 
 type Class = { id: string; name: string; age_group: string };
@@ -15,6 +18,7 @@ export function AttendanceTab({ classes }: { classes: Class[] }) {
   const [students, setStudents] = useState<any[]>([]);
   const [attended, setAttended] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [loadErr, setLoadErr] = useState("");
 
   useEffect(() => { api.get("/admin/weeks").then(setWeeks).catch(() => {}); }, []);
@@ -37,15 +41,18 @@ export function AttendanceTab({ classes }: { classes: Class[] }) {
       n.has(id) ? n.delete(id) : n.add(id);
       return n;
     });
+    setSaved(false);
   }
 
   async function save() {
     if (!selectedClass) return;
-    setSaving(true);
+    setSaving(true); setSaved(false);
     const presentIds = Array.from(attended);
     const absentIds  = students.filter(s => !attended.has(s.id)).map(s => s.id);
     try {
       await api.post(`/admin/classes/${selectedClass}/attendance`, { weekId: selectedWeek, presentIds, absentIds });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
     } finally { setSaving(false); }
   }
 
@@ -53,16 +60,17 @@ export function AttendanceTab({ classes }: { classes: Class[] }) {
 
   if (classes.length === 0) {
     return (
-      <Card className="text-center py-12 animate-in fade-in duration-300">
-        <div className="text-5xl mb-3">📋</div>
-        <p className="font-black text-gray-900">No classes to track</p>
-        <p className="text-sm text-gray-500 mt-1">Create a class first, then come back here.</p>
-      </Card>
+      <div className="space-y-3.5">
+        <PageHeader title="Attendance" />
+        <EmptyState mascot="0-4" title="No classes to track" text="Create a class first, then come back here." />
+      </div>
     );
   }
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300">
+    <div className="space-y-3.5">
+      <PageHeader title="Attendance" subtitle="Mark who was present in each class, week by week." />
+
       <Card>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <Select label="Class" value={selectedClass} onChange={e => setSelectedClass(e.target.value)}>
@@ -76,41 +84,21 @@ export function AttendanceTab({ classes }: { classes: Class[] }) {
 
       {cls && (
         <Card>
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <h3 className="font-black text-gray-900">{cls.name}</h3>
-              <AgeBadge value={cls.age_group} />
-            </div>
-            <div className="text-sm font-bold text-gray-600">{attended.size} / {students.length} present</div>
-          </div>
+          <CardTitle right={<span className="text-sm font-extrabold text-[#6B5E85]">{attended.size} / {students.length} present</span>}>
+            <span className="inline-flex items-center gap-2 flex-wrap">{cls.name} <AgeBadge value={cls.age_group} /></span>
+          </CardTitle>
 
           {students.length === 0 ? (
             <div className="py-6 text-center">
-              <p className="text-sm text-gray-500 italic">No students in this class yet.</p>
-              {loadErr && <p className="text-xs text-gray-400 mt-1">{loadErr}</p>}
+              <p className="text-sm text-[#6B5E85] font-semibold italic">No students in this class yet.</p>
+              {loadErr && <p className="text-xs text-[#9C92B0] mt-1">{loadErr}</p>}
             </div>
           ) : (
             <>
-              <div className="space-y-1">
-                {students.map(s => {
-                  const on = attended.has(s.id);
-                  return (
-                    <button
-                      key={s.id}
-                      onClick={() => toggle(s.id)}
-                      className={`w-full flex items-center justify-between p-3 rounded-xl border-2 transition ${on ? "bg-green-50 border-green-400" : "bg-white border-gray-200 hover:border-gray-300"}`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white font-black text-sm ${on ? "bg-green-500" : "bg-gray-300"}`}>{on ? "✓" : ""}</div>
-                        <span className={`font-bold ${on ? "text-green-900" : "text-gray-700"}`}>{s.name}</span>
-                      </div>
-                      <span className={`text-xs font-bold ${on ? "text-green-700" : "text-gray-400"}`}>{on ? "PRESENT" : "TAP TO MARK"}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="mt-4">
-                <Button onClick={save} loading={saving} className="w-full">Save attendance</Button>
+              <div className="mt-3"><AttendanceList students={students} attended={attended} onToggle={toggle} /></div>
+              <div className="mt-4 flex items-center gap-3">
+                <Button onClick={save} loading={saving} className="flex-1 sm:flex-none sm:min-w-[200px]">Save attendance</Button>
+                {saved && <span role="status" className="text-[#256B2A] font-extrabold text-sm">✓ Saved</span>}
               </div>
             </>
           )}

@@ -1,21 +1,56 @@
 import { ReactNode } from "react";
 import { ageColors } from "@/lib/theme";
 
-export function Badge({ children, color = "gray" }: { children: ReactNode; color?: "purple" | "green" | "orange" | "blue" | "pink" | "gray" | "red" }) {
-  const colors = {
-    purple: "bg-purple-500 text-white",
-    green:  "bg-green-600 text-white",
-    orange: "bg-orange-500 text-white",
-    blue:   "bg-blue-600 text-white",
-    pink:   "bg-pink-600 text-white",
-    gray:   "bg-gray-400 text-white",
-    red:    "bg-red-500 text-white",
-  };
-  return <span className={`${colors[color]} text-xs font-black px-2.5 py-1 rounded-full whitespace-nowrap`}>{children}</span>;
+type BadgeColor = "purple" | "green" | "orange" | "blue" | "pink" | "gray" | "red" | "new" | "warn" | "ok" | "soft";
+
+const badgeColors: Record<BadgeColor, string> = {
+  purple: "bg-ld-primary text-white",
+  green:  "bg-ld-age-5-9 text-white",
+  orange: "bg-ld-age-0-4 text-white",
+  blue:   "bg-ld-age-10-12 text-white",
+  pink:   "bg-ld-age-13-19 text-white",
+  gray:   "bg-[#8C81A3] text-white",
+  red:    "bg-red-600 text-white",
+  new:    "bg-ld-accent text-ld-text",
+  warn:   "bg-ld-age-0-4-soft text-[#9A4B00]",
+  ok:     "bg-ld-age-5-9-soft text-[#256B2A]",
+  soft:   "bg-ld-primary-soft text-ld-primary",
+};
+
+export function Badge({ children, color = "gray", className = "" }: { children: ReactNode; color?: BadgeColor; className?: string }) {
+  return (
+    <span className={`${badgeColors[color]} inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap leading-none ${className}`}>
+      {children}
+    </span>
+  );
 }
 
-export function AgeBadge({ value }: { value?: string }) {
+/** Solid age tint with white text; the only place a tint is used as a fill (brand kit). */
+export function AgeBadge({ value, className = "" }: { value?: string; className?: string }) {
   if (!value) return null;
   const c = ageColors[value as keyof typeof ageColors];
-  return <span className={`${c?.solid ?? "bg-gray-400"} text-white text-xs font-black px-2.5 py-1 rounded-full whitespace-nowrap`}>Ages {value}</span>;
+  return (
+    <span className={`${c?.solid ?? "bg-[#8C81A3]"} text-white inline-flex items-center text-[11px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap leading-none ${className}`}>
+      Ages {value}
+    </span>
+  );
 }
+
+/** Dark text on the soft tint, as in the layouts (higher contrast than tint-on-soft). */
+const ageChipColors: Record<string, string> = {
+  "0-4":   "bg-ld-age-0-4-soft text-[#B4480A]",
+  "5-9":   "bg-ld-age-5-9-soft text-[#256B2A]",
+  "10-12": "bg-ld-age-10-12-soft text-[#1B4FA0]",
+  "13-19": "bg-ld-age-13-19-soft text-[#B0246C]",
+};
+
+export function AgeChip({ value, label, className = "", children }: { value?: string; label?: ReactNode; className?: string; children?: ReactNode }) {
+  if (!value) return null;
+  return (
+    <span className={`${ageChipColors[value] ?? "bg-ld-primary-soft text-ld-primary"} inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap leading-none ${className}`}>
+      {children ?? label ?? <>Ages {value}</>}
+    </span>
+  );
+}
+
+export const ageChipClass = (value?: string) => ageChipColors[value ?? ""] ?? "bg-ld-primary-soft text-ld-primary";

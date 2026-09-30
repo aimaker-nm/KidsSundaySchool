@@ -3,16 +3,16 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ChildHome } from "@kss/types";
 import { childApi } from "@/lib/api";
+import { ageUi } from "@/components/lesson/ageUi";
+import { Icon, type IconName } from "@/components/lesson/Icon";
 
-const AGE_THEMES: Record<string, {
-  bg: string; hero: string; accentPill: string; verseBg: string; verseText: string; hoverBorder: string; emoji: string;
-}> = {
-  "0-4":   { bg: "from-orange-300 via-orange-400 to-orange-500", hero: "from-orange-500 to-orange-600", accentPill: "bg-orange-500", verseBg: "bg-orange-50 border-orange-500", verseText: "text-orange-700", hoverBorder: "hover:border-orange-300", emoji: "🌈" },
-  "5-9":   { bg: "from-green-300 via-green-400 to-green-500",   hero: "from-green-500 to-green-600",   accentPill: "bg-green-500",  verseBg: "bg-green-50 border-green-500",   verseText: "text-green-700",  hoverBorder: "hover:border-green-300",  emoji: "🌱" },
-  "10-12": { bg: "from-blue-300 via-blue-400 to-blue-500",      hero: "from-blue-500 to-blue-600",     accentPill: "bg-blue-500",   verseBg: "bg-blue-50 border-blue-500",     verseText: "text-blue-700",   hoverBorder: "hover:border-blue-300",   emoji: "🚀" },
-  "13-19": { bg: "from-pink-300 via-pink-400 to-pink-500",      hero: "from-pink-500 to-pink-600",     accentPill: "bg-pink-500",   verseBg: "bg-pink-50 border-pink-500",     verseText: "text-pink-700",   hoverBorder: "hover:border-pink-300",   emoji: "✨" },
-};
+const MUTED = "text-[#6B5E85]";
 
+/**
+ * Parent and child home, opened from the magic link (design/layouts.html, screen 4):
+ * greeting card with the age-group mascot, this week's lesson, three big buttons, the
+ * memory verse and a progress grid with one tile per available week.
+ */
 export default function ChildPage() {
   const router = useRouter();
   const [data, setData] = useState<ChildHome | null>(null);
@@ -33,167 +33,172 @@ export default function ChildPage() {
     `/lesson/${weekId}/${encodeURIComponent(ageGroup)}${sub ? `/${sub}` : ""}?token=${encodeURIComponent(token ?? "")}`;
 
   if (loading) return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-100 via-pink-100 to-yellow-100">
+    <main className="min-h-screen bg-ld-bg flex items-center justify-center font-body">
       <div className="text-center">
-        <div className="animate-bounce text-6xl mb-2">✝️</div>
-        <p className="text-purple-700 font-black text-lg animate-pulse">Loading your class…</p>
+        <img src="/brand/logo-mark.svg" alt="" className="w-14 h-14 mx-auto animate-bounce" />
+        <p className="font-display font-semibold text-ld-primary text-lg animate-pulse mt-2">Loading your class…</p>
       </div>
     </main>
   );
 
   if (!data) return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-100 via-pink-100 to-yellow-100 p-4">
-      <div className="bg-white rounded-3xl shadow-xl p-8 max-w-md text-center">
-        <div className="text-6xl mb-3">🔍</div>
-        <h1 className="text-2xl font-black text-gray-900">Link not found</h1>
-        <p className="text-gray-500 mt-2">Ask your teacher for a new link.</p>
+    <main className="min-h-screen bg-ld-bg flex items-center justify-center p-4 font-body">
+      <div className="bg-white rounded-ld shadow-ld p-8 max-w-md w-full text-center">
+        <img src="/brand/logo-mark.svg" alt="" className="w-12 h-12 mx-auto" />
+        <h1 className="font-display font-bold text-ld-text text-2xl mt-3">Link not found</h1>
+        <p className={`${MUTED} mt-1`}>Ask your teacher for a new link.</p>
       </div>
     </main>
   );
 
   const { student, completions, currentLesson, currentWeek } = data;
-  const theme = AGE_THEMES[student.ageGroup] ?? AGE_THEMES["5-9"];
+  const A = ageUi(student.ageGroup);
+  const firstName = student.name.split(" ")[0];
+
+  // One tile per available week: the home endpoint returns the current week and the completed
+  // weeks, so tiles run 1..currentWeek (or further if a later week was already completed).
+  const doneByWeek = new Map(completions.map((c) => [c.weekId, c]));
+  const totalWeeks = Math.max(currentWeek?.id ?? 0, ...completions.map((c) => c.weekId));
+  const tiles = Array.from({ length: totalWeeks }, (_, i) => {
+    const id = i + 1;
+    const c = doneByWeek.get(id);
+    return { id, done: !!c, title: c?.weekTitle ?? (currentWeek?.id === id ? currentWeek.title : "") };
+  });
+  const doneCount = tiles.filter((t) => t.done).length;
+
+  const go = (sub: "teaching" | "video" | "workbook") => () => {
+    if (currentWeek) router.push(lessonHref(currentWeek.id, student.ageGroup, sub));
+  };
 
   return (
-    <main className={`min-h-screen bg-gradient-to-br ${theme.bg} pb-12 relative overflow-hidden`}>
-      {/* Floating decorations */}
-      <span className="absolute top-8 left-6 text-4xl animate-pulse">⭐</span>
-      <span className="absolute top-24 right-8 text-3xl animate-pulse" style={{ animationDelay: "0.5s" }}>✨</span>
-      <span className="absolute top-1/3 left-4 text-2xl animate-pulse" style={{ animationDelay: "1s" }}>💫</span>
-      <span className="absolute top-40 right-1/3 text-3xl animate-pulse" style={{ animationDelay: "1.5s" }}>{theme.emoji}</span>
+    <main className={`min-h-screen ${A.soft} text-ld-text font-body overflow-x-hidden`}>
+      <div className="mx-auto max-w-[960px] px-4 pt-3 pb-8 md:pt-7 md:pb-10 grid grid-cols-1 min-[1000px]:grid-cols-[1.1fr_.9fr] gap-3 md:gap-4 items-start">
 
-      <div className="max-w-lg mx-auto px-4 pt-6 relative z-10 space-y-4">
-        {/* Hero card — student name */}
-        <div className={`bg-gradient-to-br ${theme.hero} text-white rounded-3xl p-6 shadow-2xl relative overflow-hidden animate-in fade-in slide-in-from-top duration-500`}>
-          <div className="absolute -top-4 -right-4 text-8xl opacity-20">{theme.emoji}</div>
-          <div className="relative">
-            <p className="text-white/80 text-xs font-black uppercase tracking-widest">The Growing Disciples</p>
-            <h1 className="text-4xl font-black mt-1 drop-shadow-lg">Hi, {student.name.split(" ")[0]}!</h1>
-            <p className="text-white/90 text-sm mt-2 font-bold">
-              Ages {student.ageGroup}{student.className ? ` · ${student.className}` : ""} · Week {currentWeek?.id ?? "—"}
-            </p>
-          </div>
-        </div>
+        {/* ── left column ── */}
+        <div className="flex flex-col gap-3 md:gap-4 min-w-0">
 
-        {/* This week hero */}
-        {currentWeek && currentLesson && (
-          <div className="bg-white rounded-3xl shadow-xl p-6 animate-in fade-in slide-in-from-bottom duration-500" style={{ animationDelay: "100ms" }}>
-            <div className="flex items-center gap-2 mb-2">
-              <span className={`text-xs font-black text-white ${theme.accentPill} px-3 py-1 rounded-full`}>THIS WEEK</span>
-              <span className="text-xs font-bold text-gray-500">Week {currentWeek.id}</span>
-            </div>
-            <h2 className="text-2xl font-black text-gray-900 leading-tight">{currentWeek.title}</h2>
-            {currentWeek.bigTruth && (
-              <div className={`mt-3 border-l-4 rounded-r-xl p-3 ${theme.verseBg}`}>
-                <p className={`text-xs font-black uppercase tracking-wide mb-1 ${theme.verseText}`}>Big Truth</p>
-                <p className="text-gray-800 font-bold">{currentWeek.bigTruth}</p>
+          {/* Greeting card with the mascot */}
+          <section aria-label="Welcome"
+            className={`${A.solid} text-white rounded-[24px] shadow-ld px-[18px] pt-[18px] md:p-6 flex items-end md:items-center gap-3 md:gap-[18px] overflow-hidden`}>
+            <div className="flex-1 min-w-0 pb-4 md:pb-0">
+              <div className="flex items-center gap-2">
+                <img src="/brand/logo-mark.svg" alt="" className="w-6 h-6 md:w-7 md:h-7 flex-shrink-0" />
+                <span className="text-[10px] md:text-[11px] font-extrabold tracking-[.1em] uppercase opacity-90">The Growing Disciples</span>
               </div>
-            )}
-          </div>
-        )}
-
-        {/* Memory verse */}
-        {currentLesson?.memoryVerse && (
-          <div className="bg-white rounded-3xl shadow-xl p-6 animate-in fade-in slide-in-from-bottom duration-500" style={{ animationDelay: "200ms" }}>
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-2xl">📖</span>
-              <h3 className="text-lg font-black text-gray-900">Memory Verse</h3>
+              <h1 className="font-display font-bold text-[34px] md:text-[40px] leading-[1.1] mt-1 md:mt-2">Hi, {firstName}!</h1>
+              <p className="font-bold text-[12.5px] md:text-base mt-0.5 md:mt-1 opacity-95">
+                Ages {A.label}{student.className ? ` · ${student.className}` : ""}{currentWeek ? ` · Week ${currentWeek.id}` : ""}
+              </p>
             </div>
-            <blockquote className="bg-gradient-to-br from-yellow-50 to-orange-50 border-2 border-yellow-200 rounded-2xl p-5 relative">
-              <span className="absolute -top-2 -left-2 text-4xl">"</span>
-              <p className="text-gray-900 font-bold text-lg italic leading-relaxed">{currentLesson.memoryVerse}</p>
-              <p className="text-yellow-700 font-black text-sm mt-3">— {currentLesson.memoryVerseRef}</p>
-            </blockquote>
-          </div>
-        )}
+            <img src={A.mascot.src} alt={A.mascot.name} className="w-[104px] md:w-[140px] flex-shrink-0 -mb-2.5 md:mb-0" />
+          </section>
 
-        {/* Big action buttons */}
-        {currentWeek && (
-          <div className="grid grid-cols-1 gap-3 animate-in fade-in slide-in-from-bottom duration-500" style={{ animationDelay: "300ms" }}>
-            <button
-              onClick={() => router.push(lessonHref(currentWeek.id, student.ageGroup, "teaching"))}
-              className={`bg-white hover:shadow-2xl active:scale-95 transition rounded-3xl p-5 shadow-xl border-2 border-transparent ${theme.hoverBorder} text-left`}
-            >
-              <div className="flex items-center gap-4">
-                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-purple-700 flex items-center justify-center text-3xl shadow-lg`}>📚</div>
-                <div className="flex-1">
-                  <h4 className="text-lg font-black text-gray-900">Lesson</h4>
-                  <p className="text-xs text-gray-500 font-semibold">Learn the story of the week</p>
-                </div>
-                <span className="text-2xl text-gray-300">→</span>
+          {/* This week */}
+          {currentWeek && (
+            <section aria-labelledby="this-week" className="bg-white rounded-[22px] md:rounded-[24px] shadow-ld px-4 py-3.5 md:p-5">
+              <div className="flex items-center gap-2.5">
+                <span className={`${A.solid} text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full`}>This week</span>
+                <span className={`${MUTED} text-xs font-bold`}>Week {currentWeek.id}</span>
               </div>
-            </button>
-
-            {currentLesson?.youtubeUrl && (
-              <button
-                onClick={() => router.push(lessonHref(currentWeek.id, student.ageGroup, "video"))}
-                className="bg-white hover:shadow-2xl active:scale-95 transition rounded-3xl p-5 shadow-xl border-2 border-transparent hover:border-red-300 text-left"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center text-3xl shadow-lg">▶️</div>
-                  <div className="flex-1">
-                    <h4 className="text-lg font-black text-gray-900">Watch Video</h4>
-                    <p className="text-xs text-gray-500 font-semibold">Story & song</p>
-                  </div>
-                  <span className="text-2xl text-gray-300">→</span>
+              <h2 id="this-week" className="font-display font-bold text-[22px] md:text-[26px] leading-tight mt-1.5 md:mt-2">{currentWeek.title}</h2>
+              {currentWeek.bigTruth && (
+                <div className={`mt-2 md:mt-2.5 ${A.soft} ${A.border} border-l-4 rounded-r-[14px] px-3 py-2 md:px-3.5 md:py-2.5`}>
+                  <p className="text-[11px] font-extrabold uppercase tracking-[.08em]" style={{ color: A.ink }}>Big Truth</p>
+                  <p className="font-bold text-sm md:text-[15px]">{currentWeek.bigTruth}</p>
                 </div>
-              </button>
-            )}
+              )}
+            </section>
+          )}
 
-            <button
-              onClick={() => router.push(lessonHref(currentWeek.id, student.ageGroup, "workbook"))}
-              className="bg-white hover:shadow-2xl active:scale-95 transition rounded-3xl p-5 shadow-xl border-2 border-transparent hover:border-green-300 text-left"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-green-500 to-green-700 flex items-center justify-center text-3xl shadow-lg">✏️</div>
-                <div className="flex-1">
-                  <h4 className="text-lg font-black text-gray-900">Workbook</h4>
-                  <p className="text-xs text-gray-500 font-semibold">Fun activity + prayer</p>
-                </div>
-                <span className="text-2xl text-gray-300">→</span>
-              </div>
-            </button>
-          </div>
-        )}
-
-        {/* Progress / stickers */}
-        <div className="bg-white rounded-3xl shadow-xl p-6 animate-in fade-in slide-in-from-bottom duration-500" style={{ animationDelay: "400ms" }}>
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">🏆</span>
-              <h3 className="text-lg font-black text-gray-900">My Progress</h3>
-            </div>
-            <span className="bg-yellow-100 text-yellow-800 text-xs font-black px-3 py-1 rounded-full">{completions.length} completed</span>
-          </div>
-
-          {completions.length === 0 ? (
-            <div className="text-center py-6">
-              <div className="text-4xl mb-2">🌟</div>
-              <p className="text-sm text-gray-500 font-semibold">No lessons finished yet — start with this week!</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-4 gap-2">
-              {completions.map((c, i) => (
-                <div
-                  key={c.weekId}
-                  className="aspect-square rounded-2xl bg-gradient-to-br from-yellow-300 to-orange-400 shadow flex flex-col items-center justify-center p-2 text-center animate-in zoom-in duration-300"
-                  style={{ animationDelay: `${i * 50}ms` }}
-                  title={c.weekTitle}
-                >
-                  <div className="text-2xl">⭐</div>
-                  <div className="text-xs font-black text-white leading-tight">Week {c.weekId}</div>
-                  <div className="text-[10px] font-semibold text-white/90 leading-tight line-clamp-2 mt-0.5">{c.weekTitle}</div>
-                </div>
-              ))}
-            </div>
+          {/* Three big buttons */}
+          {currentWeek && (
+            <nav aria-label="This week's lesson" className="flex flex-col gap-2.5">
+              <BigButton primary icon="book" sq="bg-ld-primary" title="Lesson" sub="Learn the story of the week" onClick={go("teaching")} />
+              {currentLesson?.youtubeUrl && (
+                <BigButton icon="play" sq="bg-ld-secondary" title="Watch video" sub="Story and song" onClick={go("video")} />
+              )}
+              <BigButton icon="pen" sq={A.solid} title="Workbook" sub="Fun activity and prayer" onClick={go("workbook")} />
+            </nav>
           )}
         </div>
 
-        {/* Footer verse */}
-        <div className="text-center pt-4">
-          <p className="text-white text-xs font-black italic drop-shadow">"Let the little children come to me…" — Matthew 19:14</p>
+        {/* ── right column ── */}
+        <div className="flex flex-col gap-3 md:gap-4 min-w-0">
+
+          {/* Memory verse */}
+          {currentLesson?.memoryVerse && (
+            <section aria-labelledby="memory-verse" className="bg-white rounded-[22px] md:rounded-[24px] shadow-ld border-t-[6px] border-ld-accent px-4 py-3.5 md:p-5">
+              <div className="flex items-center gap-2.5">
+                <Icon name="book" className="w-[18px] h-[18px] text-ld-secondary flex-shrink-0" />
+                <h3 id="memory-verse" className="font-display font-semibold text-[17px] md:text-[19px]">Memory verse</h3>
+              </div>
+              <blockquote className="mt-2 md:mt-2.5 rounded-[16px] md:rounded-[18px] border-2 border-[#FFE08A] p-3.5 md:p-[18px]"
+                style={{ background: "linear-gradient(135deg, #FFF6D6, #FFEBDD)" }}>
+                <p className="font-display font-medium text-[20px] md:text-[24px] leading-[1.3]">&ldquo;{currentLesson.memoryVerse}&rdquo;</p>
+                {currentLesson.memoryVerseRef && (
+                  <p className="text-xs md:text-[13px] font-extrabold text-[#9A4B00] mt-1.5">{currentLesson.memoryVerseRef}</p>
+                )}
+              </blockquote>
+            </section>
+          )}
+
+          {/* My progress */}
+          <section aria-labelledby="my-progress" className="bg-white rounded-[22px] md:rounded-[24px] shadow-ld px-4 py-3.5 md:p-5">
+            <div className="flex items-center gap-2.5">
+              <Icon name="star" className="w-[18px] h-[18px] text-ld-secondary flex-shrink-0" />
+              <h3 id="my-progress" className="font-display font-semibold text-[17px] md:text-[19px] flex-1 min-w-0">My progress</h3>
+              <span className="bg-ld-accent text-ld-text text-[11px] font-extrabold px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                {doneCount} of {tiles.length} done
+              </span>
+            </div>
+            {tiles.length === 0 ? (
+              <p className={`${MUTED} text-sm font-semibold text-center py-5`}>Your first lesson is on its way. Check back soon!</p>
+            ) : (
+              <ul className="mt-2.5 md:mt-3 grid grid-cols-3 gap-2 list-none p-0 m-0">
+                {tiles.map((t) => (
+                  <li key={t.id} title={t.title || `Week ${t.id}`}
+                    aria-label={`Week ${t.id}${t.title ? `, ${t.title}` : ""}: ${t.done ? "done" : "not yet"}`}
+                    className={`aspect-square rounded-2xl flex flex-col items-center justify-center text-center p-1.5 gap-0.5 ${
+                      t.done
+                        ? "bg-gradient-to-br from-ld-accent to-ld-secondary text-ld-text shadow-[0_4px_0_#D9A900]"
+                        : "bg-white border-2 border-dashed border-[#DED6EA] text-[#9C92B0]"
+                    }`}>
+                    <Icon name={t.done ? "star" : "lock"} className="w-[22px] h-[22px]" />
+                    <span className="font-display font-semibold text-xs">Week {t.id}</span>
+                    {t.title && <span className="text-[9.5px] leading-[1.15] font-bold line-clamp-2">{t.title}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className={`${MUTED} text-xs mt-2.5`}>Stars appear when your teacher marks the lesson complete.</p>
+          </section>
+
+          {/* Footer verse */}
+          <p className={`${MUTED} text-center text-[11.5px] md:text-xs font-bold italic pt-1`}>
+            &ldquo;Let the little children come to me&hellip;&rdquo; Matthew 19:14
+          </p>
         </div>
       </div>
     </main>
+  );
+}
+
+function BigButton({ icon, sq, title, sub, primary, onClick }: {
+  icon: IconName; sq: string; title: string; sub: string; primary?: boolean; onClick: () => void;
+}) {
+  return (
+    <button type="button" onClick={onClick}
+      className={`w-full text-left flex items-center gap-3.5 bg-white rounded-[20px] shadow-ld p-3.5 border-2 transition hover:-translate-y-0.5 active:translate-y-0 active:scale-[.99] ${
+        primary ? "border-ld-primary" : "border-transparent"
+      }`}>
+      <span className={`w-[54px] h-[54px] rounded-2xl grid place-items-center text-white flex-shrink-0 ${sq}`}>
+        <Icon name={icon} className="w-[26px] h-[26px]" />
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block font-display font-bold text-lg leading-tight text-ld-text">{title}</span>
+        <span className={`block text-xs font-bold ${MUTED}`}>{sub}</span>
+      </span>
+      <Icon name="arrow" className="w-[18px] h-[18px] text-[#C9C0D8] flex-shrink-0" />
+    </button>
   );
 }
