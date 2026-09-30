@@ -1,0 +1,34 @@
+{
+  "name": "@kss/video",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Weekly lesson-video pipeline (Remotion) for The Growing Disciples",
+  "scripts": {
+    "studio": "tsx scripts/sync-brand.ts && remotion studio",
+    "fetch": "tsx scripts/fetch-lesson.ts",
+    "render": "tsx scripts/render.ts",
+    "render:all": "tsx scripts/render.ts --all-ages",
+    "stills": "tsx scripts/stills.ts",
+    "compositions": "tsx scripts/sync-brand.ts && remotion compositions",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kss/types": "0.0.1",
+    "@remotion/bundler": "4.0.531",
+    "@remotion/cli": "4.0.531",
+    "@remotion/google-fonts": "4.0.531",
+    "@remotion/media-parser": "4.0.531",
+    "@remotion/renderer": "4.0.531",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.531",
+    "zod": "4.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.0"
+  }
+}

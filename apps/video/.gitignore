@@ -1,0 +1,12 @@
+node_modules
+out
+cache
+data
+public/brand
+public/narration
+assets/music/*.mp3
+assets/music/*.wav
+assets/music/*.m4a
+.env
+.env.local
+*.tsbuildinfo
