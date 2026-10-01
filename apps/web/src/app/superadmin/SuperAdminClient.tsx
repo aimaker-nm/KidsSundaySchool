@@ -11,7 +11,7 @@ const AGE_COLORS: Record<string, string> = {
   "13-19": "bg-purple-700",
 };
 
-type Tab = "churches" | "lessons" | "resets" | "settings";
+type Tab = "churches" | "lessons" | "resets" | "admins" | "settings";
 
 /* Workbook section schema (mirrors WorkbookSection in @kss/types) — used to validate the editor's JSON. */
 const WORKBOOK_KINDS = ["trace", "match", "draw", "colour", "fill", "checklist", "prayer", "reflect", "write"];
@@ -309,6 +309,13 @@ export default function SuperAdminClient() {
   const [pfOk,  setPfOk]  = useState("");
   const [pfLoading, setPfLoading] = useState(false);
 
+  // Super admins (all have equal powers)
+  const [admins, setAdmins] = useState<{ id: string; name: string; email: string; createdAt: string; isYou: boolean }[]>([]);
+  const [showAddAdmin, setShowAddAdmin] = useState(false);
+  const [af, setAf] = useState({ name: "", email: "", password: "" });
+  const [afErr, setAfErr] = useState("");
+  const [afLoading, setAfLoading] = useState(false);
+
   // Login form
   const [email, setEmail] = useState("");
   const [pass, setPass]   = useState("");
@@ -439,6 +446,41 @@ export default function SuperAdminClient() {
     } finally {
       setSettingUp(false);
     }
+  }
+
+  async function fetchAdmins() {
+    const r = await saFetch(`/superadmin/data/admins`);
+    if (r.ok) setAdmins(await r.json());
+  }
+
+  async function addAdmin(e: React.FormEvent) {
+    e.preventDefault(); setAfErr("");
+    if (af.password.length < 8) { setAfErr("Password must be at least 8 characters"); return; }
+    setAfLoading(true);
+    try {
+      const r = await saFetch(`/superadmin/data/admins`, { method: "POST", body: JSON.stringify(af) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setAfErr(d.error ?? `Failed (${r.status})`); return; }
+      setShowAddAdmin(false); setAf({ name: "", email: "", password: "" });
+      fetchAdmins(); setSaveFeedback(`${d.name} added as super admin ✓`);
+      setTimeout(() => setSaveFeedback(""), 3000);
+    } catch { setAfErr("Network error"); }
+    finally { setAfLoading(false); }
+  }
+
+  async function removeAdmin(a: { id: string; name: string; email: string }) {
+    if (!confirm(`Remove ${a.name} (${a.email}) as a super admin? They will be signed out immediately.`)) return;
+    try {
+      const r = await saFetch(`/superadmin/data/admins/${encodeURIComponent(a.id)}`, { method: "DELETE" });
+      if (r.ok) { setSaveFeedback(`${a.name} removed`); setTimeout(() => setSaveFeedback(""), 3000); }
+      else if (r.status !== 401) {
+        const d = await r.json().catch(() => ({}));
+        setSaveFeedback(`Remove failed — ${d.error ?? r.status}`); setTimeout(() => setSaveFeedback(""), 4000);
+      }
+    } catch {
+      setSaveFeedback("Remove failed — network error"); setTimeout(() => setSaveFeedback(""), 4000);
+    }
+    fetchAdmins();
   }
 
   async function fetchChurches() {
@@ -628,12 +670,12 @@ export default function SuperAdminClient() {
 
       {/* Tabs */}
       <div className="bg-slate-900 border-b border-slate-800 px-6 flex gap-2">
-        {(["churches","lessons","resets","settings"] as Tab[]).map((t, i) => (
-          <button key={t} onClick={() => { setTab(t); if (t === "resets") fetchResetRequests(); }}
+        {(["churches","lessons","resets","admins","settings"] as Tab[]).map((t, i) => (
+          <button key={t} onClick={() => { setTab(t); if (t === "resets") fetchResetRequests(); if (t === "admins") fetchAdmins(); }}
             className={`py-3 px-4 text-sm font-bold transition border-b-2 relative ${
               tab === t ? "border-indigo-500 text-indigo-400" : "border-transparent text-slate-500 hover:text-slate-300"
             }`}>
-            {["🏛 Churches", "📚 Lessons", "🔑 Resets", "⚙️ Settings"][i]}
+            {["🏛 Churches", "📚 Lessons", "🔑 Resets", "🛡 Admins", "⚙️ Settings"][i]}
             {i === 2 && resetRequests.length > 0 && (
               <span className="absolute -top-0.5 -right-1 w-4 h-4 bg-red-500 rounded-full text-white text-xs flex items-center justify-center font-black">
                 {resetRequests.length}
@@ -845,6 +887,77 @@ export default function SuperAdminClient() {
           </div>
         )}
 
+        {/* ── SUPER ADMINS ── */}
+        {tab === "admins" && (
+          <div>
+            <div className="flex items-center justify-between mb-5 gap-3">
+              <div>
+                <h2 className="text-white font-black text-xl">Super Admins</h2>
+                <p className="text-slate-400 text-sm mt-0.5">Everyone listed here has full, equal access to this panel.</p>
+              </div>
+              <div className="flex gap-2 flex-shrink-0">
+                <button onClick={fetchAdmins}
+                  className="text-xs font-bold text-slate-400 hover:text-white bg-slate-800 px-3 py-2 rounded-xl transition">
+                  ↻ Refresh
+                </button>
+                <button onClick={() => { setShowAddAdmin(true); setAfErr(""); }}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm px-4 py-2 rounded-xl transition">
+                  + Add super admin
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-slate-800">
+                    {["Name", "Email", "Added", ""].map((h, i) => (
+                      <th key={i} className="text-left px-5 py-3 text-xs font-black text-slate-500 uppercase tracking-wider">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800">
+                  {admins.length === 0 ? (
+                    <tr><td colSpan={4} className="py-12 text-center text-slate-600 text-sm">Loading…</td></tr>
+                  ) : admins.map((a) => {
+                    const onlyOne = admins.length <= 1;
+                    return (
+                      <tr key={a.id} className="hover:bg-slate-800 transition">
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-black text-sm flex-shrink-0">
+                              {a.name?.[0]?.toUpperCase() ?? "?"}
+                            </div>
+                            <p className="text-white font-bold text-sm">{a.name}</p>
+                            {a.isYou && <Badge label="You" color="bg-indigo-700" />}
+                          </div>
+                        </td>
+                        <td className="px-5 py-4 text-slate-300 text-sm">{a.email}</td>
+                        <td className="px-5 py-4 text-slate-500 text-xs">{a.createdAt?.split("T")[0]?.split(" ")[0]}</td>
+                        <td className="px-5 py-4 text-right">
+                          {!a.isYou && (
+                            <button
+                              onClick={() => removeAdmin(a)}
+                              disabled={onlyOne}
+                              title={onlyOne ? "At least one super admin must remain" : `Remove ${a.name}`}
+                              className="text-xs font-bold text-red-400 hover:text-red-300 border border-red-800 hover:border-red-600 disabled:opacity-40 disabled:cursor-not-allowed px-3 py-1.5 rounded-lg transition">
+                              Remove
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <p className="text-slate-600 text-xs mt-4 text-center">
+              🔒 You can't remove your own account. A removed super admin is signed out immediately.
+            </p>
+          </div>
+        )}
+
         {/* ── SETTINGS ── */}
         {tab === "settings" && (
           <div className="max-w-lg">
@@ -951,6 +1064,53 @@ export default function SuperAdminClient() {
                 <button type="submit" disabled={wfLoading}
                   className="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black py-2.5 rounded-xl text-sm transition">
                   {wfLoading ? "Creating…" : "Create Week"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add super admin modal */}
+      {showAddAdmin && (
+        <div className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-label="Add super admin" className="bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md border border-slate-700">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700">
+              <h2 className="text-white font-black text-lg">Add Super Admin</h2>
+              <button onClick={() => setShowAddAdmin(false)} aria-label="Close" className="text-slate-500 hover:text-white text-xl font-bold">✕</button>
+            </div>
+            <form onSubmit={addAdmin} className="p-6 space-y-4">
+              <p className="text-slate-400 text-xs bg-slate-800 rounded-xl px-4 py-3">
+                The new super admin gets full, equal access to this panel — including adding and removing other super admins.
+              </p>
+              <div>
+                <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Name</label>
+                <input value={af.name} onChange={(e) => setAf(f => ({...f, name: e.target.value}))}
+                  placeholder="Full name" required
+                  className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Email</label>
+                <input type="email" value={af.email} onChange={(e) => setAf(f => ({...f, email: e.target.value}))}
+                  placeholder="name@email.com" required
+                  className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Temporary Password</label>
+                <input type="text" value={af.password} onChange={(e) => setAf(f => ({...f, password: e.target.value}))}
+                  placeholder="Min 8 characters" required minLength={8} autoComplete="off" spellCheck={false}
+                  className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 font-mono outline-none transition" />
+                <p className="text-xs text-slate-500 mt-1.5">Share it privately; they can change it in Profile after signing in.</p>
+              </div>
+              {afErr && <p className="text-red-400 text-sm bg-red-900 bg-opacity-30 rounded-xl px-4 py-2">{afErr}</p>}
+              <div className="flex gap-3 pt-1">
+                <button type="button" onClick={() => setShowAddAdmin(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-600 text-sm font-bold text-slate-400 hover:text-white transition">
+                  Cancel
+                </button>
+                <button type="submit" disabled={afLoading}
+                  className="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black py-2.5 rounded-xl text-sm transition">
+                  {afLoading ? "Adding…" : "Add Super Admin"}
                 </button>
               </div>
             </form>

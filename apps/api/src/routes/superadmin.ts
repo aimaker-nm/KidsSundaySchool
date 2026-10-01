@@ -7,8 +7,10 @@ import {
   getSuperAdminByEmail, countSuperAdmins, createSuperAdmin,
   getAllChurchesWithStats, getAllLessons, getAllWeeks,
   getLessonByWeekAndAgeGroup, updateLesson, createWeekWithLessons,
-  deleteChurchCascade,
+  deleteChurchCascade, listSuperAdmins, deleteSuperAdmin,
 } from "@kss/db";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const superAdminRoutes = new Hono<AppEnv>();
 
@@ -177,6 +179,50 @@ superAdminRoutes.put("/data/profile", async (c) => {
 
   const updated = await c.env.DB.prepare("SELECT id, name, email FROM super_admins WHERE id = ?").bind(id).first();
   return c.json({ success: true, ...updated });
+});
+
+/* ── Super admins: list / add / remove (every super admin has the same full powers) ── */
+superAdminRoutes.get("/data/admins", async (c) => {
+  const me = c.get("teacherId");
+  const res = await listSuperAdmins(c.env.DB);
+  return c.json((res.results ?? []).map((a) => ({
+    id: a.id, name: a.name, email: a.email, createdAt: a.created_at, isYou: a.id === me,
+  })));
+});
+
+superAdminRoutes.post("/data/admins", async (c) => {
+  const body = await c.req.json<{ name?: string; email?: string; password?: string }>().catch(() => ({} as any));
+  const name  = typeof body.name  === "string" ? body.name.trim() : "";
+  const email = typeof body.email === "string" ? body.email.toLowerCase().trim() : "";
+  if (!name) return c.json({ error: "Name is required" }, 400);
+  if (!EMAIL_RE.test(email)) return c.json({ error: "A valid email is required" }, 400);
+  const pwErr = passwordError(body.password);
+  if (pwErr) return c.json({ error: pwErr }, 400);
+
+  if (await getSuperAdminByEmail(c.env.DB, email)) {
+    return c.json({ error: "A super admin with that email already exists" }, 409);
+  }
+  const passwordHash = await hashPassword(body.password as string);
+  let id: string;
+  try {
+    id = await createSuperAdmin(c.env.DB, { name, email, passwordHash });
+  } catch (err: any) {
+    // Lost a race with a concurrent add of the same email (UNIQUE constraint).
+    if (String(err?.message ?? err).includes("UNIQUE")) {
+      return c.json({ error: "A super admin with that email already exists" }, 409);
+    }
+    throw err;
+  }
+  return c.json({ id, name, email }, 201);
+});
+
+superAdminRoutes.delete("/data/admins/:id", async (c) => {
+  const id = c.req.param("id");
+  if (id === c.get("teacherId")) return c.json({ error: "You can't remove your own account" }, 400);
+  const result = await deleteSuperAdmin(c.env.DB, id);
+  if (result === "not_found") return c.json({ error: "Super admin not found" }, 404);
+  if (result === "last") return c.json({ error: "At least one super admin must remain" }, 400);
+  return c.json({ success: true });
 });
 
 /* Delete a church and all its data */

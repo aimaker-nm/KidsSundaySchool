@@ -703,3 +703,27 @@ export async function getCompletionsByChurch(db: D1Database, churchId: string, f
     .bind(churchId, from, to)
     .all<{ student_id: string; week_id: number }>();
 }
+
+/* ─── Super admin management (all super admins have equal powers) ─── */
+
+/** Every super admin, oldest first. Never selects password_hash. */
+export async function listSuperAdmins(db: D1Database) {
+  return db
+    .prepare("SELECT id, name, email, created_at FROM super_admins ORDER BY created_at, email")
+    .all<{ id: string; name: string; email: string; created_at: string }>();
+}
+
+/**
+ * Delete a super admin, but only if at least one other would remain. The count guard is part of
+ * the same statement, so two concurrent removals can never leave the table empty.
+ * Returns "deleted", "last" (refused: it is the only one left) or "not_found".
+ */
+export async function deleteSuperAdmin(db: D1Database, id: string): Promise<"deleted" | "last" | "not_found"> {
+  const res = await db
+    .prepare("DELETE FROM super_admins WHERE id = ? AND (SELECT COUNT(*) FROM super_admins) > 1")
+    .bind(id)
+    .run();
+  if ((res.meta?.changes ?? 0) > 0) return "deleted";
+  const exists = await db.prepare("SELECT 1 AS ok FROM super_admins WHERE id = ?").bind(id).first();
+  return exists ? "last" : "not_found";
+}
