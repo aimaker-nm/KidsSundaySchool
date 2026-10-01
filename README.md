@@ -4,7 +4,7 @@ Kids Sunday-school curriculum platform at [thegrowingdisciples.com](https://theg
 A church registers, gets its own subdomain (`https://<slug>.thegrowingdisciples.com`), adds classes,
 teachers and students, and parents open their child's weekly lesson (teaching, video, workbook)
 through a magic link, no password. Teachers mark attendance and lesson completion; church admins
-see reports; a single super admin owns the curriculum (weeks and per-age-group lessons).
+see reports; super admins (all with equal powers) own the curriculum (weeks and per-age-group lessons).
 
 Brand: "Sunrise Storybook" — see [`design/brand-kit.md`](design/brand-kit.md).
 
