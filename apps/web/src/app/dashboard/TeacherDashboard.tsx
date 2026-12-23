@@ -25,6 +25,8 @@ const weekStorageKey = (teacherId: string) => `kss_teacher_week_${teacherId}`;
 const latestWeekId = (weeks: any[]): number | null =>
   weeks.length ? Math.max(...weeks.map((w: any) => Number(w.id))) : null;
 
+/* Roster entries from GET /teacher/students: { id, name, age_group, class_id, completed_weeks }.
+   No parent contact details are sent to teachers. */
 /* Completion state is keyed "weekId:studentId". Seeded from the server (each roster
    entry carries `completed_weeks: number[]`) and updated optimistically on mark. */
 const completionKey = (weekId: number, studentId: string) => `${weekId}:${studentId}`;
@@ -145,7 +147,7 @@ function HomeTab({ me, students, weeks, weekId, onWeekChange, onOpenTab }: {
   return (
     <div className="space-y-4">
       {/* Greeting card in the class's age tint with its mascot */}
-      <div className={`rounded-ld shadow-ld text-white p-5 flex items-end gap-3 ${tone?.solid ?? "bg-ld-primary"}`}>
+      <div className={`rounded-ld shadow-ld text-white p-5 flex items-end gap-3 ${tone?.deep ?? "bg-ld-primary"}`}>
         <div className="flex-1 min-w-0 pb-1">
           <p className="text-[11px] font-extrabold uppercase tracking-[.1em] opacity-90">Welcome back</p>
           <h1 className="font-display font-bold text-[26px] md:text-[30px] leading-tight mt-1 truncate">{me?.name}</h1>
@@ -232,13 +234,11 @@ function StudentsView({ me, students, weeks, weekId, onWeekChange, completed, on
               return (
                 <Card key={s.id} padding={false} className="p-4">
                   <div className="flex items-start gap-3">
-                    <span aria-hidden="true" className={`w-10 h-10 rounded-full grid place-items-center font-extrabold text-white flex-none ${tone?.solid ?? "bg-ld-primary"}`}>
+                    <span aria-hidden="true" className={`w-10 h-10 rounded-full grid place-items-center font-extrabold text-white flex-none ${tone?.deep ?? "bg-ld-primary"}`}>
                       {initialsOf(s.name)}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap"><h4 className="font-display font-semibold text-base truncate">{s.name}</h4><AgeBadge value={s.age_group} /></div>
-                      <p className="text-xs text-[#6B5E85] font-semibold truncate">{s.parent_name || "—"}</p>
-                      <p className="text-xs text-[#6B5E85] font-semibold truncate">{s.parent_email || "—"}</p>
                     </div>
                   </div>
                   {me?.classId && weekId != null && (

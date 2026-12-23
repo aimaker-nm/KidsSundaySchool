@@ -36,7 +36,7 @@ export default function TeachingClient() {
         verse={lesson.memoryVerse} verseRef={lesson.memoryVerseRef}
       />
       <main className="mx-auto w-full max-w-6xl px-4 md:px-7 py-5 md:py-6 flex-1">
-        <TeachingSection lesson={lesson} age={age} />
+        <TeachingSection lesson={lesson} age={age} workbookHref={withToken(`${basePath}/workbook`, childToken)} />
       </main>
       <LessonFooter />
     </div>

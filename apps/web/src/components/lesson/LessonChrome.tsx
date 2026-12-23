@@ -61,18 +61,18 @@ export function LessonHeader({
           <span className="block text-[10px] sm:text-xs font-extrabold tracking-[.06em] opacity-75 flex-shrink-0">WEEK {weekId}</span>
           <span className="block truncate font-display font-semibold text-sm sm:text-[17px] leading-tight">{title}</span>
         </div>
-        <span className={`${A.solid} text-white text-[11px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap flex-shrink-0`}>
+        <span className={`${A.deep} text-white text-[11px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap flex-shrink-0`}>
           Ages {A.label}{className ? <span className="hidden sm:inline"> · {className}</span> : null}
         </span>
         <nav aria-label="Lesson sections" className="hidden md:flex items-center gap-1.5">
           {sections.map((s) => chip(s, false))}
         </nav>
         {printHref ? (
-          <a href={printHref} target="_blank" rel="noopener noreferrer" className={printCls}>
+          <a href={printHref} target="_blank" rel="noopener noreferrer" aria-label="Print workbook (opens in a new tab)" className={printCls}>
             <Icon name="print" className="w-3.5 h-3.5" /><span className="hidden sm:inline">Print</span>
           </a>
         ) : onPrint ? (
-          <button type="button" onClick={onPrint} className={printCls}>
+          <button type="button" onClick={onPrint} aria-label="Print workbook" className={printCls}>
             <Icon name="print" className="w-3.5 h-3.5" /><span className="hidden sm:inline">Print</span>
           </button>
         ) : null}

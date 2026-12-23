@@ -42,6 +42,8 @@ export function ageUi(age: string) {
     /** "5–9" (en dash) for display. */
     label: key.replace("-", "–"),
     solid: c.solid,
+    /** Darker tint for solid fills behind white text (>= 4.5:1). */
+    deep: c.deep,
     soft: c.soft,
     text: c.text,
     border: BORDER[key],

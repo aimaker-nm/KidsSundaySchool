@@ -5,11 +5,11 @@ type BadgeColor = "purple" | "green" | "orange" | "blue" | "pink" | "gray" | "re
 
 const badgeColors: Record<BadgeColor, string> = {
   purple: "bg-ld-primary text-white",
-  green:  "bg-ld-age-5-9 text-white",
-  orange: "bg-ld-age-0-4 text-white",
-  blue:   "bg-ld-age-10-12 text-white",
-  pink:   "bg-ld-age-13-19 text-white",
-  gray:   "bg-[#8C81A3] text-white",
+  green:  "bg-ld-age-5-9-deep text-white",
+  orange: "bg-ld-age-0-4-deep text-white",
+  blue:   "bg-ld-age-10-12-deep text-white",
+  pink:   "bg-ld-age-13-19-deep text-white",
+  gray:   "bg-[#6B5E85] text-white",
   red:    "bg-red-600 text-white",
   new:    "bg-ld-accent text-ld-text",
   warn:   "bg-ld-age-0-4-soft text-[#9A4B00]",
@@ -25,12 +25,12 @@ export function Badge({ children, color = "gray", className = "" }: { children: 
   );
 }
 
-/** Solid age tint with white text; the only place a tint is used as a fill (brand kit). */
+/** Solid age tint with white text; uses the `-deep` tint so small white text stays >= 4.5:1. */
 export function AgeBadge({ value, className = "" }: { value?: string; className?: string }) {
   if (!value) return null;
   const c = ageColors[value as keyof typeof ageColors];
   return (
-    <span className={`${c?.solid ?? "bg-[#8C81A3]"} text-white inline-flex items-center text-[11px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap leading-none ${className}`}>
+    <span className={`${c?.deep ?? "bg-[#6B5E85]"} text-white inline-flex items-center text-[11px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap leading-none ${className}`}>
       Ages {value}
     </span>
   );

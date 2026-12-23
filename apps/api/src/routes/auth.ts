@@ -6,6 +6,7 @@ import { sendEmail, resetLinkEmail } from "../lib/email";
 import { hashPassword, verifyPassword, isLegacyHash, passwordError } from "../lib/password";
 import { appUrl } from "../lib/url";
 import { rateLimit } from "../lib/ratelimit";
+import { isEmail, filled } from "../lib/validate";
 
 export const authRoutes = new Hono<AppEnv>();
 
@@ -21,7 +22,8 @@ authRoutes.post("/register", rateLimit({ limit: 10, windowMs: 60_000 }), async (
   const body = await c.req.json<{ name: string; church: string; email: string; password: string }>();
   const { name, church, email, password } = body;
 
-  if (!name || !church || !email || !password) return c.json({ error: "All fields are required" }, 400);
+  if (!filled(name) || !filled(church) || !filled(email) || !password) return c.json({ error: "All fields are required" }, 400);
+  if (!isEmail(email)) return c.json({ error: "Enter a valid email" }, 400);
   const pwErr = passwordError(password);
   if (pwErr) return c.json({ error: pwErr }, 400);
 
@@ -95,10 +97,8 @@ authRoutes.post("/forgot-password", rateLimit({ limit: 10, windowMs: 60_000 }), 
       "Reset your Growing Disciples password",
       resetLinkEmail(teacher.name, resetLink),
     );
-    if (!sent) {
-      console.error("reset-link email failed for teacher", teacher.id);
-      return c.json({ error: "We couldn't send the reset email right now. Please try again later." }, 502);
-    }
+    // Same response whether or not the send worked, so this endpoint never reveals which emails are registered.
+    if (!sent) console.error("reset-link email failed for teacher", teacher.id);
   }
   return c.json({ message: "If that email is registered, a reset link has been sent." });
 });

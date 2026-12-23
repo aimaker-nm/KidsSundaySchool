@@ -53,6 +53,28 @@ export function loginPath(): string {
   return "/";
 }
 
+/*
+ * Return-to after login. When a logged-out (or expired) user is bounced from a lesson page,
+ * the page they wanted is kept in sessionStorage (same host only) and the church sign-in
+ * form sends them back there instead of to /dashboard.
+ */
+const RETURN_KEY = "kss_return_to";
+
+/** Remember the current page (path + query) to return to after signing in. */
+export function rememberReturnTo(): void {
+  if (typeof window === "undefined") return;
+  try { sessionStorage.setItem(RETURN_KEY, window.location.pathname + window.location.search); } catch { /* storage blocked */ }
+}
+
+/** Read and clear the remembered page. Only same-site relative paths are returned. */
+export function takeReturnTo(): string | null {
+  if (typeof window === "undefined") return null;
+  let v: string | null = null;
+  try { v = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY); } catch { return null; }
+  if (!v || !v.startsWith("/") || v.startsWith("//") || v.startsWith("/\\")) return null;
+  return v;
+}
+
 /* Error messages the API auth middleware returns with 401 (see apps/api/src/middleware/auth.ts). */
 const AUTH_ERRORS = new Set(["Unauthorized", "Session expired", "Invalid token"]);
 
@@ -73,6 +95,7 @@ export function handleUnauthorized(err?: unknown): boolean {
   clearToken();
   if (redirecting) return true;
   redirecting = true;
+  if (window.location.pathname.includes("/lesson/")) rememberReturnTo();
   const target = loginPath();
   if (window.location.pathname === target) window.location.reload();
   else window.location.replace(target);

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Lesson, Student, TeachingExtra, Week, WorkbookPage, WorkbookSection } from "@kss/types";
 import { childApi } from "@/lib/api";
+import { handleUnauthorized, rememberReturnTo } from "@/lib/auth";
 
 /**
  * Shared data loader for the lesson pages (/lesson/[weekId]/[ageGroup]/**).
@@ -211,15 +212,18 @@ export function useLesson(): LessonState {
       return () => { cancelled = true; };
     }
 
-    /* ── teacher (JWT) — unchanged behaviour ── */
+    /* ── teacher (JWT) ── */
     const jwt = localStorage.getItem("kss_token");
-    if (!jwt) { router.push("/"); return; }
+    // Logged out: remember this lesson so the sign-in form can bring the user back here.
+    if (!jwt) { rememberReturnTo(); router.push("/"); return; }
     const headers = { Authorization: `Bearer ${jwt}` };
     Promise.all([
       fetch(`${API}/lesson/${weekId}/${encodeURIComponent(age)}`, { headers }),
       fetch(`${API}/lesson/week/${weekId}`,                        { headers }),
     ]).then(async ([lr, wr]) => {
       if (cancelled) return;
+      // Expired / revoked session: log out like lib/api.ts does instead of showing "Lesson not found".
+      if ((lr.status === 401 || wr.status === 401) && handleUnauthorized()) return;
       if (!lr.ok || !wr.ok) {
         setData({ loading: false, mode: "teacher", childToken: null, lesson: null, week: null, student: null });
         return;

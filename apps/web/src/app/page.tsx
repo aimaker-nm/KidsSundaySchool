@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { Notice } from "@/components/ui/Notice";
 import { IconTick, IconMail } from "@/components/icons";
+import { takeReturnTo } from "@/lib/auth";
 
 /* ─── PRICING CARD (single launch plan — no billing yet) ─── */
 const LAUNCH_FEATURES = [
@@ -131,7 +132,7 @@ function MarketingHome() {
         window.location.href = churchUrl(slug, `/dashboard#token=${encodeURIComponent(data.token)}`);
       } else {
         localStorage.setItem("kss_token", data.token);
-        router.push("/dashboard");
+        router.push(takeReturnTo() ?? "/dashboard");
       }
     } catch (err: any) { setError(err.message); setLoading(false); }
   }

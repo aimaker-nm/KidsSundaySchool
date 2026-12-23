@@ -4,8 +4,8 @@ import SuperAdminClient from "./SuperAdminClient";
 export default function SuperAdminPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <span className="text-slate-400 animate-pulse font-bold">Loading…</span>
+      <div className="min-h-screen bg-ld-bg flex items-center justify-center" role="status" aria-label="Loading">
+        <span className="font-display font-semibold text-ld-primary text-lg animate-pulse">Loading…</span>
       </div>
     }>
       <SuperAdminClient />

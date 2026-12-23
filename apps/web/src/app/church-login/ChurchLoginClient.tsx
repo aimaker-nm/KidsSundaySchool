@@ -10,7 +10,7 @@ import { Mascot } from "@/components/brand/Mascot";
 import { Sunburst, MascotHill, AgeBadgeRow, ValuesStrip } from "@/components/marketing/Sunburst";
 import { IconChurch, IconMail } from "@/components/icons";
 import { api } from "@/lib/api";
-import { setToken } from "@/lib/auth";
+import { setToken, takeReturnTo } from "@/lib/auth";
 import { rootUrl } from "@/lib/subdomain";
 
 export function ChurchLoginClient({ slug }: { slug: string }) {
@@ -38,7 +38,7 @@ export function ChurchLoginClient({ slug }: { slug: string }) {
     try {
       const d = await api.post("/auth/login", { email, password, churchSlug: slug });
       setToken(d.token);
-      router.push("/dashboard");
+      router.push(takeReturnTo() ?? "/dashboard");
     } catch (e: any) { setErr(e.message); setSubmitting(false); }
   }
 

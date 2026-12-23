@@ -81,7 +81,7 @@ export function TeachersTab({ teachers, classes, onChange, openAdd, setOpenAdd }
             return (
               <Card key={t.id} padding={false} className="p-4">
                 <div className="flex items-start gap-3">
-                  <span aria-hidden="true" className={`w-10 h-10 rounded-full grid place-items-center text-sm font-extrabold text-white flex-none ${tone?.solid ?? "bg-ld-primary"}`}>{initialsOf(t.name)}</span>
+                  <span aria-hidden="true" className={`w-10 h-10 rounded-full grid place-items-center text-sm font-extrabold text-white flex-none ${tone?.deep ?? "bg-ld-primary"}`}>{initialsOf(t.name)}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-display font-semibold text-base leading-tight truncate">{t.name}</h3>

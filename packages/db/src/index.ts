@@ -204,6 +204,8 @@ export async function accountExists(
 
 export function slugify(name: string): string {
   return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, "")
     .trim()
@@ -221,7 +223,11 @@ export async function getChurchByName(db: D1Database, name: string) {
 }
 
 export async function getChurchById(db: D1Database, id: string) {
-  return db.prepare("SELECT * FROM churches WHERE id = ?").bind(id).first();
+  return db.prepare(`
+    SELECT ch.*,
+           (SELECT t.name FROM teachers t WHERE t.church_id = ch.id AND t.role = 'admin' ORDER BY t.created_at LIMIT 1) AS admin_name
+    FROM churches ch WHERE ch.id = ?
+  `).bind(id).first();
 }
 
 export async function updateChurch(
@@ -309,6 +315,33 @@ export async function createClass(
 }
 
 /**
+ * Create a class and (optionally) its teacher in one atomic batch, so a failing teacher insert
+ * (e.g. duplicate email) leaves no class behind. The teacher is linked via teachers.class_id.
+ */
+export async function createClassWithTeacher(
+  db: D1Database,
+  { churchId, name, ageGroup, teacher }: {
+    churchId: string; name: string; ageGroup: string;
+    teacher?: { name: string; email: string; passwordHash: string };
+  }
+): Promise<{ classId: string; teacherId: string | null }> {
+  const classId = crypto.randomUUID();
+  const teacherId = teacher ? crypto.randomUUID() : null;
+  const stmts = [
+    db.prepare("INSERT INTO classes (id, church_id, name, age_group, class_code) VALUES (?, ?, ?, ?, ?)")
+      .bind(classId, churchId, name, ageGroup, ageGroup.toUpperCase().replace("-", "")),
+  ];
+  if (teacher && teacherId) {
+    stmts.push(
+      db.prepare("INSERT INTO teachers (id, church_id, name, email, password_hash, role, age_group, class_id) VALUES (?, ?, ?, ?, ?, 'teacher', ?, ?)")
+        .bind(teacherId, churchId, teacher.name, teacher.email, teacher.passwordHash, ageGroup, classId),
+    );
+  }
+  await db.batch(stmts);
+  return { classId, teacherId };
+}
+
+/**
  * Delete a class of `churchId` and detach everything that points at it, in one atomic batch:
  * its attendance rows are deleted, students.class_id / teachers.class_id links are cleared
  * (none of these have an FK, so this only prevents orphans). Returns false when the class is
@@ -370,7 +403,7 @@ export async function unassignStudentsFromClass(db: D1Database, classId: string,
 export async function getStudentsByTeacher(db: D1Database, teacherId: string) {
   return db
     .prepare(`
-      SELECT s.* FROM students s
+      SELECT s.id, s.name, s.age_group, s.class_id FROM students s
       JOIN teachers t ON t.class_id = s.class_id
       WHERE t.id = ?
       ORDER BY s.name
@@ -464,10 +497,21 @@ export async function updateStudent(
   if (fields.name        !== undefined) { sets.push("name = ?");         vals.push(fields.name); }
   if (fields.parentName  !== undefined) { sets.push("parent_name = ?");  vals.push(fields.parentName); }
   if (fields.parentEmail !== undefined) { sets.push("parent_email = ?"); vals.push(fields.parentEmail); }
-  if (fields.ageGroup    !== undefined) { sets.push("age_group = ?");    vals.push(fields.ageGroup); }
-  if (sets.length === 0) return;
+  if (fields.ageGroup    !== undefined) {
+    // A new age group moves the student to the church's class for that age (or none). SQLite
+    // evaluates every SET expression against the old row, so the CASE sees the old age_group.
+    sets.push(`class_id = CASE WHEN age_group = ? THEN class_id
+      ELSE (SELECT id FROM classes WHERE church_id = ? AND age_group = ? ORDER BY created_at LIMIT 1) END`);
+    vals.push(fields.ageGroup, churchId, fields.ageGroup);
+    sets.push("age_group = ?");
+    vals.push(fields.ageGroup);
+  }
+  const exists = await db.prepare("SELECT 1 FROM students WHERE id = ? AND church_id = ?").bind(studentId, churchId).first();
+  if (!exists) return false;
+  if (sets.length === 0) return true;
   vals.push(studentId, churchId);
-  return db.prepare(`UPDATE students SET ${sets.join(", ")} WHERE id = ? AND church_id = ?`).bind(...vals).run();
+  await db.prepare(`UPDATE students SET ${sets.join(", ")} WHERE id = ? AND church_id = ?`).bind(...vals).run();
+  return true;
 }
 
 /**

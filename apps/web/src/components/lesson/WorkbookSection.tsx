@@ -20,9 +20,9 @@ export function WorkbookSection({ title, printHref, onPrint, children, barClassN
   const btn = "inline-flex items-center gap-1.5 bg-ld-secondary text-white font-display font-semibold text-xs px-3 py-1.5 rounded-ld-sm shadow-[0_3px_0_#C25F00] hover:brightness-105 active:translate-y-px active:shadow-none whitespace-nowrap flex-shrink-0";
   const label = <><Icon name="print" className="w-3.5 h-3.5" /><span className="hidden sm:inline">Print for class (PDF)</span><span className="sm:hidden">PDF</span></>;
   const action = printHref ? (
-    <a href={printHref} target="_blank" rel="noopener noreferrer" className={btn}>{label}</a>
+    <a href={printHref} target="_blank" rel="noopener noreferrer" aria-label="Print workbook for class as PDF (opens in a new tab)" className={btn}>{label}</a>
   ) : onPrint ? (
-    <button type="button" onClick={onPrint} className={btn}>{label}</button>
+    <button type="button" onClick={onPrint} aria-label="Print workbook for class as PDF" className={btn}>{label}</button>
   ) : undefined;
 
   return (

@@ -39,6 +39,15 @@ function pctClass(n: number, d: number): string {
   return "text-red-600";
 }
 
+type AttendanceWeek = AttendanceReport["classes"][number]["weeks"][number];
+/** A week with no attendance taken is "Not recorded": shown as "—" and left out of averages. */
+const isRecorded = (w: AttendanceWeek) => w.recorded !== false;
+function recordedSums(weeks: AttendanceWeek[]) {
+  let present = 0, total = 0;
+  for (const w of weeks) if (isRecorded(w)) { present += w.present; total += w.total; }
+  return { present, total };
+}
+
 function SectionHead({ title, text, right }: { title: string; text?: string; right?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 p-4 md:p-5 pb-3 md:pb-3">
@@ -92,11 +101,11 @@ export function ReportsTab({ classes }: { classes: Class[] }) {
   const rangeWeeks = attendance?.weeks ?? [];
   const rangeLabel = from != null && to != null ? (from === to ? `Week ${from}` : `Weeks ${from}–${to}`) : "";
 
-  // Overall attendance across the range (sum of present / sum of roster × weeks).
+  // Overall attendance across the range (sum of present / sum of roster × recorded weeks).
   const overall = useMemo(() => {
     if (!attendance) return { present: 0, total: 0 };
     let present = 0, total = 0;
-    for (const cl of attendance.classes) for (const w of cl.weeks) { present += w.present; total += w.total; }
+    for (const cl of attendance.classes) { const t = recordedSums(cl.weeks); present += t.present; total += t.total; }
     return { present, total };
   }, [attendance]);
 
@@ -104,12 +113,11 @@ export function ReportsTab({ classes }: { classes: Class[] }) {
     if (!attendance) return;
     const header = ["Class", "Age group", "Students", ...rangeWeeks.map(w => `Week ${w.id} present`), ...rangeWeeks.map(w => `Week ${w.id} %`), "Average %"];
     const rows = attendance.classes.map(cl => {
-      const sumP = cl.weeks.reduce((s, w) => s + w.present, 0);
-      const sumT = cl.weeks.reduce((s, w) => s + w.total, 0);
+      const { present: sumP, total: sumT } = recordedSums(cl.weeks);
       return [
         cl.className, cl.ageGroup, cl.studentCount,
-        ...cl.weeks.map(w => w.present),
-        ...cl.weeks.map(w => pct(w.present, w.total) ?? ""),
+        ...cl.weeks.map(w => (isRecorded(w) ? w.present : "Not recorded")),
+        ...cl.weeks.map(w => (isRecorded(w) ? pct(w.present, w.total) ?? "" : "")),
         pct(sumP, sumT) ?? "",
       ];
     });
@@ -122,7 +130,7 @@ export function ReportsTab({ classes }: { classes: Class[] }) {
     const header = ["Student", "Class", "Age group", "Weeks present", "Weeks in range", "Attendance %", "Lessons completed", "Completed week ids"];
     const rows = attendance.students.map(s => [
       s.name, s.className ?? "", s.ageGroup,
-      s.presentCount, s.totalWeeks, pct(s.presentCount, s.totalWeeks) ?? "",
+      s.presentCount, s.recordedWeeks ?? s.totalWeeks, pct(s.presentCount, s.recordedWeeks ?? s.totalWeeks) ?? "",
       s.completedWeeks, (byId.get(s.studentId) ?? []).join(" "),
     ]);
     downloadCsv(`attendance-by-student-${rangeLabel.replace(/\s+/g, "-").toLowerCase()}.csv`, [header, ...rows]);
@@ -173,7 +181,7 @@ export function ReportsTab({ classes }: { classes: Class[] }) {
         <>
           {/* Per-class attendance by week */}
           <Card padding={false}>
-            <SectionHead title="Attendance by class" text={`Present / current roster for each week · ${rangeLabel}`} right={csvButton(downloadClassCsv)} />
+            <SectionHead title="Attendance by class" text={`Present / current roster for each week · ${rangeLabel}. Weeks without attendance are not recorded and left out of the average.`} right={csvButton(downloadClassCsv)} />
             <TableScroll>
               <Table>
                 <thead>
@@ -185,8 +193,7 @@ export function ReportsTab({ classes }: { classes: Class[] }) {
                 </thead>
                 <tbody>
                   {attendance.classes.map(cl => {
-                    const sumP = cl.weeks.reduce((s, w) => s + w.present, 0);
-                    const sumT = cl.weeks.reduce((s, w) => s + w.total, 0);
+                    const { present: sumP, total: sumT } = recordedSums(cl.weeks);
                     return (
                       <tr key={cl.classId}>
                         <Td className="pl-4 md:pl-5">
@@ -196,10 +203,15 @@ export function ReportsTab({ classes }: { classes: Class[] }) {
                           </div>
                           <div className="text-xs text-[#6B5E85] font-semibold mt-0.5">{cl.studentCount} student{cl.studentCount === 1 ? "" : "s"}</div>
                         </Td>
-                        {cl.weeks.map(w => (
+                        {cl.weeks.map(w => isRecorded(w) ? (
                           <Td key={w.weekId} className="text-center whitespace-nowrap">
                             <div className={`font-extrabold ${pctClass(w.present, w.total)}`}>{pctLabel(w.present, w.total)}</div>
                             <div className="text-xs text-[#9C92B0] font-semibold">{w.present}/{w.total}</div>
+                          </Td>
+                        ) : (
+                          <Td key={w.weekId} className="text-center whitespace-nowrap bg-ld-bg/60" title="No attendance was taken this week">
+                            <div className="font-extrabold text-[#9C92B0]" aria-hidden="true">—</div>
+                            <div className="text-xs text-[#6B5E85] font-semibold">Not recorded</div>
                           </Td>
                         ))}
                         <Td className="text-center pr-4 md:pr-5">
@@ -273,8 +285,8 @@ export function ReportsTab({ classes }: { classes: Class[] }) {
                         <Td className="whitespace-nowrap">
                           {s.className ? <span className="text-[#256B2A] font-extrabold">{s.className}</span> : <Badge color="warn">Not in a class</Badge>}
                         </Td>
-                        <Td className="text-center whitespace-nowrap font-semibold">{s.presentCount} / {s.totalWeeks}</Td>
-                        <Td className={`text-center whitespace-nowrap font-extrabold ${pctClass(s.presentCount, s.totalWeeks)}`}>{pctLabel(s.presentCount, s.totalWeeks)}</Td>
+                        <Td className="text-center whitespace-nowrap font-semibold">{s.presentCount} / {s.recordedWeeks ?? s.totalWeeks}</Td>
+                        <Td className={`text-center whitespace-nowrap font-extrabold ${pctClass(s.presentCount, s.recordedWeeks ?? s.totalWeeks)}`}>{pctLabel(s.presentCount, s.recordedWeeks ?? s.totalWeeks)}</Td>
                         <Td className="text-center whitespace-nowrap font-semibold pr-4 md:pr-5">{s.completedWeeks} / {s.totalWeeks}</Td>
                       </tr>
                     ))}

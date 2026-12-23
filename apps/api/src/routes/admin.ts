@@ -2,19 +2,21 @@ import { Hono } from "hono";
 import { AppEnv } from "../index";
 import { authMiddleware, adminMiddleware } from "../middleware/auth";
 import {
-  getClassesByChurch, getClassCountByChurch, createClass, deleteClass, getClassById,
+  getClassesByChurch, getClassCountByChurch, createClassWithTeacher, deleteClass, getClassById,
+  getTeacherByEmail,
   getStudentsByChurch, getStudentsByClass, createStudent, assignStudentToClass,
   autoAssignStudentsByAge, deleteStudent, updateStudent,
   createTeacher, deleteTeacher, getTeachersByChurch, linkTeacherToClass,
   updateTeacherPassword,
   getAllWeeks, getAttendanceByClassAndWeek, markAttendance, unmarkAttendance,
-  getChurchById, getChurchByName, updateChurch, slugify,
+  getChurchById, getChurchByName, updateChurch,
   getWeeksInRange, getAttendanceSummaryByChurch, getCompletionSummaryByChurch,
   getStudentReportByChurch, getCompletionsByChurch,
 } from "@kss/db";
 import { hashPassword, passwordError } from "../lib/password";
 import { sendEmail, magicLinkEmail } from "../lib/email";
 import { appUrl } from "../lib/url";
+import { isEmail, isAgeGroup, filled } from "../lib/validate";
 
 export const adminRoutes = new Hono<AppEnv>();
 
@@ -41,17 +43,12 @@ adminRoutes.put("/church", async (c) => {
     return c.json({ error: `A church named "${name.trim()}" is already registered.` }, 409);
   }
 
-  const baseSlug = slugify(name.trim()) || "church";
+  // The slug (subdomain) is kept on rename: changing it would break the church's sign-in URL,
+  // every parent magic link already sent, and the slug inside current sessions.
   const currentChurch = await getChurchById(c.env.DB, churchId) as any;
-  let newSlug = baseSlug;
-  if (currentChurch?.slug !== baseSlug) {
-    // Check if new slug is taken
-    const slugTaken = await c.env.DB.prepare("SELECT id FROM churches WHERE slug = ? AND id != ?").bind(baseSlug, churchId).first();
-    if (slugTaken) newSlug = `${baseSlug}-${churchId.slice(0, 6)}`;
-  }
-
-  await updateChurch(c.env.DB, churchId, name.trim(), newSlug);
-  return c.json({ success: true, name: name.trim(), slug: newSlug });
+  if (!currentChurch) return c.json({ error: "Church not found" }, 404);
+  await updateChurch(c.env.DB, churchId, name.trim(), currentChurch.slug);
+  return c.json({ success: true, name: name.trim(), slug: currentChurch.slug });
 });
 
 /* ══════════ STUDENTS ══════════ */
@@ -65,18 +62,18 @@ adminRoutes.post("/students", async (c) => {
   const { name, parentName, parentEmail, ageGroup } = await c.req.json<{
     name: string; parentName: string; parentEmail: string; ageGroup: string;
   }>();
-  if (!name || !parentName || !parentEmail || !ageGroup) {
+  if (!filled(name) || !filled(parentName) || !filled(parentEmail) || !ageGroup) {
     return c.json({ error: "All fields required" }, 400);
   }
-  if (!["0-4", "5-9", "10-12", "13-19"].includes(ageGroup)) {
-    return c.json({ error: "Invalid age group" }, 400);
-  }
+  if (!isEmail(parentEmail)) return c.json({ error: "Enter a valid parent email" }, 400);
+  if (!isAgeGroup(ageGroup)) return c.json({ error: "Invalid age group" }, 400);
+  const church = await getChurchById(c.env.DB, c.get("churchId")) as any;
   const { id, magicToken } = await createStudent(c.env.DB, {
     churchId: c.get("churchId"),
     name: name.trim(), parentName: parentName.trim(),
     parentEmail: parentEmail.toLowerCase().trim(), ageGroup,
   });
-  const magicLink = `${appUrl(c.env, c.get("slug"))}/child?token=${encodeURIComponent(magicToken)}`;
+  const magicLink = `${appUrl(c.env, church?.slug ?? c.get("slug"))}/child?token=${encodeURIComponent(magicToken)}`;
   const emailSent = await sendEmail(
     c.env.BREVO_API_KEY,
     { email: parentEmail.toLowerCase().trim(), name: parentName.trim() },
@@ -95,7 +92,15 @@ adminRoutes.put("/students/:id", async (c) => {
   const { name, parentName, parentEmail, ageGroup } = await c.req.json<{
     name?: string; parentName?: string; parentEmail?: string; ageGroup?: string;
   }>();
-  await updateStudent(c.env.DB, c.req.param("id"), c.get("churchId"), { name, parentName, parentEmail, ageGroup });
+  for (const [label, v] of [["Name", name], ["Parent name", parentName], ["Parent email", parentEmail]] as const) {
+    if (v !== undefined && !filled(v)) return c.json({ error: `${label} can't be empty` }, 400);
+  }
+  if (parentEmail !== undefined && !isEmail(parentEmail)) return c.json({ error: "Enter a valid parent email" }, 400);
+  if (ageGroup !== undefined && !isAgeGroup(ageGroup)) return c.json({ error: "Invalid age group" }, 400);
+  const ok = await updateStudent(c.env.DB, c.req.param("id"), c.get("churchId"), {
+    name: name?.trim(), parentName: parentName?.trim(), parentEmail: parentEmail?.toLowerCase().trim(), ageGroup,
+  });
+  if (!ok) return c.json({ error: "Student not found" }, 404);
   return c.json({ success: true });
 });
 
@@ -117,7 +122,8 @@ adminRoutes.post("/teachers", async (c) => {
   const { name, email, password, ageGroup, classId } = await c.req.json<{
     name: string; email: string; password: string; ageGroup: string; classId?: string;
   }>();
-  if (!name?.trim() || !email?.trim() || !password) return c.json({ error: "Name, email and password required" }, 400);
+  if (!filled(name) || !filled(email) || !password) return c.json({ error: "Name, email and password required" }, 400);
+  if (!isEmail(email)) return c.json({ error: "Enter a valid email" }, 400);
   const pwErr = passwordError(password);
   if (pwErr) return c.json({ error: pwErr }, 400);
   if (!["0-4", "5-9", "10-12", "13-19"].includes(ageGroup)) return c.json({ error: "Invalid age group" }, 400);
@@ -197,31 +203,35 @@ adminRoutes.post("/classes", async (c) => {
     teacherName?: string; teacherEmail?: string; teacherPassword?: string;
   }>();
 
-  if (!className || !ageGroup) return c.json({ error: "Class name and age group required" }, 400);
-  if (!["0-4", "5-9", "10-12", "13-19"].includes(ageGroup)) return c.json({ error: "Invalid age group" }, 400);
+  if (!filled(className) || !ageGroup) return c.json({ error: "Class name and age group required" }, 400);
+  if (!isAgeGroup(ageGroup)) return c.json({ error: "Invalid age group" }, 400);
 
-  const classId = await createClass(c.env.DB, { churchId, name: className.trim(), ageGroup });
-
-  let teacherId: string | null = null;
-  if (teacherName && teacherEmail && teacherPassword) {
+  // Validate the optional teacher completely before writing anything, then insert class and
+  // teacher in one batch so a failure never leaves a teacherless duplicate class behind.
+  const teacherFields = [teacherName, teacherEmail, teacherPassword];
+  const wantsTeacher = teacherFields.some((v) => v !== undefined && v !== "");
+  let teacher: { name: string; email: string; passwordHash: string } | undefined;
+  if (wantsTeacher) {
+    if (!filled(teacherName) || !filled(teacherEmail) || !teacherPassword) {
+      return c.json({ error: "Teacher name, email and password are all required" }, 400);
+    }
+    if (!isEmail(teacherEmail)) return c.json({ error: "Enter a valid teacher email" }, 400);
     const pwErr = passwordError(teacherPassword, "Teacher password");
     if (pwErr) return c.json({ error: pwErr }, 400);
-    try {
-      const ph = await hashPassword(teacherPassword);
-      teacherId = await createTeacher(c.env.DB, {
-        churchId, name: teacherName.trim(),
-        email: teacherEmail.toLowerCase().trim(), passwordHash: ph, ageGroup,
-      });
-      await linkTeacherToClass(c.env.DB, teacherId, classId, churchId);
-    } catch (err: any) {
-      if (err?.message?.includes("UNIQUE")) {
-        return c.json({ error: "Teacher email already exists" }, 409);
-      }
-      throw err;
-    }
+    const email = teacherEmail.toLowerCase().trim();
+    if (await getTeacherByEmail(c.env.DB, email)) return c.json({ error: "Teacher email already exists" }, 409);
+    teacher = { name: teacherName.trim(), email, passwordHash: await hashPassword(teacherPassword) };
   }
 
-  return c.json({ classId, teacherId, className: className.trim(), ageGroup }, 201);
+  try {
+    const { classId, teacherId } = await createClassWithTeacher(c.env.DB, {
+      churchId, name: className.trim(), ageGroup, teacher,
+    });
+    return c.json({ classId, teacherId, className: className.trim(), ageGroup }, 201);
+  } catch (err: any) {
+    if (err?.message?.includes("UNIQUE")) return c.json({ error: "Teacher email already exists" }, 409);
+    throw err;
+  }
 });
 
 adminRoutes.delete("/classes/:id", async (c) => {
@@ -314,7 +324,7 @@ async function resolveWeekRange(c: any): Promise<
  * GET /admin/reports/attendance?from=<weekId>&to=<weekId>
  * → { from, to, weeks: [{id,title}],
  *     classes:  [{ classId, className, ageGroup, studentCount, weeks: [{ weekId, present, total }] }],
- *     students: [{ studentId, name, ageGroup, classId, className, presentCount, totalWeeks, completedWeeks }] }
+ *     students: [{ studentId, name, ageGroup, classId, className, presentCount, totalWeeks, recordedWeeks, completedWeeks }] }
  * `total` per class/week is the class's current roster size; `totalWeeks` is the number of weeks in range.
  */
 adminRoutes.get("/reports/attendance", async (c) => {
@@ -341,8 +351,18 @@ adminRoutes.get("/reports/attendance", async (c) => {
       weekId: w.id,
       present: present.get(`${cl.id}:${w.id}`) ?? 0,
       total: Number(cl.student_count ?? 0),
+      // Only "present" rows are stored, so a week with nobody marked present is reported as not
+      // recorded (rather than 0%) and the web app leaves it out of averages.
+      recorded: present.has(`${cl.id}:${w.id}`),
     })),
   }));
+
+  // Weeks in range where the class took attendance; a student's attendance % uses this, not totalWeeks.
+  const recordedByClass = new Map<string, number>();
+  for (const key of present.keys()) {
+    const classId = key.slice(0, key.lastIndexOf(":"));
+    recordedByClass.set(classId, (recordedByClass.get(classId) ?? 0) + 1);
+  }
 
   const students = (studentsRes.results ?? []).map((s) => ({
     studentId: s.id,
@@ -352,6 +372,7 @@ adminRoutes.get("/reports/attendance", async (c) => {
     className: s.class_name,
     presentCount: Number(s.present_count ?? 0),
     totalWeeks: weeks.length,
+    recordedWeeks: s.class_id ? recordedByClass.get(s.class_id) ?? 0 : 0,
     completedWeeks: Number(s.completed_count ?? 0),
   }));
 

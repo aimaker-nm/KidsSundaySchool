@@ -1,15 +1,23 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { churchUrl } from "@/lib/subdomain";
+import { churchUrl, churchHostLabel, rootUrl } from "@/lib/subdomain";
+import { AppShell, NavItem, initialsOf } from "@/components/shell/AppShell";
+import { LogoLockup } from "@/components/brand/Logo";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input, Textarea } from "@/components/ui/Input";
+import { AgeBadge, Badge } from "@/components/ui/Badge";
+import { Notice } from "@/components/ui/Notice";
+import { Modal } from "@/components/ui/Modal";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Table, Th, Td, TableScroll } from "@/components/ui/Table";
+import { ageBorderTop } from "@/components/ui/ageStyles";
+import {
+  IconChurch, IconBook, IconKey, IconTeam, IconGear, IconPlus, IconLink, IconLock, IconPlay, IconTrash,
+} from "@/components/icons";
 
 const AGE_GROUPS = ["0-4", "5-9", "10-12", "13-19"];
-const AGE_COLORS: Record<string, string> = {
-  "0-4":   "bg-orange-500",
-  "5-9":   "bg-green-600",
-  "10-12": "bg-blue-600",
-  "13-19": "bg-purple-700",
-};
 
 type Tab = "churches" | "lessons" | "resets" | "admins" | "settings";
 
@@ -21,11 +29,7 @@ const WORKBOOK_REQUIRED: Record<string, [string, "string" | "array"][]> = {
   reflect: [["questions", "array"]], write: [["prompt", "string"]],
 };
 
-function Badge({ label, color }: { label: string; color?: string }) {
-  return (
-    <span className={`${color ?? "bg-slate-600"} text-white text-xs font-black px-2.5 py-1 rounded-full`}>{label}</span>
-  );
-}
+const MUTED = "text-[#6B5E85]";
 
 /* ─── Lesson editor modal ─── */
 function LessonEditor({
@@ -100,198 +104,130 @@ function LessonEditor({
     if (form.song_title || form.song_lyrics) {
       te.song = { ...(lesson.teaching_extra?.song ?? {}), title: form.song_title, lyrics: form.song_lyrics };
     }
-    await onSave({
-      youtube_url:      form.youtube_url.trim() || null,
-      memory_verse:     form.memory_verse,
-      memory_verse_ref: form.memory_verse_ref,
-      life_application: form.life_application,
-      bible_teaching:   form.bible_teaching.split("\n").map((s: string) => s.trim()).filter(Boolean),
-      key_points:       form.key_points.split("\n").map((s: string) => s.trim()).filter(Boolean),
-      workbook: {
-        ...lesson.workbook,
-        activity:   form.workbook_activity,
-        prompt:     form.workbook_prompt,
-        prayerGuide:form.workbook_prayerGuide,
-        sections:   parsed.sections,
-      },
-      teaching_extra: te,
-    });
-    setSaving(false);
+    try {
+      await onSave({
+        youtube_url:      form.youtube_url.trim() || null,
+        memory_verse:     form.memory_verse,
+        memory_verse_ref: form.memory_verse_ref,
+        life_application: form.life_application,
+        bible_teaching:   form.bible_teaching.split("\n").map((s: string) => s.trim()).filter(Boolean),
+        key_points:       form.key_points.split("\n").map((s: string) => s.trim()).filter(Boolean),
+        workbook: {
+          ...lesson.workbook,
+          activity:   form.workbook_activity,
+          prompt:     form.workbook_prompt,
+          prayerGuide:form.workbook_prayerGuide,
+          sections:   parsed.sections,
+        },
+        teaching_extra: te,
+      });
+    } finally {
+      setSaving(false);
+    }
   }
 
-  const inputCls = "w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition placeholder-slate-500";
-  const labelCls = "block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5";
-
-  const tabs: [typeof activeTab, string][] = [["video","🎬 Video"], ["content","📖 Content"], ["workbook","✏️ Workbook"], ["extra","💡 Extras"]];
+  const tabs: [typeof activeTab, string][] = [["video", "Video"], ["content", "Content"], ["workbook", "Workbook"], ["extra", "Extras"]];
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-slate-900 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-slate-700">
-
-        {/* Header */}
-        <div className="flex items-start justify-between px-6 py-4 border-b border-slate-700">
-          <div>
-            <p className="text-xs text-slate-500 uppercase tracking-widest">{weekTitle}</p>
-            <div className="flex items-center gap-2 mt-1">
-              <h2 className="text-white font-black text-lg">Edit Lesson</h2>
-              <Badge label={`Ages ${lesson.age_group}`} color={AGE_COLORS[lesson.age_group]} />
-            </div>
+    <Modal
+      open
+      onClose={onClose}
+      size="lg"
+      eyebrow={weekTitle}
+      title={<span className="inline-flex items-center gap-2 flex-wrap">Edit lesson <AgeBadge value={lesson.age_group} /></span>}
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className={`text-xs font-semibold ${MUTED}`}>Changes are saved immediately to the database.</p>
+          <div className="flex gap-2 ml-auto">
+            <Button variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button onClick={handleSave} loading={saving}>Save changes</Button>
           </div>
-          <button onClick={onClose} className="text-slate-500 hover:text-white text-xl font-bold transition">✕</button>
         </div>
-
-        {/* Tabs */}
-        <div className="flex border-b border-slate-700 px-4">
-          {tabs.map(([t, label]) => (
-            <button key={t} onClick={() => setActiveTab(t)}
-              className={`px-4 py-3 text-xs font-black transition ${
-                activeTab === t ? "border-b-2 border-indigo-500 text-indigo-400" : "text-slate-500 hover:text-slate-300"
-              }`}>
+      }
+    >
+      {/* Section switcher (scrolls sideways on narrow screens) */}
+      <div role="tablist" aria-label="Lesson fields" className="flex gap-1 bg-ld-primary-soft rounded-ld-sm p-1 overflow-x-auto -mt-1 mb-4">
+        {tabs.map(([t, label]) => {
+          const on = activeTab === t;
+          return (
+            <button key={t} type="button" role="tab" aria-selected={on} onClick={() => setActiveTab(t)}
+              className={`flex-1 min-w-max px-3 py-1.5 rounded-[9px] text-[13px] font-display font-semibold whitespace-nowrap transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50
+                ${on ? "bg-ld-primary text-white shadow" : "text-ld-primary hover:bg-white/60"}`}>
               {label}
             </button>
-          ))}
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-
-          {activeTab === "video" && (
-            <>
-              <div>
-                <label className={labelCls}>YouTube Video URL</label>
-                <input value={form.youtube_url} onChange={set("youtube_url")}
-                  placeholder="https://www.youtube.com/watch?v=..."
-                  className={inputCls} />
-                <p className="text-xs text-slate-500 mt-1.5">Paste the full YouTube URL. Leave blank if no video yet.</p>
-              </div>
-              <div>
-                <label className={labelCls}>Video Description</label>
-                <textarea value={form.video_description} onChange={set("video_description")} rows={3}
-                  placeholder="Short description shown below the video..."
-                  className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Think About It (one question per line)</label>
-                <textarea value={form.think_about_it} onChange={set("think_about_it")} rows={4}
-                  placeholder="What did you learn from the video?"
-                  className={inputCls} />
-              </div>
-            </>
-          )}
-
-          {activeTab === "content" && (
-            <>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
-                  <label className={labelCls}>Memory Verse</label>
-                  <input value={form.memory_verse} onChange={set("memory_verse")} className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Reference</label>
-                  <input value={form.memory_verse_ref} onChange={set("memory_verse_ref")} placeholder="John 3:16" className={inputCls} />
-                </div>
-              </div>
-              <div>
-                <label className={labelCls}>Introduction</label>
-                <textarea value={form.intro} onChange={set("intro")} rows={3} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Bible Teaching Points (one per line)</label>
-                <textarea value={form.bible_teaching} onChange={set("bible_teaching")} rows={4}
-                  placeholder="God loves us&#10;Jesus died for us&#10;We can trust God"
-                  className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Key Points (one per line)</label>
-                <textarea value={form.key_points} onChange={set("key_points")} rows={3} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Life Application</label>
-                <textarea value={form.life_application} onChange={set("life_application")} rows={3} className={inputCls} />
-              </div>
-            </>
-          )}
-
-          {activeTab === "workbook" && (
-            <>
-              <div>
-                <label className={labelCls}>Activity Title</label>
-                <input value={form.workbook_activity} onChange={set("workbook_activity")} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Activity Prompt / Instructions</label>
-                <textarea value={form.workbook_prompt} onChange={set("workbook_prompt")} rows={3} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Prayer Guide</label>
-                <textarea value={form.workbook_prayerGuide} onChange={set("workbook_prayerGuide")} rows={3} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Workbook Sections (JSON)</label>
-                <textarea value={form.workbook_sections} onChange={(e) => { setSectionsError(null); set("workbook_sections")(e); }}
-                  rows={12} spellCheck={false}
-                  placeholder={'[\n  { "kind": "draw", "title": "Draw", "prompt": "Draw a time you obeyed." },\n  { "kind": "prayer", "text": "Dear God, ..." }\n]'}
-                  className={`${inputCls} font-mono text-xs ${sectionsError ? "border-red-500" : ""}`} />
-                {sectionsError
-                  ? <p className="text-xs text-red-400 mt-1.5 font-semibold">{sectionsError}</p>
-                  : <p className="text-xs text-slate-500 mt-1.5">
-                      Array of sections rendered on the workbook page, in order. Kinds: {WORKBOOK_KINDS.join(", ")}.
-                      Leave empty to use the age-group default built from the fields above.
-                    </p>}
-              </div>
-              <div>
-                <label className={labelCls}>Activity Note (shown in Teaching Outline)</label>
-                <input value={form.activity_note} onChange={set("activity_note")} className={inputCls} />
-              </div>
-            </>
-          )}
-
-          {activeTab === "extra" && (
-            <>
-              <div>
-                <label className={labelCls}>Confession</label>
-                <textarea value={form.confession} onChange={set("confession")} rows={2} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Closing Prayer</label>
-                <textarea value={form.closing_prayer} onChange={set("closing_prayer")} rows={3} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Song Title</label>
-                <input value={form.song_title} onChange={set("song_title")} placeholder="Leave blank if no song" className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Song Lyrics (use parentheses for chorus lines)</label>
-                <textarea value={form.song_lyrics} onChange={set("song_lyrics")} rows={8}
-                  placeholder="(Chorus)&#10;God is good&#10;All the time"
-                  className={inputCls} />
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-700 flex items-center justify-between">
-          <p className="text-xs text-slate-500">Changes are saved immediately to the database.</p>
-          <div className="flex gap-3">
-            <button onClick={onClose}
-              className="px-4 py-2 rounded-xl text-sm font-bold text-slate-400 hover:text-white transition">
-              Cancel
-            </button>
-            <button onClick={handleSave} disabled={saving}
-              className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black px-5 py-2 rounded-xl text-sm transition">
-              {saving ? "Saving…" : "Save Changes"}
-            </button>
-          </div>
-        </div>
+          );
+        })}
       </div>
-    </div>
+
+      <div className="space-y-4">
+        {activeTab === "video" && (
+          <>
+            <div>
+              <Input label="YouTube video URL" value={form.youtube_url} onChange={set("youtube_url")} placeholder="https://www.youtube.com/watch?v=..." />
+              <p className={`text-xs font-semibold mt-1.5 ${MUTED}`}>Paste the full YouTube URL. Leave blank if there is no video yet.</p>
+            </div>
+            <Textarea label="Video description" value={form.video_description} onChange={set("video_description")} rows={3}
+              placeholder="Short description shown below the video..." />
+            <Textarea label="Think about it (one question per line)" value={form.think_about_it} onChange={set("think_about_it")} rows={4}
+              placeholder="What did you learn from the video?" />
+          </>
+        )}
+
+        {activeTab === "content" && (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <Input label="Memory verse" value={form.memory_verse} onChange={set("memory_verse")} />
+              </div>
+              <Input label="Reference" value={form.memory_verse_ref} onChange={set("memory_verse_ref")} placeholder="John 3:16" />
+            </div>
+            <Textarea label="Introduction" value={form.intro} onChange={set("intro")} rows={3} />
+            <Textarea label="Bible teaching points (one per line)" value={form.bible_teaching} onChange={set("bible_teaching")} rows={4}
+              placeholder={"God loves us\nJesus died for us\nWe can trust God"} />
+            <Textarea label="Key points (one per line)" value={form.key_points} onChange={set("key_points")} rows={3} />
+            <Textarea label="Life application" value={form.life_application} onChange={set("life_application")} rows={3} />
+          </>
+        )}
+
+        {activeTab === "workbook" && (
+          <>
+            <Input label="Activity title" value={form.workbook_activity} onChange={set("workbook_activity")} />
+            <Textarea label="Activity prompt / instructions" value={form.workbook_prompt} onChange={set("workbook_prompt")} rows={3} />
+            <Textarea label="Prayer guide" value={form.workbook_prayerGuide} onChange={set("workbook_prayerGuide")} rows={3} />
+            <div>
+              <Textarea label="Workbook sections (JSON)" value={form.workbook_sections}
+                onChange={(e) => { setSectionsError(null); set("workbook_sections")(e); }}
+                rows={12} spellCheck={false}
+                aria-invalid={sectionsError ? true : undefined}
+                placeholder={'[\n  { "kind": "draw", "title": "Draw", "prompt": "Draw a time you obeyed." },\n  { "kind": "prayer", "text": "Dear God, ..." }\n]'}
+                className={`font-mono text-xs ${sectionsError ? "!border-red-400" : ""}`} />
+              {sectionsError
+                ? <p role="alert" className="text-xs text-red-600 mt-1.5 font-semibold">{sectionsError}</p>
+                : <p className={`text-xs font-semibold mt-1.5 ${MUTED}`}>
+                    Array of sections rendered on the workbook page, in order. Kinds: {WORKBOOK_KINDS.join(", ")}.
+                    Leave empty to use the age-group default built from the fields above.
+                  </p>}
+            </div>
+            <Input label="Activity note (shown in the teaching outline)" value={form.activity_note} onChange={set("activity_note")} />
+          </>
+        )}
+
+        {activeTab === "extra" && (
+          <>
+            <Textarea label="Confession" value={form.confession} onChange={set("confession")} rows={2} />
+            <Textarea label="Closing prayer" value={form.closing_prayer} onChange={set("closing_prayer")} rows={3} />
+            <Input label="Song title" value={form.song_title} onChange={set("song_title")} placeholder="Leave blank if no song" />
+            <Textarea label="Song lyrics (use parentheses for chorus lines)" value={form.song_lyrics} onChange={set("song_lyrics")} rows={8}
+              placeholder={"(Chorus)\nGod is good\nAll the time"} />
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }
 
 /* ─── Main super admin client ─── */
 export default function SuperAdminClient() {
-  const searchParams = useSearchParams();
   const api = process.env.NEXT_PUBLIC_API_URL;
 
   const [authed, setAuthed] = useState(false);
@@ -311,6 +247,7 @@ export default function SuperAdminClient() {
 
   // Super admins (all have equal powers)
   const [admins, setAdmins] = useState<{ id: string; name: string; email: string; createdAt: string; isYou: boolean }[]>([]);
+  const [adminsLoaded, setAdminsLoaded] = useState(false);
   const [showAddAdmin, setShowAddAdmin] = useState(false);
   const [af, setAf] = useState({ name: "", email: "", password: "" });
   const [afErr, setAfErr] = useState("");
@@ -337,13 +274,20 @@ export default function SuperAdminClient() {
   const [lessons,  setLessons]  = useState<any[]>([]);
   const [editLesson, setEditLesson] = useState<any>(null);
   const [editWeekTitle, setEditWeekTitle] = useState("");
-  const [saveFeedback, setSaveFeedback] = useState("");
+  const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const tok = () => localStorage.getItem("kss_sa_token") ?? "";
+
+  function flash(text: string, kind: "ok" | "err" = "ok") {
+    setFeedback({ kind, text });
+    setTimeout(() => setFeedback(f => (f?.text === text ? null : f)), kind === "ok" ? 3000 : 5000);
+  }
 
   function logout(message?: string) {
     localStorage.removeItem("kss_sa_token");
     setAuthed(false);
+    setPf({ name: "", email: "", currentPassword: "", newPassword: "", confirmPassword: "" });
+    setAdmins([]); setAdminsLoaded(false);
     if (message) setLoginErr(message);
   }
 
@@ -357,8 +301,8 @@ export default function SuperAdminClient() {
       headers: { ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}), Authorization: `Bearer ${tok()}` },
     });
     if (r.status === 401) {
-      let msg = "Session expired — please sign in again.";
-      try { const d = await r.clone().json(); if (d?.error) msg = `${d.error} — please sign in again.`; } catch {}
+      let msg = "Session expired. Please sign in again.";
+      try { const d = await r.clone().json(); if (d?.error) msg = `${d.error}. Please sign in again.`; } catch {}
       logout(msg);
     }
     return r;
@@ -368,7 +312,7 @@ export default function SuperAdminClient() {
     const t = localStorage.getItem("kss_sa_token");
     if (t) {
       try {
-        const p = JSON.parse(atob(t.split(".")[1]));
+        const p = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
         if (p.role === "superadmin" && p.exp > Math.floor(Date.now() / 1000)) {
           setAuthed(true); return;
         }
@@ -380,6 +324,7 @@ export default function SuperAdminClient() {
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(`check failed: ${r.status}`))))
       .then((d: any) => setSetupMode(d?.needsSetup === true))
       .catch(() => setSetupMode(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function fetchResetRequests() {
@@ -387,9 +332,26 @@ export default function SuperAdminClient() {
     if (r.ok) setResetRequests(await r.json());
   }
 
+  /**
+   * Loads the super admin list. The entry with `isYou` also fills the Settings profile when it is
+   * empty, so Name / Email show after a reload (a restored token carries no name).
+   */
+  async function fetchAdmins() {
+    try {
+      const r = await saFetch(`/superadmin/data/admins`);
+      if (!r.ok) return;
+      const list: typeof admins = await r.json();
+      setAdmins(Array.isArray(list) ? list : []);
+      const you = Array.isArray(list) ? list.find(a => a.isYou) : undefined;
+      if (you) setPf(f => ({ ...f, name: f.name || you.name || "", email: f.email || you.email || "" }));
+    } catch { /* network error: keep what we have */ }
+    finally { setAdminsLoaded(true); }
+  }
+
   useEffect(() => {
     if (!authed) return;
-    fetchChurches(); fetchLessons(); fetchResetRequests();
+    fetchChurches(); fetchLessons(); fetchResetRequests(); fetchAdmins();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authed]);
 
   async function doLogin(e: React.FormEvent) {
@@ -405,7 +367,7 @@ export default function SuperAdminClient() {
       setPf(f => ({ ...f, name: d.name ?? "", email: d.email ?? "" }));
       setAuthed(true);
     } catch {
-      setLoginErr("Network error — check your connection.");
+      setLoginErr("Network error. Check your connection.");
     } finally {
       setLoggingIn(false);
     }
@@ -432,8 +394,8 @@ export default function SuperAdminClient() {
           return;
         }
         if (r.status === 403 && /invalid setup secret/i.test(msg)) { setSetupErr("Invalid setup secret. It must match the SETUP_SECRET set on the API."); return; }
-        if (r.status === 403 && /not enabled/i.test(msg)) { setSetupErr("Setup is not enabled on this server — set the SETUP_SECRET on the API (wrangler secret) and try again."); return; }
-        if (r.status === 429) { setSetupErr("Too many attempts — wait a minute and try again."); return; }
+        if (r.status === 403 && /not enabled/i.test(msg)) { setSetupErr("Setup is not enabled on this server. Set the SETUP_SECRET on the API (wrangler secret) and try again."); return; }
+        if (r.status === 429) { setSetupErr("Too many attempts. Wait a minute and try again."); return; }
         setSetupErr(msg);
         return;
       }
@@ -442,15 +404,10 @@ export default function SuperAdminClient() {
       setSetupSecret("");
       setAuthed(true);
     } catch {
-      setSetupErr("Network error — check your connection.");
+      setSetupErr("Network error. Check your connection.");
     } finally {
       setSettingUp(false);
     }
-  }
-
-  async function fetchAdmins() {
-    const r = await saFetch(`/superadmin/data/admins`);
-    if (r.ok) setAdmins(await r.json());
   }
 
   async function addAdmin(e: React.FormEvent) {
@@ -462,8 +419,7 @@ export default function SuperAdminClient() {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setAfErr(d.error ?? `Failed (${r.status})`); return; }
       setShowAddAdmin(false); setAf({ name: "", email: "", password: "" });
-      fetchAdmins(); setSaveFeedback(`${d.name} added as super admin ✓`);
-      setTimeout(() => setSaveFeedback(""), 3000);
+      fetchAdmins(); flash(`${d.name} added as super admin`);
     } catch { setAfErr("Network error"); }
     finally { setAfLoading(false); }
   }
@@ -472,15 +428,24 @@ export default function SuperAdminClient() {
     if (!confirm(`Remove ${a.name} (${a.email}) as a super admin? They will be signed out immediately.`)) return;
     try {
       const r = await saFetch(`/superadmin/data/admins/${encodeURIComponent(a.id)}`, { method: "DELETE" });
-      if (r.ok) { setSaveFeedback(`${a.name} removed`); setTimeout(() => setSaveFeedback(""), 3000); }
+      if (r.ok) flash(`${a.name} removed`);
       else if (r.status !== 401) {
         const d = await r.json().catch(() => ({}));
-        setSaveFeedback(`Remove failed — ${d.error ?? r.status}`); setTimeout(() => setSaveFeedback(""), 4000);
+        flash(`Remove failed: ${d.error ?? r.status}`, "err");
       }
     } catch {
-      setSaveFeedback("Remove failed — network error"); setTimeout(() => setSaveFeedback(""), 4000);
+      flash("Remove failed: network error", "err");
     }
     fetchAdmins();
+  }
+
+  async function deleteChurch(ch: any) {
+    if (!confirm(`Delete "${ch.name}" and ALL its data (teachers, students, classes)? This cannot be undone.`)) return;
+    try {
+      const r = await saFetch(`/superadmin/data/churches/${ch.id}`, { method: "DELETE" });
+      if (r.ok) { flash(`"${ch.name}" deleted`); fetchChurches(); }
+      else if (r.status !== 401) { const d = await r.json().catch(() => ({})); flash(`Delete failed: ${d.error ?? r.status}`, "err"); }
+    } catch { flash("Delete failed: network error", "err"); }
   }
 
   async function fetchChurches() {
@@ -502,7 +467,7 @@ export default function SuperAdminClient() {
     if (!r.ok) return;
     const data = await r.json();
     const week = weeks.find((w: any) => w.id === weekId);
-    setEditWeekTitle(week ? `Week ${weekId} — ${week.title}` : `Week ${weekId}`);
+    setEditWeekTitle(week ? `Week ${weekId} · ${week.title}` : `Week ${weekId}`);
     setEditLesson(data);
   }
 
@@ -513,18 +478,15 @@ export default function SuperAdminClient() {
         body: JSON.stringify(data),
       });
       if (r.ok) {
-        setSaveFeedback("Saved ✓");
-        setTimeout(() => setSaveFeedback(""), 3000);
+        flash("Lesson saved");
         setEditLesson(null);
         fetchLessons();
-      } else {
+      } else if (r.status !== 401) {
         const d = await r.json().catch(() => ({}));
-        setSaveFeedback(`Save failed — ${d.error ?? r.status}`);
-        setTimeout(() => setSaveFeedback(""), 4000);
+        flash(`Save failed: ${d.error ?? r.status}`, "err");
       }
     } catch {
-      setSaveFeedback("Save failed — network error");
-      setTimeout(() => setSaveFeedback(""), 4000);
+      flash("Save failed: network error", "err");
     }
   }
 
@@ -538,8 +500,7 @@ export default function SuperAdminClient() {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setWfErr(d.error ?? "Failed"); return; }
       setShowAddWeek(false); setWf({ title: "", theme: "", bigTruth: "" });
-      fetchLessons(); setSaveFeedback(`Week ${d.weekId} created ✓`);
-      setTimeout(() => setSaveFeedback(""), 3000);
+      fetchLessons(); flash(`Week ${d.weekId} created`);
     } catch { setWfErr("Network error"); }
     finally { setWfLoading(false); }
   }
@@ -563,7 +524,7 @@ export default function SuperAdminClient() {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setPfErr(d.error ?? "Failed"); return; }
-      setPfOk("Profile updated successfully!");
+      setPfOk("Profile updated.");
       setPf(f => ({ ...f, name: d.name ?? f.name, email: d.email ?? f.email, currentPassword: "", newPassword: "", confirmPassword: "" }));
       setTimeout(() => setPfOk(""), 3000);
     } catch { setPfErr("Network error"); }
@@ -573,550 +534,382 @@ export default function SuperAdminClient() {
   /* ── Not logged in ── */
   if (!authed) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+      <main className="min-h-screen bg-ld-bg text-ld-text font-body flex items-center justify-center p-4">
         <div className="w-full max-w-md">
-          {/* Logo area */}
-          <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-900">
-              <span className="text-3xl">⚙️</span>
-            </div>
-            <h1 className="text-white font-black text-2xl">The Growing Disciples</h1>
-            <p className="text-slate-400 text-sm mt-1">Super Admin Portal</p>
+          <div className="text-center mb-6">
+            <LogoLockup className="h-14 w-auto mx-auto" />
+            <p className={`text-sm font-bold mt-2 ${MUTED}`}>Super admin portal</p>
           </div>
 
-          <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-            <div className="bg-indigo-600 px-6 py-3">
-              <p className="text-white font-black text-sm uppercase tracking-widest">
-                {setupMode ? "🔧 First-Time Setup" : "🔐 Admin Sign In"}
-              </p>
+          <Card padding={false} className="overflow-hidden">
+            <div className="bg-ld-primary px-5 py-3 flex items-center gap-2 text-white">
+              <IconLock className="w-4 h-4" />
+              <h1 className="font-display font-semibold text-[15px]">{setupMode ? "First-time setup" : "Admin sign in"}</h1>
             </div>
 
-            <div className="p-6">
+            <div className="p-5">
               {setupMode ? (
-                <form onSubmit={doSetup} className="space-y-4">
-                  <p className="text-slate-400 text-xs bg-slate-800 rounded-xl px-4 py-3">
+                <form onSubmit={doSetup} className="space-y-3">
+                  <Notice kind="info">
                     No super admin exists yet. Create the first one. You will need the setup secret
-                    (<code className="text-slate-300">SETUP_SECRET</code>) configured on the API.
-                  </p>
-                  {[
-                    ["Your Name", setupName, setSetupName, "text", "Admin Name", undefined],
-                    ["Email", setupEmail, setSetupEmail, "email", "admin@littledisciples.app", undefined],
-                    ["Password (min 8 characters)", setupPass, setSetupPass, "password", "••••••••", 8],
-                    ["Setup secret", setupSecret, setSetupSecret, "password", "Value of SETUP_SECRET on the API", undefined],
-                  ].map(([label, val, setter, type, ph, minLen]: any) => (
-                    <div key={label}>
-                      <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">{label}</label>
-                      <input type={type} value={val} onChange={(e) => setter(e.target.value)}
-                        placeholder={ph} required minLength={minLen} autoComplete={type === "password" ? "off" : undefined}
-                        className="w-full bg-slate-800 border border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-white text-sm outline-none transition" />
-                    </div>
-                  ))}
-                  {setupErr && <p className="text-red-400 text-sm bg-red-900 bg-opacity-30 rounded-xl px-4 py-2">{setupErr}</p>}
-                  <button type="submit" disabled={settingUp}
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black py-3 rounded-xl transition">
-                    {settingUp ? "Creating…" : "Create Super Admin →"}
-                  </button>
+                    (<code className="font-mono">SETUP_SECRET</code>) configured on the API.
+                  </Notice>
+                  <Input label="Your name" value={setupName} onChange={e => setSetupName(e.target.value)} placeholder="Admin name" required autoComplete="name" />
+                  <Input label="Email" type="email" value={setupEmail} onChange={e => setSetupEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" />
+                  <Input label="Password (min 8 characters)" type="password" value={setupPass} onChange={e => setSetupPass(e.target.value)} placeholder="••••••••" required minLength={8} autoComplete="new-password" />
+                  <Input label="Setup secret" type="password" value={setupSecret} onChange={e => setSetupSecret(e.target.value)} placeholder="Value of SETUP_SECRET on the API" required autoComplete="off" />
+                  {setupErr && <Notice kind="err">{setupErr}</Notice>}
+                  <Button type="submit" size="lg" loading={settingUp} className="w-full">Create super admin</Button>
                 </form>
               ) : (
-                <form onSubmit={doLogin} className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Email</label>
-                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                      placeholder="admin@littledisciples.app" required
-                      className="w-full bg-slate-800 border border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-white text-sm outline-none transition" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Password</label>
-                    <input type="password" value={pass} onChange={(e) => setPass(e.target.value)}
-                      placeholder="••••••••" required
-                      className="w-full bg-slate-800 border border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-3 text-white text-sm outline-none transition" />
-                  </div>
-                  {loginErr && <p className="text-red-400 text-sm bg-red-900 bg-opacity-30 rounded-xl px-4 py-2">{loginErr}</p>}
-                  <button type="submit" disabled={loggingIn}
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black py-3 rounded-xl transition">
-                    {loggingIn ? "Signing in…" : "Sign In →"}
-                  </button>
+                <form onSubmit={doLogin} className="space-y-3">
+                  <Input label="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" />
+                  <Input label="Password" type="password" value={pass} onChange={e => setPass(e.target.value)} placeholder="••••••••" required autoComplete="current-password" />
+                  {loginErr && <Notice kind="err">{loginErr}</Notice>}
+                  <Button type="submit" size="lg" loading={loggingIn} className="w-full">Sign in</Button>
                 </form>
               )}
             </div>
-          </div>
-          <p className="text-center text-slate-600 text-xs mt-6">The Growing Disciples Platform Admin</p>
+          </Card>
+          <p className={`text-center text-xs font-semibold mt-5 ${MUTED}`}>The Growing Disciples platform admin</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   /* ── Dashboard ── */
+  function navigate(t: Tab) {
+    setTab(t);
+    if (t === "resets") fetchResetRequests();
+    if (t === "admins") fetchAdmins();
+  }
+
+  const nav: NavItem<Tab>[] = [
+    { id: "churches", label: "Churches", icon: <IconChurch />, badge: churches.length || undefined },
+    { id: "lessons",  label: "Lessons",  icon: <IconBook /> },
+    { id: "resets",   label: "Resets",   icon: <IconKey />, badge: resetRequests.length || undefined },
+    { id: "admins",   label: "Admins",   icon: <IconTeam /> },
+    { id: "settings", label: "Settings", icon: <IconGear /> },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-950 font-sans">
-
-      {/* Top bar */}
-      <header className="bg-slate-900 border-b border-slate-800 px-6 py-3 flex items-center gap-4 sticky top-0 z-10">
-        <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center flex-shrink-0">
-          <span className="text-sm">⚙️</span>
-        </div>
-        <div className="flex-1">
-          <h1 className="text-white font-black text-sm">The Growing Disciples — Platform Admin</h1>
-          <p className="text-slate-500 text-xs">Manage churches, lessons & content</p>
-        </div>
-        {saveFeedback && (
-          <span className="text-green-400 text-xs font-bold bg-green-900 bg-opacity-30 px-3 py-1.5 rounded-xl">{saveFeedback}</span>
+    <AppShell
+      nav={nav}
+      active={tab}
+      onNavigate={navigate}
+      church="Platform"
+      role="Super admin"
+      userName={pf.name || null}
+      userEmail={pf.email || null}
+      onSignOut={() => logout()}
+    >
+      <div className="space-y-4">
+        {feedback && (
+          <Notice kind={feedback.kind} onClose={() => setFeedback(null)}>{feedback.text}</Notice>
         )}
-        <button onClick={() => logout()}
-          className="text-xs font-bold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-xl transition">
-          Sign out
-        </button>
-      </header>
-
-      {/* Tabs */}
-      <div className="bg-slate-900 border-b border-slate-800 px-6 flex gap-2">
-        {(["churches","lessons","resets","admins","settings"] as Tab[]).map((t, i) => (
-          <button key={t} onClick={() => { setTab(t); if (t === "resets") fetchResetRequests(); if (t === "admins") fetchAdmins(); }}
-            className={`py-3 px-4 text-sm font-bold transition border-b-2 relative ${
-              tab === t ? "border-indigo-500 text-indigo-400" : "border-transparent text-slate-500 hover:text-slate-300"
-            }`}>
-            {["🏛 Churches", "📚 Lessons", "🔑 Resets", "🛡 Admins", "⚙️ Settings"][i]}
-            {i === 2 && resetRequests.length > 0 && (
-              <span className="absolute -top-0.5 -right-1 w-4 h-4 bg-red-500 rounded-full text-white text-xs flex items-center justify-center font-black">
-                {resetRequests.length}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-
-      <main className="p-6 max-w-6xl mx-auto">
 
         {/* ── CHURCHES ── */}
         {tab === "churches" && (
-          <div>
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h2 className="text-white font-black text-xl">Registered Churches</h2>
-                <p className="text-slate-400 text-sm mt-0.5">{churches.length} churches using The Growing Disciples</p>
-              </div>
-              <button onClick={fetchChurches}
-                className="text-xs font-bold text-slate-400 hover:text-white bg-slate-800 px-3 py-2 rounded-xl transition">
-                ↻ Refresh
-              </button>
-            </div>
-
-            <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-slate-800">
-                    {["Church", "Admin / Pastor", "Classes", "Teachers", "Students", "Joined", ""].map((h, i) => (
-                      <th key={i} className="text-left px-5 py-3 text-xs font-black text-slate-500 uppercase tracking-wider">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800">
-                  {churches.length === 0 ? (
-                    <tr><td colSpan={7} className="py-12 text-center text-slate-600 text-sm">No churches registered yet.</td></tr>
-                  ) : churches.map((ch: any) => (
-                    <tr key={ch.id} className="hover:bg-slate-800 transition">
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-black text-sm flex-shrink-0">
-                            {ch.name?.[0]?.toUpperCase()}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-white font-bold text-sm">{ch.name}</p>
-                            {/* Slug + subdomain link — only rendered when GET /superadmin/data/churches includes `slug` */}
-                            {ch.slug && (
-                              <a href={churchUrl(ch.slug)} target="_blank" rel="noopener noreferrer"
-                                className="text-indigo-400 hover:text-indigo-300 text-xs font-mono truncate block">
-                                {ch.slug}.thegrowingdisciples.com ↗
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <p className="text-slate-300 text-sm font-semibold">{ch.admin_name ?? "—"}</p>
-                        <p className="text-slate-500 text-xs">{ch.admin_email ?? "—"}</p>
-                      </td>
-                      <td className="px-5 py-4"><span className="text-white font-black text-base">{ch.class_count ?? 0}</span></td>
-                      <td className="px-5 py-4"><span className="text-white font-black text-base">{ch.teacher_count ?? 0}</span></td>
-                      <td className="px-5 py-4"><span className="text-white font-black text-base">{ch.student_count ?? 0}</span></td>
-                      <td className="px-5 py-4 text-slate-500 text-xs">{ch.created_at?.split("T")[0] ?? ch.created_at?.split(" ")[0]}</td>
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          onClick={async () => {
-                            if (!confirm(`Delete "${ch.name}" and ALL its data (teachers, students, classes)? This cannot be undone.`)) return;
-                            const r = await saFetch(`/superadmin/data/churches/${ch.id}`, { method: "DELETE" });
-                            if (r.ok) { setSaveFeedback(`"${ch.name}" deleted`); setTimeout(() => setSaveFeedback(""), 3000); fetchChurches(); }
-                            else { const d = await r.json().catch(() => ({})); setSaveFeedback(`Delete failed — ${d.error ?? r.status}`); setTimeout(() => setSaveFeedback(""), 4000); }
-                          }}
-                          className="text-xs font-bold text-red-400 hover:text-red-300 border border-red-800 hover:border-red-600 px-3 py-1.5 rounded-lg transition">
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <>
+            <PageHeader
+              title="Registered churches"
+              subtitle={`${churches.length} church${churches.length === 1 ? "" : "es"} using The Growing Disciples`}
+              actions={<Button variant="secondary" size="sm" onClick={fetchChurches}>Refresh</Button>}
+            />
+            {churches.length === 0 ? (
+              <EmptyState mascot="10-12" title="No churches registered yet" />
+            ) : (
+              <Card padding={false}>
+                <TableScroll>
+                  <Table className="min-w-[720px]">
+                    <thead>
+                      <tr>
+                        <Th className="pl-4 md:pl-5">Church</Th>
+                        <Th>Admin / pastor</Th>
+                        <Th className="text-center">Classes</Th>
+                        <Th className="text-center">Teachers</Th>
+                        <Th className="text-center">Students</Th>
+                        <Th>Joined</Th>
+                        <Th className="pr-4 md:pr-5"><span className="sr-only">Actions</span></Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {churches.map((ch: any) => (
+                        <tr key={ch.id} className="hover:bg-ld-bg/60">
+                          <Td className="pl-4 md:pl-5">
+                            <div className="flex items-center gap-3">
+                              <span aria-hidden="true" className="w-9 h-9 rounded-ld-sm bg-ld-primary-soft text-ld-primary grid place-items-center font-extrabold text-sm flex-none">
+                                {initialsOf(ch.name, "?")}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="font-extrabold text-ld-text">{ch.name}</p>
+                                {ch.slug && (
+                                  <a href={churchUrl(ch.slug)} target="_blank" rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-xs font-bold text-ld-primary hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50">
+                                    <IconLink className="w-3 h-3" />{churchHostLabel(ch.slug)}
+                                    <span className="sr-only"> (opens in a new tab)</span>
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          </Td>
+                          <Td>
+                            <p className="font-bold">{ch.admin_name ?? "—"}</p>
+                            <p className={`text-xs font-semibold ${MUTED}`}>{ch.admin_email ?? "—"}</p>
+                          </Td>
+                          <Td className="text-center font-display font-semibold text-base">{ch.class_count ?? 0}</Td>
+                          <Td className="text-center font-display font-semibold text-base">{ch.teacher_count ?? 0}</Td>
+                          <Td className="text-center font-display font-semibold text-base">{ch.student_count ?? 0}</Td>
+                          <Td className={`text-xs font-semibold whitespace-nowrap ${MUTED}`}>{ch.created_at?.split("T")[0]?.split(" ")[0]}</Td>
+                          <Td className="pr-4 md:pr-5 text-right">
+                            <Button variant="ghost" size="sm" className="!text-red-700 hover:!bg-red-50" onClick={() => deleteChurch(ch)}>
+                              <IconTrash className="w-3.5 h-3.5" /> Delete
+                            </Button>
+                          </Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </TableScroll>
+              </Card>
+            )}
+          </>
         )}
 
         {/* ── RESET REQUESTS ── */}
         {tab === "resets" && (
-          <div>
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h2 className="text-white font-black text-xl">Password Reset Requests</h2>
-                <p className="text-slate-400 text-sm mt-0.5">
-                  Verify the person's identity, then copy and share the link via a trusted channel (WhatsApp, phone, etc).
-                </p>
-              </div>
-              <button onClick={fetchResetRequests}
-                className="text-xs font-bold text-slate-400 hover:text-white bg-slate-800 px-3 py-2 rounded-xl transition">
-                ↻ Refresh
-              </button>
-            </div>
+          <>
+            <PageHeader
+              title="Password reset requests"
+              subtitle="Verify the person's identity, then copy the link and share it through a trusted channel (WhatsApp, phone, etc.)."
+              actions={<Button variant="secondary" size="sm" onClick={fetchResetRequests}>Refresh</Button>}
+            />
 
             {copiedReset && (
-              <div className="bg-green-900 bg-opacity-40 border border-green-700 rounded-xl px-4 py-3 mb-4 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-green-400 text-xs font-black mb-0.5">✓ Link copied — share it securely with the user</p>
-                  <p className="text-green-300 text-xs font-mono break-all opacity-70">{copiedReset}</p>
-                </div>
-                <button onClick={() => setCopiedReset("")} className="text-green-400 text-sm flex-shrink-0">✕</button>
-              </div>
+              <Notice kind="ok" onClose={() => setCopiedReset("")}>
+                <p className="font-extrabold">Link copied. Share it securely with the user.</p>
+                <p className="text-xs font-mono break-all opacity-80 mt-0.5">{copiedReset}</p>
+              </Notice>
             )}
 
-            <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-              {resetRequests.length === 0 ? (
-                <div className="py-12 text-center">
-                  <p className="text-4xl mb-3">🔑</p>
-                  <p className="text-slate-400 text-sm font-semibold">No pending reset requests</p>
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-800">
+            {resetRequests.length === 0 ? (
+              <EmptyState icon={<span className="w-14 h-14 rounded-full bg-ld-primary-soft text-ld-primary grid place-items-center"><IconKey className="w-7 h-7" /></span>} title="No pending reset requests" />
+            ) : (
+              <Card padding={false}>
+                <ul className="divide-y divide-ld-text/[.07]">
                   {resetRequests.map((r: any) => {
-                    const resetUrl = `${typeof window !== "undefined" ? window.location.origin : "https://thegrowingdisciples.com"}/reset-password?token=${r.token}`;
+                    const resetUrl = `${rootUrl("/reset-password")}?token=${encodeURIComponent(r.token)}`;
                     const expiresIn = Math.max(0, Math.round((r.expires_at - Date.now() / 1000) / 60));
                     return (
-                      <div key={r.id} className="px-6 py-4 flex items-start gap-4">
-                        <div className="w-10 h-10 bg-amber-600 rounded-xl flex items-center justify-center text-white font-black text-base flex-shrink-0">
-                          {r.teacher_name?.[0]?.toUpperCase() ?? "?"}
-                        </div>
+                      <li key={r.id} className="px-4 md:px-5 py-4 flex flex-wrap sm:flex-nowrap items-start gap-3">
+                        <span aria-hidden="true" className="w-10 h-10 rounded-full bg-ld-accent text-ld-text grid place-items-center font-extrabold text-sm flex-none">
+                          {initialsOf(r.teacher_name, "?")}
+                        </span>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-white font-bold text-sm">{r.teacher_name}</p>
-                            <span className={`text-xs font-black px-2 py-0.5 rounded-full ${r.role === "admin" ? "bg-amber-900 text-amber-400" : "bg-slate-700 text-slate-300"}`}>
-                              {r.role === "admin" ? "Church Admin" : "Teacher"}
-                            </span>
+                            <p className="font-extrabold">{r.teacher_name}</p>
+                            <Badge color={r.role === "admin" ? "warn" : "soft"}>{r.role === "admin" ? "Church admin" : "Teacher"}</Badge>
                           </div>
-                          <p className="text-slate-400 text-xs">{r.teacher_email}</p>
-                          <p className="text-slate-500 text-xs mt-0.5">{r.church_name} · Expires in {expiresIn} min</p>
+                          <p className={`text-xs font-semibold break-all ${MUTED}`}>{r.teacher_email}</p>
+                          <p className={`text-xs font-semibold mt-0.5 ${MUTED}`}>{r.church_name} · Expires in {expiresIn} min</p>
                         </div>
-                        <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(resetUrl).catch(() => {});
-                            setCopiedReset(resetUrl);
-                          }}
-                          className="flex-shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs px-4 py-2 rounded-xl transition">
-                          📋 Copy Link
-                        </button>
-                      </div>
+                        <Button size="sm" className="w-full sm:w-auto" onClick={() => {
+                          navigator.clipboard.writeText(resetUrl).catch(() => {});
+                          setCopiedReset(resetUrl);
+                        }}>
+                          <IconLink className="w-3.5 h-3.5" /> Copy link
+                        </Button>
+                      </li>
                     );
                   })}
-                </div>
-              )}
-            </div>
+                </ul>
+              </Card>
+            )}
 
-            <p className="text-slate-600 text-xs mt-4 text-center">
-              🔒 These links are only visible here. Never shared publicly. Links expire after 1 hour.
+            <p className={`text-xs font-semibold text-center ${MUTED}`}>
+              These links are only visible here and are never shared publicly. Links expire after 1 hour.
             </p>
-          </div>
+          </>
         )}
 
         {/* ── LESSONS ── */}
         {tab === "lessons" && (
-          <div>
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h2 className="text-white font-black text-xl">Lesson Content</h2>
-                <p className="text-slate-400 text-sm mt-0.5">Click any cell to edit. Video URLs are highlighted in yellow.</p>
-              </div>
-              <button onClick={() => { setShowAddWeek(true); setWfErr(""); }}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm px-4 py-2 rounded-xl transition">
-                + New Week
-              </button>
-            </div>
+          <>
+            <PageHeader
+              title="Lesson content"
+              subtitle="Pick an age group in any week to edit its lesson."
+              actions={<Button size="sm" onClick={() => { setShowAddWeek(true); setWfErr(""); }}><IconPlus className="w-3.5 h-3.5" /> New week</Button>}
+            />
 
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               {weeks.map((week: any) => (
-                <div key={week.id} className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-                  <div className="bg-slate-800 px-5 py-3 flex items-center gap-3">
-                    <div className="w-8 h-8 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-black text-sm flex-shrink-0">
-                      {week.id}
-                    </div>
-                    <div>
-                      <p className="text-white font-black text-sm">{week.title}</p>
-                      <p className="text-slate-500 text-xs">{week.theme}</p>
+                <Card key={week.id} padding={false} className="overflow-hidden">
+                  <div className="px-4 md:px-5 py-3 flex items-center gap-3 border-b border-ld-text/[.07]">
+                    <span className="w-9 h-9 rounded-ld-sm bg-ld-primary text-white grid place-items-center font-display font-bold text-[15px] flex-none">{week.id}</span>
+                    <div className="min-w-0">
+                      <h3 className="font-display font-semibold text-[17px] leading-tight truncate">{week.title}</h3>
+                      {week.theme && <p className={`text-xs font-semibold truncate ${MUTED}`}>{week.theme}</p>}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-slate-800">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 p-3 md:p-4">
                     {AGE_GROUPS.map((ag) => {
                       const lesson = lessons.find((l: any) => l.week_id === week.id && l.age_group === ag);
                       const hasVideo = !!lesson?.youtube_url;
                       return (
-                        <button key={ag} onClick={() => lesson && openEditor(week.id, ag)}
-                          className="flex flex-col items-start p-4 hover:bg-slate-800 transition text-left group">
-                          <Badge label={`Ages ${ag}`} color={AGE_COLORS[ag]} />
-                          <div className="mt-3 flex items-center gap-2">
-                            <span className={`text-xs font-bold ${hasVideo ? "text-yellow-400" : "text-slate-600"}`}>
-                              {hasVideo ? "🎬 Video set" : "📺 No video"}
-                            </span>
-                          </div>
+                        <button key={ag} type="button" disabled={!lesson} onClick={() => lesson && openEditor(week.id, ag)}
+                          aria-label={`Edit week ${week.id}, ages ${ag}`}
+                          className={`group text-left bg-white rounded-ld-sm border border-ld-text/10 border-t-[5px] ${ageBorderTop[ag]} p-3 transition
+                            hover:shadow-ld hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none
+                            focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50`}>
+                          <AgeBadge value={ag} />
+                          <p className={`mt-2.5 flex items-center gap-1.5 text-xs font-extrabold ${hasVideo ? "text-[#256B2A]" : MUTED}`}>
+                            <IconPlay className="w-3 h-3" /> {hasVideo ? "Video set" : "No video"}
+                          </p>
                           {lesson?.memory_verse_ref && (
-                            <p className="text-slate-500 text-xs mt-1 truncate w-full">{lesson.memory_verse_ref}</p>
+                            <p className={`text-xs font-semibold mt-1 truncate ${MUTED}`}>{lesson.memory_verse_ref}</p>
                           )}
-                          <span className="mt-2 text-indigo-500 text-xs font-bold opacity-0 group-hover:opacity-100 transition">Edit →</span>
+                          <span className="mt-2 block text-xs font-extrabold text-ld-primary opacity-70 group-hover:opacity-100">Edit →</span>
                         </button>
                       );
                     })}
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
-          </div>
+          </>
         )}
 
         {/* ── SUPER ADMINS ── */}
         {tab === "admins" && (
-          <div>
-            <div className="flex items-center justify-between mb-5 gap-3">
-              <div>
-                <h2 className="text-white font-black text-xl">Super Admins</h2>
-                <p className="text-slate-400 text-sm mt-0.5">Everyone listed here has full, equal access to this panel.</p>
-              </div>
-              <div className="flex gap-2 flex-shrink-0">
-                <button onClick={fetchAdmins}
-                  className="text-xs font-bold text-slate-400 hover:text-white bg-slate-800 px-3 py-2 rounded-xl transition">
-                  ↻ Refresh
-                </button>
-                <button onClick={() => { setShowAddAdmin(true); setAfErr(""); }}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm px-4 py-2 rounded-xl transition">
-                  + Add super admin
-                </button>
-              </div>
-            </div>
+          <>
+            <PageHeader
+              title="Super admins"
+              subtitle="Everyone listed here has full, equal access to this panel."
+              actions={<>
+                <Button variant="secondary" size="sm" onClick={fetchAdmins}>Refresh</Button>
+                <Button size="sm" onClick={() => { setShowAddAdmin(true); setAfErr(""); }}><IconPlus className="w-3.5 h-3.5" /> Add super admin</Button>
+              </>}
+            />
 
-            <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-slate-800">
-                    {["Name", "Email", "Added", ""].map((h, i) => (
-                      <th key={i} className="text-left px-5 py-3 text-xs font-black text-slate-500 uppercase tracking-wider">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800">
-                  {admins.length === 0 ? (
-                    <tr><td colSpan={4} className="py-12 text-center text-slate-600 text-sm">Loading…</td></tr>
-                  ) : admins.map((a) => {
-                    const onlyOne = admins.length <= 1;
-                    return (
-                      <tr key={a.id} className="hover:bg-slate-800 transition">
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-black text-sm flex-shrink-0">
-                              {a.name?.[0]?.toUpperCase() ?? "?"}
+            <Card padding={false}>
+              <TableScroll>
+                <Table className="min-w-[560px]">
+                  <thead>
+                    <tr>
+                      <Th className="pl-4 md:pl-5">Name</Th>
+                      <Th>Email</Th>
+                      <Th>Added</Th>
+                      <Th className="pr-4 md:pr-5"><span className="sr-only">Actions</span></Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {admins.length === 0 ? (
+                      <tr><Td colSpan={4} className={`py-10 text-center font-semibold ${MUTED}`}>{adminsLoaded ? "No super admins found." : "Loading…"}</Td></tr>
+                    ) : admins.map((a) => {
+                      const onlyOne = admins.length <= 1;
+                      return (
+                        <tr key={a.id} className="hover:bg-ld-bg/60">
+                          <Td className="pl-4 md:pl-5">
+                            <div className="flex items-center gap-3">
+                              <span aria-hidden="true" className="w-9 h-9 rounded-full bg-ld-accent text-ld-text grid place-items-center font-extrabold text-xs flex-none">
+                                {initialsOf(a.name, "?")}
+                              </span>
+                              <span className="font-extrabold">{a.name}</span>
+                              {a.isYou && <Badge color="soft">You</Badge>}
                             </div>
-                            <p className="text-white font-bold text-sm">{a.name}</p>
-                            {a.isYou && <Badge label="You" color="bg-indigo-700" />}
-                          </div>
-                        </td>
-                        <td className="px-5 py-4 text-slate-300 text-sm">{a.email}</td>
-                        <td className="px-5 py-4 text-slate-500 text-xs">{a.createdAt?.split("T")[0]?.split(" ")[0]}</td>
-                        <td className="px-5 py-4 text-right">
-                          {!a.isYou && (
-                            <button
-                              onClick={() => removeAdmin(a)}
-                              disabled={onlyOne}
-                              title={onlyOne ? "At least one super admin must remain" : `Remove ${a.name}`}
-                              className="text-xs font-bold text-red-400 hover:text-red-300 border border-red-800 hover:border-red-600 disabled:opacity-40 disabled:cursor-not-allowed px-3 py-1.5 rounded-lg transition">
-                              Remove
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          </Td>
+                          <Td className="font-semibold">{a.email}</Td>
+                          <Td className={`text-xs font-semibold whitespace-nowrap ${MUTED}`}>{a.createdAt?.split("T")[0]?.split(" ")[0]}</Td>
+                          <Td className="pr-4 md:pr-5 text-right">
+                            {!a.isYou && (
+                              <Button variant="ghost" size="sm" className="!text-red-700 hover:!bg-red-50"
+                                onClick={() => removeAdmin(a)} disabled={onlyOne}
+                                title={onlyOne ? "At least one super admin must remain" : `Remove ${a.name}`}>
+                                Remove
+                              </Button>
+                            )}
+                          </Td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </Table>
+              </TableScroll>
+            </Card>
 
-            <p className="text-slate-600 text-xs mt-4 text-center">
-              🔒 You can't remove your own account. A removed super admin is signed out immediately.
+            <p className={`text-xs font-semibold text-center ${MUTED}`}>
+              You can&rsquo;t remove your own account. A removed super admin is signed out immediately.
             </p>
-          </div>
+          </>
         )}
 
         {/* ── SETTINGS ── */}
         {tab === "settings" && (
-          <div className="max-w-lg">
-            <div className="mb-5">
-              <h2 className="text-white font-black text-xl">Account Settings</h2>
-              <p className="text-slate-400 text-sm mt-0.5">Update your super admin email, name or password.</p>
-            </div>
-
-            <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-              <div className="bg-slate-800 px-6 py-3">
-                <p className="text-slate-300 text-xs font-black uppercase tracking-widest">Profile</p>
-              </div>
-              <form onSubmit={saveProfile} className="p-6 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Name</label>
-                    <input value={pf.name} onChange={e => setPf(f => ({...f, name: e.target.value}))}
-                      placeholder="Admin name"
-                      className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Email</label>
-                    <input type="email" value={pf.email} onChange={e => setPf(f => ({...f, email: e.target.value}))}
-                      placeholder="admin@email.com"
-                      className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
-                  </div>
+          <>
+            <PageHeader title="Account settings" subtitle="Update your super admin name, email or password." />
+            <Card className="max-w-lg">
+              <form onSubmit={saveProfile} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Input label="Name" value={pf.name} onChange={e => setPf(f => ({ ...f, name: e.target.value }))} placeholder="Admin name" autoComplete="name" />
+                  <Input label="Email" type="email" value={pf.email} onChange={e => setPf(f => ({ ...f, email: e.target.value }))} placeholder="you@example.com" autoComplete="email" />
                 </div>
 
-                <div className="border-t border-slate-700 pt-4">
-                  <p className="text-xs font-black text-slate-500 uppercase tracking-widest mb-3">Change Password (optional)</p>
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Current Password</label>
-                      <input type="password" value={pf.currentPassword} onChange={e => setPf(f => ({...f, currentPassword: e.target.value}))}
-                        placeholder="Required only if changing password"
-                        className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">New Password</label>
-                        <input type="password" value={pf.newPassword} onChange={e => setPf(f => ({...f, newPassword: e.target.value}))}
-                          placeholder="Min 8 characters"
-                          className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Confirm</label>
-                        <input type="password" value={pf.confirmPassword} onChange={e => setPf(f => ({...f, confirmPassword: e.target.value}))}
-                          placeholder="Repeat new password"
-                          className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
-                      </div>
-                    </div>
+                <fieldset className="border-t border-ld-text/10 pt-4 space-y-3">
+                  <legend className={`text-[11px] font-extrabold uppercase tracking-[.08em] pr-2 ${MUTED}`}>Change password (optional)</legend>
+                  <Input label="Current password" type="password" value={pf.currentPassword} onChange={e => setPf(f => ({ ...f, currentPassword: e.target.value }))}
+                    placeholder="Required only if changing password" autoComplete="current-password" />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Input label="New password" type="password" value={pf.newPassword} onChange={e => setPf(f => ({ ...f, newPassword: e.target.value }))}
+                      placeholder="Min 8 characters" autoComplete="new-password" />
+                    <Input label="Confirm" type="password" value={pf.confirmPassword} onChange={e => setPf(f => ({ ...f, confirmPassword: e.target.value }))}
+                      placeholder="Repeat new password" autoComplete="new-password" />
                   </div>
-                </div>
+                </fieldset>
 
-                {pfErr && <p className="text-red-400 text-sm bg-red-900 bg-opacity-30 rounded-xl px-4 py-3">{pfErr}</p>}
-                {pfOk  && <p className="text-green-400 text-sm bg-green-900 bg-opacity-30 rounded-xl px-4 py-3 font-bold">{pfOk}</p>}
+                {pfErr && <Notice kind="err">{pfErr}</Notice>}
+                {pfOk  && <Notice kind="ok">{pfOk}</Notice>}
 
-                <button type="submit" disabled={pfLoading}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black py-3 rounded-xl text-sm transition">
-                  {pfLoading ? "Saving…" : "Save Changes"}
-                </button>
+                <Button type="submit" loading={pfLoading} className="w-full">Save changes</Button>
               </form>
-            </div>
-          </div>
+            </Card>
+          </>
         )}
-      </main>
+      </div>
 
-      {/* Add Week modal */}
-      {showAddWeek && (
-        <div className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md border border-slate-700">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700">
-              <h2 className="text-white font-black text-lg">Add New Week</h2>
-              <button onClick={() => setShowAddWeek(false)} className="text-slate-500 hover:text-white text-xl font-bold">✕</button>
-            </div>
-            <form onSubmit={addWeek} className="p-6 space-y-4">
-              <p className="text-slate-400 text-xs bg-slate-800 rounded-xl px-4 py-3">
-                Creates the week + placeholder lessons for all 4 age groups. Edit lesson content afterwards.
-              </p>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Week Title</label>
-                <input value={wf.title} onChange={(e) => setWf(f => ({...f, title: e.target.value}))}
-                  placeholder="e.g. God's Love Never Fails" required
-                  className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Theme / Scripture Reference</label>
-                <input value={wf.theme} onChange={(e) => setWf(f => ({...f, theme: e.target.value}))}
-                  placeholder="e.g. Romans 8:38-39" required
-                  className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Big Truth (optional)</label>
-                <input value={wf.bigTruth} onChange={(e) => setWf(f => ({...f, bigTruth: e.target.value}))}
-                  placeholder="God's love is unconditional and eternal"
-                  className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
-              </div>
-              {wfErr && <p className="text-red-400 text-sm bg-red-900 bg-opacity-30 rounded-xl px-4 py-2">{wfErr}</p>}
-              <div className="flex gap-3 pt-1">
-                <button type="button" onClick={() => setShowAddWeek(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-600 text-sm font-bold text-slate-400 hover:text-white transition">
-                  Cancel
-                </button>
-                <button type="submit" disabled={wfLoading}
-                  className="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black py-2.5 rounded-xl text-sm transition">
-                  {wfLoading ? "Creating…" : "Create Week"}
-                </button>
-              </div>
-            </form>
+      {/* Add week modal */}
+      <Modal open={showAddWeek} onClose={() => setShowAddWeek(false)} title="Add new week">
+        <form onSubmit={addWeek} className="space-y-3">
+          <Notice kind="info">Creates the week and placeholder lessons for all 4 age groups. Edit the lesson content afterwards.</Notice>
+          <Input label="Week title" value={wf.title} onChange={e => setWf(f => ({ ...f, title: e.target.value }))} placeholder="e.g. God's Love Never Fails" required />
+          <Input label="Theme / scripture reference" value={wf.theme} onChange={e => setWf(f => ({ ...f, theme: e.target.value }))} placeholder="e.g. Romans 8:38-39" required />
+          <Input label="Big truth (optional)" value={wf.bigTruth} onChange={e => setWf(f => ({ ...f, bigTruth: e.target.value }))} placeholder="God's love is unconditional and eternal" />
+          {wfErr && <Notice kind="err">{wfErr}</Notice>}
+          <div className="flex gap-2 pt-1">
+            <Button variant="secondary" className="flex-1" onClick={() => setShowAddWeek(false)}>Cancel</Button>
+            <Button type="submit" className="flex-1" loading={wfLoading}>Create week</Button>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
       {/* Add super admin modal */}
-      {showAddAdmin && (
-        <div className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-label="Add super admin" className="bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md border border-slate-700">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700">
-              <h2 className="text-white font-black text-lg">Add Super Admin</h2>
-              <button onClick={() => setShowAddAdmin(false)} aria-label="Close" className="text-slate-500 hover:text-white text-xl font-bold">✕</button>
-            </div>
-            <form onSubmit={addAdmin} className="p-6 space-y-4">
-              <p className="text-slate-400 text-xs bg-slate-800 rounded-xl px-4 py-3">
-                The new super admin gets full, equal access to this panel — including adding and removing other super admins.
-              </p>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Name</label>
-                <input value={af.name} onChange={(e) => setAf(f => ({...f, name: e.target.value}))}
-                  placeholder="Full name" required
-                  className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Email</label>
-                <input type="email" value={af.email} onChange={(e) => setAf(f => ({...f, email: e.target.value}))}
-                  placeholder="name@email.com" required
-                  className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 outline-none transition" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Temporary Password</label>
-                <input type="text" value={af.password} onChange={(e) => setAf(f => ({...f, password: e.target.value}))}
-                  placeholder="Min 8 characters" required minLength={8} autoComplete="off" spellCheck={false}
-                  className="w-full bg-slate-800 border border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-100 font-mono outline-none transition" />
-                <p className="text-xs text-slate-500 mt-1.5">Share it privately; they can change it in Profile after signing in.</p>
-              </div>
-              {afErr && <p className="text-red-400 text-sm bg-red-900 bg-opacity-30 rounded-xl px-4 py-2">{afErr}</p>}
-              <div className="flex gap-3 pt-1">
-                <button type="button" onClick={() => setShowAddAdmin(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-600 text-sm font-bold text-slate-400 hover:text-white transition">
-                  Cancel
-                </button>
-                <button type="submit" disabled={afLoading}
-                  className="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black py-2.5 rounded-xl text-sm transition">
-                  {afLoading ? "Adding…" : "Add Super Admin"}
-                </button>
-              </div>
-            </form>
+      <Modal open={showAddAdmin} onClose={() => setShowAddAdmin(false)} title="Add super admin">
+        <form onSubmit={addAdmin} className="space-y-3">
+          <Notice kind="warn">The new super admin gets full, equal access to this panel, including adding and removing other super admins.</Notice>
+          <Input label="Name" value={af.name} onChange={e => setAf(f => ({ ...f, name: e.target.value }))} placeholder="Full name" required />
+          <Input label="Email" type="email" value={af.email} onChange={e => setAf(f => ({ ...f, email: e.target.value }))} placeholder="you@example.com" required />
+          <div>
+            <Input label="Temporary password" type="text" value={af.password} onChange={e => setAf(f => ({ ...f, password: e.target.value }))}
+              placeholder="Min 8 characters" required minLength={8} autoComplete="off" spellCheck={false} className="font-mono" />
+            <p className={`text-xs font-semibold mt-1.5 ${MUTED}`}>Share it privately; they can change it in Settings after signing in.</p>
           </div>
-        </div>
-      )}
+          {afErr && <Notice kind="err">{afErr}</Notice>}
+          <div className="flex gap-2 pt-1">
+            <Button variant="secondary" className="flex-1" onClick={() => setShowAddAdmin(false)}>Cancel</Button>
+            <Button type="submit" className="flex-1" loading={afLoading}>Add super admin</Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Lesson editor modal */}
       {editLesson && (
@@ -1127,6 +920,6 @@ export default function SuperAdminClient() {
           onSave={saveLesson}
         />
       )}
-    </div>
+    </AppShell>
   );
 }

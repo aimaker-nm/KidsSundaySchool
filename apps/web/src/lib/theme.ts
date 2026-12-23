@@ -4,19 +4,20 @@
  * values live in src/app/globals.css as --ld-* variables and in design/brand-kit.md.
  */
 
+/** `solid` is the bright tint (bars, borders, accents); `deep` is the darker fill for white text (>= 4.5:1). */
 export const ageColors = {
-  "0-4":   { solid: "bg-ld-age-0-4",   soft: "bg-ld-age-0-4-soft",   text: "text-ld-age-0-4",   ring: "ring-ld-age-0-4/40",   border: "border-ld-age-0-4/40"   },
-  "5-9":   { solid: "bg-ld-age-5-9",   soft: "bg-ld-age-5-9-soft",   text: "text-ld-age-5-9",   ring: "ring-ld-age-5-9/40",   border: "border-ld-age-5-9/40"   },
-  "10-12": { solid: "bg-ld-age-10-12", soft: "bg-ld-age-10-12-soft", text: "text-ld-age-10-12", ring: "ring-ld-age-10-12/40", border: "border-ld-age-10-12/40" },
-  "13-19": { solid: "bg-ld-age-13-19", soft: "bg-ld-age-13-19-soft", text: "text-ld-age-13-19", ring: "ring-ld-age-13-19/40", border: "border-ld-age-13-19/40" },
+  "0-4":   { solid: "bg-ld-age-0-4",   deep: "bg-ld-age-0-4-deep", soft: "bg-ld-age-0-4-soft",   text: "text-ld-age-0-4",   ring: "ring-ld-age-0-4/40",   border: "border-ld-age-0-4/40"   },
+  "5-9":   { solid: "bg-ld-age-5-9",   deep: "bg-ld-age-5-9-deep", soft: "bg-ld-age-5-9-soft",   text: "text-ld-age-5-9",   ring: "ring-ld-age-5-9/40",   border: "border-ld-age-5-9/40"   },
+  "10-12": { solid: "bg-ld-age-10-12", deep: "bg-ld-age-10-12-deep", soft: "bg-ld-age-10-12-soft", text: "text-ld-age-10-12", ring: "ring-ld-age-10-12/40", border: "border-ld-age-10-12/40" },
+  "13-19": { solid: "bg-ld-age-13-19", deep: "bg-ld-age-13-19-deep", soft: "bg-ld-age-13-19-soft", text: "text-ld-age-13-19", ring: "ring-ld-age-13-19/40", border: "border-ld-age-13-19/40" },
 } as const;
 
 /** Raw hex values for the age tints, for inline styles, SVG fills and charts. */
 export const ageHex = {
-  "0-4":   { tint: "#F97316", soft: "#FFEBDD" },
-  "5-9":   { tint: "#4CAF50", soft: "#E3F4E4" },
-  "10-12": { tint: "#2F80ED", soft: "#E1ECFC" },
-  "13-19": { tint: "#E84393", soft: "#FBE1EE" },
+  "0-4":   { tint: "#F97316", deep: "#C2410C", soft: "#FFEBDD" },
+  "5-9":   { tint: "#4CAF50", deep: "#2E7D32", soft: "#E3F4E4" },
+  "10-12": { tint: "#2F80ED", deep: "#1E66D0", soft: "#E1ECFC" },
+  "13-19": { tint: "#E84393", deep: "#C42A78", soft: "#FBE1EE" },
 } as const;
 
 /** Mascot per age group; files live in public/brand/. */

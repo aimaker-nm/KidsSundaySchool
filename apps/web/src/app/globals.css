@@ -17,12 +17,16 @@
   --ld-surface: #FFFFFF;
 
   --ld-age-0-4: #F97316;
+  --ld-age-0-4-deep: #C2410C;
   --ld-age-0-4-soft: #FFEBDD;
   --ld-age-5-9: #4CAF50;
+  --ld-age-5-9-deep: #2E7D32;
   --ld-age-5-9-soft: #E3F4E4;
   --ld-age-10-12: #2F80ED;
+  --ld-age-10-12-deep: #1E66D0;
   --ld-age-10-12-soft: #E1ECFC;
   --ld-age-13-19: #E84393;
+  --ld-age-13-19-deep: #C42A78;
   --ld-age-13-19-soft: #FBE1EE;
 
   --ld-radius: 18px;

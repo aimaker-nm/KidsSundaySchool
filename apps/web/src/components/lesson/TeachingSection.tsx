@@ -3,10 +3,17 @@ import type { Lesson } from "@kss/types";
 import { ageUi } from "./ageUi";
 import { SectionBar, TCard } from "./LessonChrome";
 
-/** Section 1, Teaching: introduction, Bible teaching, key points, application, confession, prayer. */
-export function TeachingSection({ lesson, age }: { lesson: Lesson; age: string }) {
+/* The seeded lessons use "See activity page." as the activity note: that page is the workbook. */
+const ACTIVITY_PAGE_NOTE = /^\s*see (the )?activity page\.?\s*$/i;
+
+/**
+ * Section 1, Teaching: introduction, Bible teaching, key points, application, confession, prayer.
+ * `workbookHref` is where the "See activity page" note links (the workbook section or sub-page).
+ */
+export function TeachingSection({ lesson, age, workbookHref }: { lesson: Lesson; age: string; workbookHref: string }) {
   const A = ageUi(age);
   const ex = lesson.teachingExtra ?? {};
+  const activityIsPointer = !!ex.activityNote && ACTIVITY_PAGE_NOTE.test(ex.activityNote);
   return (
     <section id="teaching" aria-labelledby="teaching-title" className="scroll-mt-28 md:scroll-mt-20">
       <SectionBar n={1} title="Teaching" tone="age" age={age}
@@ -21,7 +28,7 @@ export function TeachingSection({ lesson, age }: { lesson: Lesson; age: string }
             <ol className="mt-1">
               {lesson.bibleTeaching.map((pt, i) => (
                 <li key={i} className="flex items-start gap-2.5 mt-2">
-                  <span className={`w-[22px] h-[22px] rounded-full ${A.solid} text-white grid place-items-center text-xs font-display font-semibold flex-shrink-0`}>{i + 1}</span>
+                  <span className={`w-[22px] h-[22px] rounded-full ${A.deep} text-white grid place-items-center text-xs font-display font-semibold flex-shrink-0`}>{i + 1}</span>
                   <span>{pt}</span>
                 </li>
               ))}
@@ -43,7 +50,13 @@ export function TeachingSection({ lesson, age }: { lesson: Lesson; age: string }
             <TCard tag="Life application" ink={A.ink}>{lesson.lifeApplication}</TCard>
           )}
           {ex.activityNote && (
-            <TCard tag="Activity" ink={A.ink}>{ex.activityNote}</TCard>
+            <TCard tag="Activity" ink={A.ink}>
+              {activityIsPointer ? (
+                <a href={workbookHref} className="font-bold text-ld-primary underline underline-offset-2 hover:text-ld-primary-dark rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50">
+                  See the workbook activity
+                </a>
+              ) : ex.activityNote}
+            </TCard>
           )}
           {ex.confession && (
             <TCard tag="Confession" ink={A.ink} bodyClass={`${A.soft} font-bold italic`}>&ldquo;{ex.confession}&rdquo;</TCard>

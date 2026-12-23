@@ -178,14 +178,14 @@ describe("JWTs of deleted accounts", () => {
 });
 
 describe("GET /teacher/students", () => {
-  it("does not expose magic_token to teachers (parent_email is kept)", async () => {
+  it("returns only whitelisted student fields to teachers (no token, no parent contact)", async () => {
     const { teacherToken, student } = await churchWithActivity("NoToken");
     const r = await get("/teacher/students", { token: teacherToken });
     expect(r.status).toBe(200);
     expect(r.json).toHaveLength(1);
     expect(r.json[0].id).toBe(student.id);
     expect(r.json[0]).not.toHaveProperty("magic_token");
-    expect(typeof r.json[0].parent_email).toBe("string");
+    expect(Object.keys(r.json[0]).sort()).toEqual(["age_group", "class_id", "completed_weeks", "id", "name"]);
     expect(JSON.stringify(r.json)).not.toContain(student.magicToken);
   });
 });

@@ -65,7 +65,7 @@ export default function WorkbookClient() {
           <p className="font-display font-bold text-lg text-ld-text">{week.title}</p>
           {lesson.workbook?.title && <p className="text-sm font-bold text-[#6B5E85]">{lesson.workbook.title}</p>}
         </div>
-        <div className={`${A.solid} text-white px-4 py-1.5 rounded-ld-sm`}>
+        <div className={`${A.deep} text-white px-4 py-1.5 rounded-ld-sm`}>
           <p className="text-sm font-extrabold uppercase">Workbook · Ages {A.label}</p>
         </div>
       </div>

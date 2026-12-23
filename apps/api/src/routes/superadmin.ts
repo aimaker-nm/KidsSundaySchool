@@ -10,7 +10,7 @@ import {
   deleteChurchCascade, listSuperAdmins, deleteSuperAdmin,
 } from "@kss/db";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { EMAIL_RE } from "../lib/validate";
 
 export const superAdminRoutes = new Hono<AppEnv>();
 

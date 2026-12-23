@@ -127,10 +127,12 @@ describe("reports are church-scoped", () => {
     expect(a.json.weeks.map((w: any) => w.id)).toEqual([1, 2, 3]);
     expect(a.json.classes.map((c: any) => c.classId)).toEqual([A.classId]);
     expect(a.json.classes[0].weeks).toEqual([
-      { weekId: 1, present: 1, total: 1 }, { weekId: 2, present: 0, total: 1 }, { weekId: 3, present: 0, total: 1 },
+      { weekId: 1, present: 1, total: 1, recorded: true },
+      { weekId: 2, present: 0, total: 1, recorded: false },
+      { weekId: 3, present: 0, total: 1, recorded: false },
     ]);
     expect(a.json.students).toEqual([
-      expect.objectContaining({ studentId: A.studentId, classId: A.classId, presentCount: 1, totalWeeks: 3 }),
+      expect.objectContaining({ studentId: A.studentId, classId: A.classId, presentCount: 1, totalWeeks: 3, recordedWeeks: 1 }),
     ]);
 
     const b = await get("/admin/reports/attendance?from=1&to=2", { token: B.token });

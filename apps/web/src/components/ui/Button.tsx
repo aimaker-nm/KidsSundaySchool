@@ -9,7 +9,7 @@ const variants: Record<Variant, string> = {
   secondary: "bg-white text-ld-primary border-2 border-ld-primary hover:bg-ld-primary-soft",
   soft:      "bg-ld-primary-soft text-ld-primary hover:bg-[#E3D7F3]",
   accent:    "bg-ld-accent text-ld-text shadow-[0_4px_0_#D9A900] hover:bg-[#FFC81A] active:translate-y-[2px] active:shadow-none",
-  success:   "bg-ld-age-5-9 text-white shadow-[0_4px_0_#2E7D32] hover:bg-[#43A047] active:translate-y-[2px] active:shadow-none",
+  success:   "bg-ld-age-5-9-deep text-white shadow-[0_4px_0_#1F5A24] hover:bg-[#256B2A] active:translate-y-[2px] active:shadow-none",
   dark:      "bg-ld-text text-white hover:bg-[#3E2A66]",
   danger:    "bg-red-600 text-white hover:bg-red-700",
   ghost:     "bg-transparent text-ld-primary hover:bg-ld-primary-soft",

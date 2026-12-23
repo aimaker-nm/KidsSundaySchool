@@ -7,6 +7,7 @@ import { AgeBadge } from "@/components/ui/Badge";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { AttendanceList } from "@/components/ui/AttendanceList";
+import { Notice } from "@/components/ui/Notice";
 import { api } from "@/lib/api";
 
 type Class = { id: string; name: string; age_group: string };
@@ -20,11 +21,12 @@ export function AttendanceTab({ classes }: { classes: Class[] }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loadErr, setLoadErr] = useState("");
+  const [saveErr, setSaveErr] = useState("");
 
   useEffect(() => { api.get("/admin/weeks").then(setWeeks).catch(() => {}); }, []);
   useEffect(() => {
     if (!selectedClass) return;
-    setLoadErr("");
+    setLoadErr(""); setSaveErr("");
     // Both endpoints 404 ("Class not found") when the class isn't in this church; treat that
     // (and any other failure) as an empty roster rather than leaving stale/blank state.
     api.get(`/admin/classes/${selectedClass}/students`)
@@ -41,18 +43,20 @@ export function AttendanceTab({ classes }: { classes: Class[] }) {
       n.has(id) ? n.delete(id) : n.add(id);
       return n;
     });
-    setSaved(false);
+    setSaved(false); setSaveErr("");
   }
 
   async function save() {
     if (!selectedClass) return;
-    setSaving(true); setSaved(false);
+    setSaving(true); setSaved(false); setSaveErr("");
     const presentIds = Array.from(attended);
     const absentIds  = students.filter(s => !attended.has(s.id)).map(s => s.id);
     try {
       await api.post(`/admin/classes/${selectedClass}/attendance`, { weekId: selectedWeek, presentIds, absentIds });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
+    } catch (e: any) {
+      setSaveErr(e?.message || "Could not save attendance. Please try again.");
     } finally { setSaving(false); }
   }
 
@@ -100,6 +104,7 @@ export function AttendanceTab({ classes }: { classes: Class[] }) {
                 <Button onClick={save} loading={saving} className="flex-1 sm:flex-none sm:min-w-[200px]">Save attendance</Button>
                 {saved && <span role="status" className="text-[#256B2A] font-extrabold text-sm">✓ Saved</span>}
               </div>
+              {saveErr && <Notice kind="err" className="mt-3" onClose={() => setSaveErr("")}>{saveErr}</Notice>}
             </>
           )}
         </Card>

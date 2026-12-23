@@ -18,14 +18,25 @@ export default function ChildPage() {
   const [data, setData] = useState<ChildHome | null>(null);
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState<string | null>(null);
+  /** "notFound": bad / missing link (4xx). "failed": network error or 5xx, worth retrying. */
+  const [loadError, setLoadError] = useState<"notFound" | "failed" | null>(null);
+
+  function load(t: string) {
+    setLoading(true); setLoadError(null);
+    childApi.home(t)
+      .then((res) => {
+        if (res.ok) setData(res.data);
+        else { setData(null); setLoadError(res.status >= 500 ? "failed" : "notFound"); }
+      })
+      .catch(() => { setData(null); setLoadError("failed"); })
+      .finally(() => setLoading(false));
+  }
 
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("token");
-    if (!t) { setLoading(false); return; }
+    if (!t) { setLoadError("notFound"); setLoading(false); return; }
     setToken(t);
-    childApi.home(t)
-      .then((res) => { setData(res.ok ? res.data : null); setLoading(false); })
-      .catch(() => setLoading(false));
+    load(t);
   }, []);
 
   /** Every in-app link carries the magic token so the lesson pages can load without a teacher JWT. */
@@ -45,8 +56,23 @@ export default function ChildPage() {
     <main className="min-h-screen bg-ld-bg flex items-center justify-center p-4 font-body">
       <div className="bg-white rounded-ld shadow-ld p-8 max-w-md w-full text-center">
         <img src="/brand/logo-mark.svg" alt="" className="w-12 h-12 mx-auto" />
-        <h1 className="font-display font-bold text-ld-text text-2xl mt-3">Link not found</h1>
-        <p className={`${MUTED} mt-1`}>Ask your teacher for a new link.</p>
+        {loadError === "failed" ? (
+          <>
+            <h1 className="font-display font-bold text-ld-text text-2xl mt-3">Couldn&rsquo;t load, try again</h1>
+            <p className={`${MUTED} mt-1`}>Check your internet connection and try again.</p>
+            {token && (
+              <button type="button" onClick={() => load(token)}
+                className="mt-5 inline-flex items-center justify-center bg-ld-primary text-white font-display font-semibold text-sm px-4 py-2 rounded-ld-sm shadow-ld-btn hover:bg-ld-primary-dark active:translate-y-px active:shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50 focus-visible:ring-offset-2">
+                Try again
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <h1 className="font-display font-bold text-ld-text text-2xl mt-3">Link not found</h1>
+            <p className={`${MUTED} mt-1`}>Ask your teacher for a new link.</p>
+          </>
+        )}
       </div>
     </main>
   );
@@ -87,7 +113,7 @@ export default function ChildPage() {
 
           {/* Greeting card with the mascot */}
           <section aria-label="Welcome"
-            className={`${A.solid} text-white rounded-[24px] shadow-ld px-[18px] pt-[18px] md:p-6 flex items-end md:items-center gap-3 md:gap-[18px] overflow-hidden`}>
+            className={`${A.deep} text-white rounded-[24px] shadow-ld px-[18px] pt-[18px] md:p-6 flex items-end md:items-center gap-3 md:gap-[18px] overflow-hidden`}>
             <div className="flex-1 min-w-0 pb-4 md:pb-0">
               <div className="flex items-center gap-2">
                 <img src="/brand/logo-mark.svg" alt="" className="w-6 h-6 md:w-7 md:h-7 flex-shrink-0" />
@@ -105,7 +131,7 @@ export default function ChildPage() {
           {currentWeek && (
             <section aria-labelledby="this-week" className="bg-white rounded-[22px] md:rounded-[24px] shadow-ld px-4 py-3.5 md:p-5">
               <div className="flex items-center gap-2.5">
-                <span className={`${A.solid} text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full`}>This week</span>
+                <span className={`${A.deep} text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full`}>This week</span>
                 <span className={`${MUTED} text-xs font-bold`}>Week {currentWeek.id}</span>
               </div>
               <h2 id="this-week" className="font-display font-bold text-[22px] md:text-[26px] leading-tight mt-1.5 md:mt-2">{currentWeek.title}</h2>
@@ -125,7 +151,7 @@ export default function ChildPage() {
               {currentLesson?.youtubeUrl && (
                 <BigButton icon="play" sq="bg-ld-secondary" title="Watch video" sub="Story and song" onClick={go("video")} />
               )}
-              <BigButton icon="pen" sq={A.solid} title="Workbook" sub="Fun activity and prayer" onClick={go("workbook")} />
+              <BigButton icon="pen" sq={A.deep} title="Workbook" sub="Fun activity and prayer" onClick={go("workbook")} />
             </nav>
           )}
         </div>
@@ -163,10 +189,9 @@ export default function ChildPage() {
               <p className={`${MUTED} text-sm font-semibold text-center py-5`}>Your first lesson is on its way. Check back soon!</p>
             ) : (
               <ul className="mt-2.5 md:mt-3 grid grid-cols-3 gap-2 list-none p-0 m-0">
-                {tiles.map((t) => (
-                  <li key={t.id} title={t.title || `Week ${t.id}`}
-                    aria-label={`Week ${t.id}${t.title ? `, ${t.title}` : ""}: ${TILE_STATUS[t.state]}`}
-                    className={`aspect-square rounded-2xl flex flex-col items-center justify-center text-center p-1.5 gap-0.5 ${
+                {tiles.map((t) => {
+                  const label = `Week ${t.id}${t.title ? `, ${t.title}` : ""}: ${TILE_STATUS[t.state]}`;
+                  const cls = `aspect-square rounded-2xl flex flex-col items-center justify-center text-center p-1.5 gap-0.5 ${
                       t.state === "done"
                         ? "bg-gradient-to-br from-ld-accent to-ld-secondary text-ld-text shadow-[0_4px_0_#D9A900]"
                         : t.state === "current"
@@ -174,18 +199,34 @@ export default function ChildPage() {
                         : t.state === "past"
                         ? "bg-white border-2 border-[#DED6EA] text-[#6B5E85]"
                         : "bg-white border-2 border-dashed border-[#DED6EA] text-[#9C92B0]"
-                    }`}>
+                    }`;
+                  const inner = (
+                    <>
                     {t.state === "done" && <Icon name="star" className="w-[22px] h-[22px]" />}
                     {t.state === "future" && <Icon name="lock" className="w-[22px] h-[22px]" />}
                     {t.state === "current" && (
-                      <span className={`${A.solid} text-white text-[9.5px] font-extrabold px-2 py-0.5 rounded-full`}>This week</span>
+                      <span className={`${A.deep} text-white text-[9.5px] font-extrabold px-2 py-0.5 rounded-full`}>This week</span>
                     )}
                     <span className="font-display font-semibold text-xs">Week {t.id}</span>
                     {t.state === "past"
                       ? <span className="text-[9.5px] leading-[1.15] font-bold">Not done yet</span>
                       : t.title && <span className="text-[9.5px] leading-[1.15] font-bold line-clamp-2">{t.title}</span>}
-                  </li>
-                ))}
+                    </>
+                  );
+                  // Done, current and past weeks open that week's lesson; future weeks stay locked.
+                  return (
+                    <li key={t.id} title={t.title || `Week ${t.id}`}>
+                      {t.state === "future" ? (
+                        <div role="img" aria-label={label} className={cls}>{inner}</div>
+                      ) : (
+                        <a href={lessonHref(t.id, student.ageGroup, "")} aria-label={label}
+                          className={`${cls} transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ld-primary/50 focus-visible:ring-offset-2`}>
+                          {inner}
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
             <p className={`${MUTED} text-xs mt-2.5`}>Stars appear when your teacher marks the lesson complete.</p>

@@ -15,14 +15,14 @@ export function Sunburst({ children, className = "" }: { children: ReactNode; cl
   );
 }
 
-/** The four mascots standing on the green hill (bottom edge of the hero). */
+/** The four mascots standing on the green hill (bottom edge of the hero). Phone widths leave room at 390px so none are clipped. */
 export function MascotHill({ size = "lg", className = "" }: { size?: "lg" | "sm"; className?: string }) {
   const w = size === "lg"
-    ? ["w-[84px] sm:w-[120px]", "w-[98px] sm:w-[140px]", "w-[98px] sm:w-[140px]", "w-[92px] sm:w-[130px]"]
+    ? ["w-[74px] sm:w-[120px]", "w-[86px] sm:w-[140px]", "w-[86px] sm:w-[140px]", "w-[80px] sm:w-[130px]"]
     : ["w-[64px] sm:w-[80px]", "w-[76px] sm:w-[94px]", "w-[76px] sm:w-[94px]", "w-[70px] sm:w-[88px]"];
   return (
     <div className={className}>
-      <div className="flex items-end justify-around px-2 sm:px-5">
+      <div className="flex items-end justify-around gap-1 px-3 sm:px-5 [&>img]:min-w-0 [&>img]:shrink">
         <Mascot age="0-4"   className={w[0]} />
         <Mascot age="5-9"   className={w[1]} />
         <Mascot age="10-12" className={w[2]} />
@@ -34,10 +34,10 @@ export function MascotHill({ size = "lg", className = "" }: { size?: "lg" | "sm"
 }
 
 export const ageBadgeSolid: { label: string; cls: string }[] = [
-  { label: "Ages 0–4",   cls: "bg-ld-age-0-4" },
-  { label: "Ages 5–9",   cls: "bg-ld-age-5-9" },
-  { label: "Ages 10–12", cls: "bg-ld-age-10-12" },
-  { label: "Ages 13–19", cls: "bg-ld-age-13-19" },
+  { label: "Ages 0–4",   cls: "bg-ld-age-0-4-deep" },
+  { label: "Ages 5–9",   cls: "bg-ld-age-5-9-deep" },
+  { label: "Ages 10–12", cls: "bg-ld-age-10-12-deep" },
+  { label: "Ages 13–19", cls: "bg-ld-age-13-19-deep" },
 ];
 
 export function AgeBadgeRow({ className = "" }: { className?: string }) {

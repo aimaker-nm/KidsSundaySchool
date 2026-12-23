@@ -30,11 +30,14 @@ const app = new Hono<AppEnv>();
 
 const ALLOWED_ORIGINS = new Set(["https://thegrowingdisciples.com", "http://localhost:3000"]);
 const CHURCH_SUBDOMAIN = /^https:\/\/[a-z0-9-]+\.thegrowingdisciples\.com$/;
+// Local dev: church subdomains as <slug>.localhost:3000. Harmless in production (only a browser
+// on the visitor's own machine can be that origin).
+const LOCAL_CHURCH = /^http:\/\/[a-z0-9-]+\.localhost:3000$/;
 
 app.use("*", cors({
   origin: (origin) => {
     if (!origin) return null;
-    if (ALLOWED_ORIGINS.has(origin) || CHURCH_SUBDOMAIN.test(origin)) return origin;
+    if (ALLOWED_ORIGINS.has(origin) || CHURCH_SUBDOMAIN.test(origin) || LOCAL_CHURCH.test(origin)) return origin;
     return null;
   },
   allowMethods: ["GET", "HEAD", "PUT", "POST", "DELETE", "PATCH", "OPTIONS"],
@@ -46,6 +49,8 @@ app.use("*", cors({
    "Internal Server Error", so the web client can always parse the body. Details stay in the logs. */
 app.onError((err, c) => {
   if (err instanceof HTTPException) return err.getResponse();
+  // c.req.json() throws SyntaxError on a malformed body: that's the client's fault, not a 500.
+  if (err instanceof SyntaxError) return c.json({ error: "Invalid JSON body" }, 400);
   console.error(`${c.req.method} ${new URL(c.req.url).pathname} failed:`, err);
   return c.json({ error: "Something went wrong" }, 500);
 });

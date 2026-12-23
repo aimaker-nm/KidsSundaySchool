@@ -106,12 +106,15 @@ export type AttendanceReport = {
   weeks: ReportWeek[];
   classes: {
     classId: string; className: string; ageGroup: string; studentCount: number;
-    weeks: { weekId: number; present: number; total: number }[];
+    /** `recorded: false` = no attendance was taken for that class and week. Missing = recorded (older API). */
+    weeks: { weekId: number; present: number; total: number; recorded?: boolean }[];
   }[];
   students: {
     studentId: string; name: string; ageGroup: string;
     classId: string | null; className: string | null;
     presentCount: number; totalWeeks: number; completedWeeks: number;
+    /** Weeks in range where the student's class took attendance (absent on older API versions). */
+    recordedWeeks?: number;
   }[];
 };
 
