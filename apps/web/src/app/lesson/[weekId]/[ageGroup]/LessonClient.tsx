@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useLesson, withToken, childHomeHref, youtubeId } from "./useLesson";
+import { useLesson, withToken, childHomeHref } from "./useLesson";
 import { Workbook } from "./Workbook";
 import { ageUi } from "@/components/lesson/ageUi";
 import { LessonHeader, LessonHero, LessonFooter, LessonLoading, LessonNotFound, SECTION_IDS } from "@/components/lesson/LessonChrome";
@@ -67,7 +67,7 @@ export default function LessonClient() {
 
       <main className="mx-auto w-full max-w-6xl px-4 md:px-7 py-5 md:py-6 flex flex-col gap-6 flex-1">
         <TeachingSection lesson={lesson} age={ageGroup} workbookHref="#workbook" />
-        <VideoSection lesson={lesson} videoId={youtubeId(lesson.youtubeUrl)} />
+        <VideoSection lesson={lesson} />
         <WorkbookSection title={lesson.workbook?.title} printHref={printHref}>
           <Workbook lesson={lesson} age={ageGroup} variant="card" palette={A.workbookPalette} />
         </WorkbookSection>

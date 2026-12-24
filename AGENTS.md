@@ -22,7 +22,8 @@ Roles: super admins (own the curriculum, all have equal powers), church admins, 
 | `packages/types` | Shared types for the child/parent endpoints | — |
 | `design/` | Brand kit, option boards, layout mockups | — |
 
-Database: Cloudflare **D1** `kss-db`. R2 is not used for app data.
+Database: Cloudflare **D1** `kss-db`. R2 bucket `kss-videos` (binding `VIDEOS`) holds uploaded lesson videos only.
+A lesson has one video in `lessons.youtube_url`: a YouTube link or `upload:<key>`. Always read it through `videoFields` (`apps/api/src/lib/video.ts`).
 
 ## Commands
 

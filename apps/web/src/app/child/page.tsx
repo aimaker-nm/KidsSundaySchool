@@ -148,7 +148,7 @@ export default function ChildPage() {
           {currentWeek && (
             <nav aria-label="This week's lesson" className="flex flex-col gap-2.5">
               <BigButton primary icon="book" sq="bg-ld-primary" title="Lesson" sub="Learn the story of the week" onClick={go("teaching")} />
-              {currentLesson?.youtubeUrl && (
+              {(currentLesson?.videoPath || currentLesson?.youtubeUrl) && (
                 <BigButton icon="play" sq="bg-ld-secondary" title="Watch video" sub="Story and song" onClick={go("video")} />
               )}
               <BigButton icon="pen" sq={A.deep} title="Workbook" sub="Fun activity and prayer" onClick={go("workbook")} />

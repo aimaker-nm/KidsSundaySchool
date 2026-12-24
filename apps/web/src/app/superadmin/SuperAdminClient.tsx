@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { LessonVideoField, isYoutubeLink, VideoMode } from "./LessonVideoField";
 import { churchUrl, churchHostLabel, rootUrl } from "@/lib/subdomain";
 import { AppShell, NavItem, initialsOf } from "@/components/shell/AppShell";
 import { LogoLockup } from "@/components/brand/Logo";
@@ -33,9 +34,10 @@ const MUTED = "text-[#6B5E85]";
 
 /* ─── Lesson editor modal ─── */
 function LessonEditor({
-  lesson, weekTitle, onClose, onSave,
+  lesson, weekTitle, onClose, onSave, onVideoChange, getToken, onExpired,
 }: {
   lesson: any; weekTitle: string; onClose: () => void; onSave: (data: any) => Promise<void>;
+  onVideoChange: () => void; getToken: () => string; onExpired: () => void;
 }) {
   const [form, setForm] = useState({
     youtube_url:      lesson.youtube_url ?? "",
@@ -58,6 +60,10 @@ function LessonEditor({
     song_lyrics:      lesson.teaching_extra?.song?.lyrics ?? "",
   });
   const [saving, setSaving] = useState(false);
+  const [videoPath, setVideoPath] = useState<string | null>(lesson.video_path ?? null);
+  const [videoMode, setVideoMode] = useState<VideoMode>(!lesson.video_path && lesson.youtube_url ? "youtube" : "upload");
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [activeTab, setActiveTab] = useState<"video" | "content" | "workbook" | "extra">("video");
   const [sectionsError, setSectionsError] = useState<string | null>(null);
 
@@ -87,7 +93,18 @@ function LessonEditor({
     return { ok: true, sections: parsed };
   }
 
+  function handleClose() {
+    if (uploading && !window.confirm("The video is still uploading. Close and cancel the upload?")) return;
+    onClose();
+  }
+
   async function handleSave() {
+    const link = form.youtube_url.trim();
+    if (videoMode === "youtube" && link && !isYoutubeLink(link)) {
+      setLinkError("That doesn't look like a YouTube video link.");
+      setActiveTab("video");
+      return;
+    }
     const parsed = parseSections(form.workbook_sections);
     if (!parsed.ok) { setSectionsError(parsed.error); setActiveTab("workbook"); return; }
     setSectionsError(null);
@@ -106,7 +123,8 @@ function LessonEditor({
     }
     try {
       await onSave({
-        youtube_url:      form.youtube_url.trim() || null,
+        // Only touch the link when it is the chosen source; uploads save themselves.
+        ...(videoMode === "youtube" ? { youtube_url: link || null } : {}),
         memory_verse:     form.memory_verse,
         memory_verse_ref: form.memory_verse_ref,
         life_application: form.life_application,
@@ -131,16 +149,16 @@ function LessonEditor({
   return (
     <Modal
       open
-      onClose={onClose}
+      onClose={handleClose}
       size="lg"
       eyebrow={weekTitle}
       title={<span className="inline-flex items-center gap-2 flex-wrap">Edit lesson <AgeBadge value={lesson.age_group} /></span>}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className={`text-xs font-semibold ${MUTED}`}>Changes are saved immediately to the database.</p>
+          <p className={`text-xs font-semibold ${MUTED}`}>Text and links go live when you press Save changes.</p>
           <div className="flex gap-2 ml-auto">
-            <Button variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button onClick={handleSave} loading={saving}>Save changes</Button>
+            <Button variant="ghost" onClick={handleClose}>Cancel</Button>
+            <Button onClick={handleSave} loading={saving} disabled={uploading}>Save changes</Button>
           </div>
         </div>
       }
@@ -160,18 +178,21 @@ function LessonEditor({
       </div>
 
       <div className="space-y-4">
-        {activeTab === "video" && (
-          <>
-            <div>
-              <Input label="YouTube video URL" value={form.youtube_url} onChange={set("youtube_url")} placeholder="https://www.youtube.com/watch?v=..." />
-              <p className={`text-xs font-semibold mt-1.5 ${MUTED}`}>Paste the full YouTube URL. Leave blank if there is no video yet.</p>
-            </div>
+        {/* Stays mounted so a running upload survives switching sections */}
+        <div hidden={activeTab !== "video"} className="space-y-4">
+            <LessonVideoField
+              mode={videoMode} onMode={(m) => { setVideoMode(m); setLinkError(null); }}
+              link={form.youtube_url} onLink={(v) => { setLinkError(null); setForm(f => ({ ...f, youtube_url: v })); }} linkError={linkError}
+              videoPath={videoPath}
+              onVideoPath={(path) => { setVideoPath(path); if (path) setForm(f => ({ ...f, youtube_url: "" })); onVideoChange(); }}
+              uploadUrl={`${process.env.NEXT_PUBLIC_API_URL}/superadmin/data/lessons/${lesson.week_id}/${encodeURIComponent(lesson.age_group)}/video`}
+              getToken={getToken} onExpired={onExpired} onBusy={setUploading}
+            />
             <Textarea label="Video description" value={form.video_description} onChange={set("video_description")} rows={3}
               placeholder="Short description shown below the video..." />
             <Textarea label="Think about it (one question per line)" value={form.think_about_it} onChange={set("think_about_it")} rows={4}
               placeholder="What did you learn from the video?" />
-          </>
-        )}
+        </div>
 
         {activeTab === "content" && (
           <>
@@ -755,7 +776,7 @@ export default function SuperAdminClient() {
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 p-3 md:p-4">
                     {AGE_GROUPS.map((ag) => {
                       const lesson = lessons.find((l: any) => l.week_id === week.id && l.age_group === ag);
-                      const hasVideo = !!lesson?.youtube_url;
+                      const hasVideo = !!(lesson?.video_path || lesson?.youtube_url);
                       return (
                         <button key={ag} type="button" disabled={!lesson} onClick={() => lesson && openEditor(week.id, ag)}
                           aria-label={`Edit week ${week.id}, ages ${ag}`}
@@ -918,6 +939,9 @@ export default function SuperAdminClient() {
           weekTitle={editWeekTitle}
           onClose={() => setEditLesson(null)}
           onSave={saveLesson}
+          onVideoChange={fetchLessons}
+          getToken={tok}
+          onExpired={() => logout("Session expired. Please sign in again.")}
         />
       )}
     </AppShell>

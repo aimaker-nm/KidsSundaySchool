@@ -1,5 +1,6 @@
 "use client";
 import type { Lesson } from "@kss/types";
+import { uploadedVideoSrc, youtubeId } from "@/lib/video";
 import { Icon } from "./Icon";
 import { Lines, SectionBar, TCard } from "./LessonChrome";
 
@@ -47,8 +48,10 @@ function SongCard({ song }: { song: NonNullable<NonNullable<Lesson["teachingExtr
   );
 }
 
-/** Section 2, Song & Video (or just Video when the lesson has no song). `videoId` comes from useLesson's youtubeId(). */
-export function VideoSection({ lesson, videoId }: { lesson: Lesson; videoId: string | null }) {
+/** Section 2, Song & Video (or just Video when the lesson has no song). Plays the uploaded video if there is one, otherwise the YouTube link. */
+export function VideoSection({ lesson }: { lesson: Lesson }) {
+  const videoSrc = uploadedVideoSrc(lesson.videoPath);
+  const videoId = youtubeId(lesson.youtubeUrl);
   const ex = lesson.teachingExtra ?? {};
   const song = ex.song;
   const thinkLines = (ex.thinkAboutIt ?? "").split("\n").filter(Boolean);
@@ -60,7 +63,9 @@ export function VideoSection({ lesson, videoId }: { lesson: Lesson; videoId: str
       <div className={`mt-3 grid grid-cols-1 ${rightCol ? "min-[900px]:grid-cols-2" : ""} gap-3.5 items-start`}>
         <div className="flex flex-col gap-3 min-w-0">
           <div className="aspect-video rounded-[14px] overflow-hidden bg-[#1A1030] shadow-ld">
-            {videoId ? (
+            {videoSrc ? (
+              <video src={videoSrc} controls playsInline preload="metadata" className="w-full h-full block" aria-label="Lesson video" />
+            ) : videoId ? (
               <iframe src={`https://www.youtube.com/embed/${videoId}`} className="w-full h-full block"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen title="Lesson video" />

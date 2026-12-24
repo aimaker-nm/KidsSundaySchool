@@ -1,3 +1,4 @@
+import { videoFields } from "../lib/video";
 import { Hono, Context } from "hono";
 import { AppEnv } from "../index";
 import {
@@ -122,6 +123,7 @@ function toWorkbook(raw: unknown): WorkbookPage {
 }
 
 function toLesson(row: any): Lesson {
+  const video = videoFields(row.youtube_url);
   return {
     id: row.id,
     weekId: Number(row.week_id),
@@ -131,7 +133,8 @@ function toLesson(row: any): Lesson {
     bibleTeaching: safeJson<string[]>(row.bible_teaching, []),
     keyPoints: safeJson<string[]>(row.key_points, []),
     lifeApplication: row.life_application ?? "",
-    youtubeUrl: row.youtube_url || null,
+    youtubeUrl: video.youtube_url,
+    videoPath: video.video_path,
     workbook: toWorkbook(row.workbook),
     teachingExtra: toTeachingExtra(row.teaching_extra),
   };

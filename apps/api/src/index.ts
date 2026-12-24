@@ -7,9 +7,11 @@ import { magicLinkRoutes } from "./routes/magic-link";
 import { lessonRoutes } from "./routes/lesson";
 import { adminRoutes } from "./routes/admin";
 import { superAdminRoutes } from "./routes/superadmin";
+import { videoRoutes } from "./routes/videos";
 
 export type Env = {
   DB: D1Database;
+  VIDEOS: R2Bucket;         // uploaded lesson videos
   JWT_SECRET: string;       // wrangler secret
   BREVO_API_KEY: string;    // wrangler secret
   SETUP_SECRET: string;     // wrangler secret — required once to create the first super admin
@@ -63,5 +65,6 @@ app.route("/child", magicLinkRoutes);
 app.route("/lesson", lessonRoutes);
 app.route("/admin", adminRoutes);
 app.route("/superadmin", superAdminRoutes);
+app.route("/videos", videoRoutes);
 
 export default app;

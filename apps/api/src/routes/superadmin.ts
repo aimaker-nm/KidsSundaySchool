@@ -11,6 +11,7 @@ import {
 } from "@kss/db";
 
 import { EMAIL_RE } from "../lib/validate";
+import { MAX_VIDEO_BYTES, VIDEO_TYPES, newVideoKey, storedUpload, uploadKey, videoFields } from "../lib/video";
 
 export const superAdminRoutes = new Hono<AppEnv>();
 
@@ -94,7 +95,7 @@ superAdminRoutes.get("/data/weeks", async (c) => {
 /* Lesson list (summary) */
 superAdminRoutes.get("/data/lessons", async (c) => {
   const res = await getAllLessons(c.env.DB) as any;
-  return c.json(res.results ?? []);
+  return c.json((res.results ?? []).map((l: any) => ({ ...l, ...videoFields(l.youtube_url) })));
 });
 
 /* Single lesson (full detail) */
@@ -107,6 +108,7 @@ superAdminRoutes.get("/data/lessons/:weekId/:ageGroup", async (c) => {
   const parse = (f: string) => { try { return JSON.parse(f); } catch { return f; } };
   return c.json({
     ...lesson,
+    ...videoFields(lesson.youtube_url),
     bible_teaching:  parse(lesson.bible_teaching),
     key_points:      parse(lesson.key_points),
     workbook:        parse(lesson.workbook),
@@ -123,22 +125,87 @@ superAdminRoutes.put("/data/lessons/:weekId/:ageGroup", async (c) => {
     bible_teaching?: any[];
     key_points?: any[];
     life_application?: string;
-    youtube_url?: string;
+    youtube_url?: string | null;
     workbook?: Record<string, any>;
     teaching_extra?: Record<string, any>;
   }>();
 
-  const fields: Record<string, string> = {};
+  const week = Number(weekId);
+  const age = decodeURIComponent(ageGroup);
+  const fields: Record<string, string | null> = {};
   if (body.memory_verse   !== undefined) fields.memory_verse   = body.memory_verse;
   if (body.memory_verse_ref !== undefined) fields.memory_verse_ref = body.memory_verse_ref;
   if (body.life_application !== undefined) fields.life_application = body.life_application;
-  if (body.youtube_url    !== undefined) fields.youtube_url    = body.youtube_url;
   if (body.bible_teaching !== undefined) fields.bible_teaching = JSON.stringify(body.bible_teaching);
   if (body.key_points     !== undefined) fields.key_points     = JSON.stringify(body.key_points);
   if (body.workbook       !== undefined) fields.workbook       = JSON.stringify(body.workbook);
   if (body.teaching_extra !== undefined) fields.teaching_extra = JSON.stringify(body.teaching_extra);
 
-  await updateLesson(c.env.DB, Number(weekId), decodeURIComponent(ageGroup), fields);
+  // A YouTube link replaces an uploaded video. An empty one only clears a link, never an upload:
+  // removing an upload is always the explicit DELETE below.
+  let replacedKey: string | null = null;
+  if (body.youtube_url !== undefined) {
+    const link = typeof body.youtube_url === "string" ? body.youtube_url.trim() : "";
+    if (uploadKey(link)) return c.json({ error: "Enter a YouTube link" }, 400);
+    const current = await getLessonByWeekAndAgeGroup(c.env.DB, week, age) as any;
+    const currentKey = uploadKey(current?.youtube_url);
+    if (link || !currentKey) {
+      fields.youtube_url = link || null;
+      replacedKey = currentKey;
+    }
+  }
+
+  await updateLesson(c.env.DB, week, age, fields);
+  if (replacedKey) await deleteVideo(c.env.VIDEOS, replacedKey);
+  return c.json({ success: true });
+});
+
+/** The lesson no longer points at this file, so a failed delete only leaves an orphan: log, don't fail. */
+async function deleteVideo(bucket: R2Bucket, key: string) {
+  try { await bucket.delete(key); } catch (err) { console.error(`[videos] could not delete ${key}:`, err); }
+}
+
+/* Upload a lesson video: the raw file is the request body. Replaces any earlier upload or YouTube link. */
+superAdminRoutes.put("/data/lessons/:weekId/:ageGroup/video", async (c) => {
+  const week = Number(c.req.param("weekId"));
+  const age = decodeURIComponent(c.req.param("ageGroup"));
+
+  const type = (c.req.header("Content-Type") ?? "").split(";")[0].trim().toLowerCase();
+  const ext = VIDEO_TYPES[type];
+  if (!ext) return c.json({ error: "Use an MP4 or WebM video" }, 415);
+
+  // `?size=` is a fallback for proxies that drop Content-Length; FixedLengthStream enforces either one.
+  const size = Number(c.req.header("Content-Length") ?? c.req.query("size"));
+  const body = c.req.raw.body;
+  if (!body || !Number.isSafeInteger(size) || size <= 0) return c.json({ error: "The video file is empty" }, 400);
+  if (size > MAX_VIDEO_BYTES) return c.json({ error: "The video is too big. The limit is 95 MB" }, 413);
+
+  const lesson = await getLessonByWeekAndAgeGroup(c.env.DB, week, age) as any;
+  if (!lesson) return c.json({ error: "Not found" }, 404);
+
+  const key = newVideoKey(ext);
+  await c.env.VIDEOS.put(key, body.pipeThrough(new FixedLengthStream(size)), { httpMetadata: { contentType: type } });
+  try {
+    await updateLesson(c.env.DB, week, age, { youtube_url: storedUpload(key) });
+  } catch (err) {
+    await deleteVideo(c.env.VIDEOS, key);
+    throw err;
+  }
+
+  const oldKey = uploadKey(lesson.youtube_url);
+  if (oldKey) await deleteVideo(c.env.VIDEOS, oldKey);
+  return c.json(videoFields(storedUpload(key)), 201);
+});
+
+/* Remove an uploaded lesson video (a YouTube link is left alone) */
+superAdminRoutes.delete("/data/lessons/:weekId/:ageGroup/video", async (c) => {
+  const week = Number(c.req.param("weekId"));
+  const age = decodeURIComponent(c.req.param("ageGroup"));
+  const lesson = await getLessonByWeekAndAgeGroup(c.env.DB, week, age) as any;
+  const key = uploadKey(lesson?.youtube_url);
+  if (!key) return c.json({ error: "Not found" }, 404);
+  await updateLesson(c.env.DB, week, age, { youtube_url: null });
+  await deleteVideo(c.env.VIDEOS, key);
   return c.json({ success: true });
 });
 

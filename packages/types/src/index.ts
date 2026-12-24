@@ -105,6 +105,8 @@ export interface Lesson {
   keyPoints: string[];
   lifeApplication: string;
   youtubeUrl: string | null;
+  /** Uploaded video, relative to the API origin. Set only when youtubeUrl is null. */
+  videoPath: string | null;
   workbook: WorkbookPage;
   teachingExtra: TeachingExtra;
 }

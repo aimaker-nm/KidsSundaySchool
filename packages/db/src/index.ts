@@ -51,7 +51,8 @@ export async function updateLesson(
     bible_teaching?: string;
     key_points?: string;
     life_application?: string;
-    youtube_url?: string;
+    /** A YouTube link, "upload:<R2 key>", or null for no video. */
+    youtube_url?: string | null;
     workbook?: string;
     teaching_extra?: string;
   }

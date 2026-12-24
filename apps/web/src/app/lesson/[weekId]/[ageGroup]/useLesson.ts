@@ -155,6 +155,7 @@ export function fromTeacherLesson(r: any): Lesson {
     keyPoints: asArray(r.key_points),
     lifeApplication: r.life_application ?? "",
     youtubeUrl: r.youtube_url || null,
+    videoPath: r.video_path || null,
     workbook: fromRawWorkbook(r.workbook),
     teachingExtra: fromTeacherExtra(r.teaching_extra),
   };
@@ -162,14 +163,6 @@ export function fromTeacherLesson(r: any): Lesson {
 
 export function fromTeacherWeek(r: any): Week {
   return { id: Number(r.id), title: r.title ?? "", theme: r.theme ?? "", bigTruth: r.big_truth ?? "" };
-}
-
-/** Extract a YouTube video id from a watch/short/embed URL. */
-export function youtubeId(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const v = url.split("v=")[1];
-  const id = (v ?? url.split("/").pop() ?? "").split("&")[0].split("?")[0];
-  return id || null;
 }
 
 /**

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { AppEnv } from "../index";
 import { authMiddleware } from "../middleware/auth";
+import { videoFields } from "../lib/video";
 import { getLessonByWeekAndAgeGroup, getWeek } from "@kss/db";
 
 export const lessonRoutes = new Hono<AppEnv>();
@@ -23,6 +24,7 @@ lessonRoutes.get("/:weekId/:ageGroup", async (c) => {
 
   return c.json({
     ...lessonRow,
+    ...videoFields(lessonRow.youtube_url),
     bible_teaching:  JSON.parse(lessonRow.bible_teaching),
     key_points:      JSON.parse(lessonRow.key_points),
     workbook:        JSON.parse(lessonRow.workbook),
@@ -39,6 +41,7 @@ lessonRoutes.get("/all/:weekId", async (c) => {
 
   const lessons = result.results.map((r: any) => ({
     ...r,
+    ...videoFields(r.youtube_url),
     bible_teaching: JSON.parse(r.bible_teaching),
     key_points:     JSON.parse(r.key_points),
     workbook:       JSON.parse(r.workbook),

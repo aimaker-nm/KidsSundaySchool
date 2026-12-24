@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useLesson, withToken, childHomeHref, youtubeId } from "../useLesson";
+import { useLesson, withToken, childHomeHref } from "../useLesson";
 import { LessonHeader, LessonHero, LessonFooter, LessonLoading, LessonNotFound } from "@/components/lesson/LessonChrome";
 import { VideoSection } from "@/components/lesson/VideoSection";
 
@@ -36,7 +36,7 @@ export default function VideoClient() {
         verse={lesson.memoryVerse} verseRef={lesson.memoryVerseRef}
       />
       <main className="mx-auto w-full max-w-6xl px-4 md:px-7 py-5 md:py-6 flex-1">
-        <VideoSection lesson={lesson} videoId={youtubeId(lesson.youtubeUrl)} />
+        <VideoSection lesson={lesson} />
       </main>
       <LessonFooter />
     </div>
