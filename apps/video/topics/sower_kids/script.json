@@ -1,0 +1,10 @@
+{"voice":"af_heart","speed":0.88,"scenes":[
+[{"say":"Hi friends! I'm Zuri. Let's plant some seeds with a farmer!"}],
+[{"say":"A farmer went out to plant his seeds. Toss, toss, toss!","pause":0.5}],
+[{"say":"Some seeds fell on the road."},{"say":"Gobble, gobble! The birds ate them all up.","pause":0.5}],
+[{"say":"Some seeds fell on the rocks. Pop! Up they came."},{"say":"But the sun was hot, and they had no roots. They dried up.","pause":0.4}],
+[{"say":"Some seeds fell in the thorns."},{"say":"Squeeze! The thorns left no room to grow.","pause":0.5}],
+[{"say":"But some seeds fell in good soil."},{"say":"And they grew, and grew, and grew!","pause":1.0}],
+[{"say":"Jesus said the seed is God's word."},{"say":"When we listen to God's word and say yes, good things grow!","pause":0.4}],
+[{"say":"Can you grow like a seed? Get down very small.","pause":1.6},{"say":"Now, grow up tall!","pause":2.2},{"say":"Great job! See you next time!","pause":1.6}]
+]}

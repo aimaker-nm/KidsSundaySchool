@@ -1,0 +1,72 @@
+{
+ "voice": "af_heart",
+ "speed": 0.88,
+ "scenes": [
+  [
+   {
+    "say": "Hi friends! I'm Zuri, and this is Pip. Let's learn about sharing!"
+   }
+  ],
+  [
+   {
+    "say": "Long ago, God made a promise to Abraham."
+   },
+   {
+    "say": "I will bless you, and you will be a blessing!",
+    "pause": 0.5,
+    "show": "“I will bless you, and you will be a blessing!”"
+   }
+  ],
+  [
+   {
+    "say": "God gives us good things, too. Look! Yummy apples!"
+   },
+   {
+    "say": "One... two... three!",
+    "pause": 0.6,
+    "show": "One, two, three!"
+   }
+  ],
+  [
+   {
+    "say": "Uh oh. Pip has no apples.",
+    "pause": 0.4
+   },
+   {
+    "say": "What can I do? I can share!",
+    "pause": 0.2
+   }
+  ],
+  [
+   {
+    "say": "Here you go, Pip!",
+    "pause": 0.7
+   },
+   {
+    "say": "Giving makes God happy!",
+    "pause": 0.4
+   }
+  ],
+  [
+   {
+    "say": "The Bible says, God loves a cheerful giver.",
+    "pause": 0.6,
+    "show": "The Bible says, “God loves a cheerful giver.”"
+   }
+  ],
+  [
+   {
+    "say": "Can you be a cheerful giver? Hold out your hands!",
+    "pause": 1.8
+   },
+   {
+    "say": "Now show me your biggest smile!",
+    "pause": 2
+   },
+   {
+    "say": "Share with someone this week. Bye bye!",
+    "pause": 1.8
+   }
+  ]
+ ]
+}

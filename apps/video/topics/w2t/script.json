@@ -1,0 +1,57 @@
+{
+ "voice": "af_bella",
+ "speed": 0.95,
+ "scenes": [
+  [
+   {
+    "say": "A king wins a battle, and plans a big offering for God."
+   },
+   {
+    "say": "So why is God not pleased?",
+    "pause": 0.4
+   }
+  ],
+  [
+   {
+    "say": "God had told King Saul to keep nothing from the battle."
+   },
+   {
+    "say": "But Saul's army kept the best sheep and cattle."
+   },
+   {
+    "say": "Saul said, they're for a sacrifice to God.",
+    "pause": 0.4,
+    "show": "Saul said they were for a sacrifice to God."
+   }
+  ],
+  [
+   {
+    "say": "The prophet Samuel had an answer for him."
+   },
+   {
+    "say": "To obey is better than sacrifice.",
+    "pause": 0.7,
+    "show": "“To obey is better than sacrifice.”"
+   },
+   {
+    "say": "A big show can't replace a heart that listens.",
+    "pause": 0.4
+   }
+  ],
+  [
+   {
+    "say": "Obedience isn't just following rules. It shows who we trust."
+   },
+   {
+    "say": "And it counts, even when no one is watching.",
+    "pause": 0.5
+   }
+  ],
+  [
+   {
+    "say": "So, what is God asking you to obey, even if it's hard?",
+    "pause": 6
+   }
+  ]
+ ]
+}

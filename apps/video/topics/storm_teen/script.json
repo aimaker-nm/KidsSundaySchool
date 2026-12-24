@@ -1,0 +1,70 @@
+{
+ "voice": "af_bella",
+ "speed": 0.95,
+ "scenes": [
+  [
+   {
+    "say": "A storm. A boat filling with water. And Jesus is asleep."
+   },
+   {
+    "say": "One night on the sea, and three big questions.",
+    "pause": 0.3
+   }
+  ],
+  [
+   {
+    "say": "Here's what happened. That evening, they set out across the sea."
+   },
+   {
+    "say": "A big wind storm hit, and waves beat into the boat."
+   },
+   {
+    "say": "Jesus was asleep on a cushion, so they woke him up."
+   },
+   {
+    "say": "He said, Peace! Be still! And there was a great calm.",
+    "show": "He said, “Peace! Be still!” And there was a great calm.",
+    "pause": 0.4
+   }
+  ],
+  [
+   {
+    "say": "Question one, from his friends. Teacher, don't you care that we are dying?",
+    "show": "Question one: “Teacher, don’t you care that we are dying?”"
+   },
+   {
+    "say": "Fear can make it feel like God doesn't care.",
+    "pause": 0.3
+   }
+  ],
+  [
+   {
+    "say": "Question two, from Jesus. Why are you so afraid?",
+    "show": "Question two, from Jesus: “Why are you so afraid?”"
+   },
+   {
+    "say": "Look when he asks it. The sea is already calm."
+   },
+   {
+    "say": "He isn't asking about the weather. He's asking about their faith.",
+    "pause": 0.3
+   }
+  ],
+  [
+   {
+    "say": "Question three. Who then is this, that even the wind and the sea obey him?",
+    "show": "Question three: “Who then is this, that even the wind and the sea obey him?”"
+   },
+   {
+    "say": "The story stops right there. It leaves that question with us.",
+    "pause": 0.3
+   }
+  ],
+  [
+   {
+    "say": "So when a storm hits your life, which question are you asking?",
+    "pause": 6.0
+   }
+  ]
+ ]
+}

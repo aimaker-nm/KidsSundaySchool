@@ -1,0 +1,71 @@
+{
+ "voice": "af_heart",
+ "speed": 0.88,
+ "scenes": [
+  [
+   {
+    "say": "Hi friends! I'm Zuri. Let's meet three brave friends!"
+   }
+  ],
+  [
+   {
+    "say": "A king made a giant gold statue."
+   },
+   {
+    "say": "Everyone, bow down!",
+    "pause": 0.5,
+    "show": "“Everyone, bow down!”"
+   }
+  ],
+  [
+   {
+    "say": "But three friends stood up tall."
+   },
+   {
+    "say": "No! We only worship God!",
+    "pause": 0.5,
+    "show": "“No! We only worship God!”"
+   }
+  ],
+  [
+   {
+    "say": "The king was very angry. He put them in a hot, hot fire.",
+    "pause": 0.3
+   }
+  ],
+  [
+   {
+    "say": "But look! One, two, three... four! Someone was with them!",
+    "pause": 0.6,
+    "show": "But look! One, two, three, four! Someone was with them!"
+   }
+  ],
+  [
+   {
+    "say": "God kept them safe. The fire did not hurt them at all!",
+    "pause": 0.5
+   }
+  ],
+  [
+   {
+    "say": "When you feel scared, God is with you. God gives you strength!",
+    "pause": 0.4
+   }
+  ],
+  [
+   {
+    "say": "Show me your strong arms!",
+    "pause": 2.2
+   },
+   {
+    "say": "Now say it with me. God is with me!",
+    "pause": 2.2,
+    "show": "Now say it with me: God is with me!"
+   },
+   {
+    "say": "Great job! Bye bye!",
+    "pause": 1.8
+   }
+  ]
+ ]
+}

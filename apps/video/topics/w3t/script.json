@@ -1,0 +1,69 @@
+{
+ "voice": "af_bella",
+ "speed": 0.95,
+ "scenes": [
+  [
+   {
+    "say": "Three friends. One furnace. And three small words."
+   },
+   {
+    "say": "But if not.",
+    "pause": 0.4,
+    "show": "“But if not…”"
+   }
+  ],
+  [
+   {
+    "say": "The king said, bow to my statue, or be thrown into the fire.",
+    "show": "The king said: bow to my statue, or be thrown into the fire."
+   },
+   {
+    "say": "They answered, our God is able to deliver us.",
+    "show": "They answered: our God is able to deliver us."
+   },
+   {
+    "say": "But if not, we will not serve your gods.",
+    "pause": 0.5,
+    "show": "“But if not… we will not serve your gods.”"
+   }
+  ],
+  [
+   {
+    "say": "Look when they said it. Before the rescue, not after."
+   },
+   {
+    "say": "They trusted God before they knew the ending.",
+    "pause": 0.4
+   }
+  ],
+  [
+   {
+    "say": "In the fire, the king saw four people walking, not three."
+   },
+   {
+    "say": "God didn't keep them out of the fire. He was with them in it.",
+    "pause": 0.5
+   }
+  ],
+  [
+   {
+    "say": "Later, God told Paul, my power is made perfect in weakness.",
+    "show": "Later, God told Paul, “My power is made perfect in weakness.”"
+   },
+   {
+    "say": "So, I can do all things, isn't about being strong enough.",
+    "show": "So “I can do all things” isn’t about being strong enough."
+   },
+   {
+    "say": "It's about who gives you strength.",
+    "pause": 0.4
+   }
+  ],
+  [
+   {
+    "say": "So, where do you need God's strength this week?",
+    "pause": 6
+   }
+  ]
+ ]
+}

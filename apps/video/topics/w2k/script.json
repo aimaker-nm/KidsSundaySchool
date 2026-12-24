@@ -1,0 +1,71 @@
+{
+ "voice": "af_heart",
+ "speed": 0.88,
+ "scenes": [
+  [
+   {
+    "say": "Hi friends! I'm Zuri. Today, Pip learns to obey!"
+   }
+  ],
+  [
+   {
+    "say": "Pip is playing with blocks. Stack, stack, stack!",
+    "pause": 0.5
+   }
+  ],
+  [
+   {
+    "say": "Then Mama says, Pip, please put your blocks away.",
+    "pause": 0.3,
+    "show": "Then Mama says, “Pip, please put your blocks away.”"
+   }
+  ],
+  [
+   {
+    "say": "Hmm. Pip wants to keep playing."
+   },
+   {
+    "say": "What should Pip do?",
+    "pause": 1.6
+   }
+  ],
+  [
+   {
+    "say": "Yes, Mama!",
+    "pause": 0.3,
+    "show": "“Yes, Mama!”"
+   },
+   {
+    "say": "And in they go. Plop! Plop! Plop!",
+    "pause": 0.5
+   }
+  ],
+  [
+   {
+    "say": "Obeying shows love. And it makes God happy!",
+    "pause": 0.5
+   }
+  ],
+  [
+   {
+    "say": "The Bible says, Children, obey your parents in the Lord, for this is right.",
+    "pause": 0.6,
+    "show": "“Children, obey your parents in the Lord, for this is right.”"
+   }
+  ],
+  [
+   {
+    "say": "Let's play a listening game! Touch your nose.",
+    "pause": 2
+   },
+   {
+    "say": "Now clap your hands!",
+    "pause": 2.2
+   },
+   {
+    "say": "You listened so well! Bye bye!",
+    "pause": 1.8
+   }
+  ]
+ ]
+}

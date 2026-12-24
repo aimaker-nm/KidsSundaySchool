@@ -1,0 +1,20 @@
+{"voice":"af_bella","speed":0.95,"scenes":[
+[{"say":"One farmer. The same seed. Four very different results."},
+ {"say":"Jesus told this story beside the sea. So what made the difference?"}],
+[{"say":"Some seed fell by the road, and birds ate it up."},
+ {"say":"Some fell on rocky ground. It sprang up fast, but it had no root."},
+ {"say":"When the sun came up, it withered."},
+ {"say":"Some fell among thorns, and the thorns choked it."},
+ {"say":"And some fell into good ground, and it grew.","pause":0.3}],
+[{"say":"Later, Jesus explained it to his followers. The seed is God's word."},
+ {"say":"The soils are four ways people respond when they hear it."}],
+[{"say":"The road. They hear it, but it's snatched away before it can sink in."},
+ {"say":"The rock. They're excited at first, but with no root, trouble knocks them down."},
+ {"say":"The thorns. Worry, money, and wanting other things crowd it out."},
+ {"say":"The good soil. They hear God's word, accept it, and bear fruit.","pause":0.3}],
+[{"say":"And look how much fruit. Thirty times what was sown."},
+ {"say":"Sixty times."},
+ {"say":"Even a hundred times.","pause":0.6}],
+[{"say":"The seed never changed. The soil did."},
+ {"say":"So here's your question this week. What kind of soil am I?","pause":6.0}]
+]}

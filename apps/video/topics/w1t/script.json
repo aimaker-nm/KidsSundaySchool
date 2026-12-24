@@ -1,0 +1,57 @@
+{
+ "voice": "af_bella",
+ "speed": 0.95,
+ "scenes": [
+  [
+   {
+    "say": "There are two ways to hold water. A tank, and a pipe."
+   },
+   {
+    "say": "A tank keeps it. A pipe passes it on.",
+    "pause": 0.3
+   }
+  ],
+  [
+   {
+    "say": "God told Abraham, I will bless you. And then, you will be a blessing.",
+    "show": "God told Abraham: “I will bless you.” And then, “You will be a blessing.”"
+   },
+   {
+    "say": "Look at the order. First he receives. Then he gives.",
+    "pause": 0.4
+   }
+  ],
+  [
+   {
+    "say": "Proverbs says one person gives freely, and gains even more."
+   },
+   {
+    "say": "Another holds back, and ends up with less."
+   },
+   {
+    "say": "And Jesus said, it is more blessed to give than to receive.",
+    "pause": 0.3,
+    "show": "And Jesus said, “It is more blessed to give than to receive.”"
+   }
+  ],
+  [
+   {
+    "say": "It's not just about money."
+   },
+   {
+    "say": "It's your time, your skills, your words, your attention.",
+    "pause": 0.6
+   },
+   {
+    "say": "And God loves a cheerful giver, not a forced one.",
+    "pause": 0.4
+   }
+  ],
+  [
+   {
+    "say": "So, what has God given you? And who could it reach this week?",
+    "pause": 6
+   }
+  ]
+ ]
+}

@@ -1,0 +1,17 @@
+{"voice":"af_heart","speed":0.88,"scenes":[
+[{"say":"Hi friends! I'm Zuri. Come on a boat ride with Jesus!"}],
+[{"say":"It was evening. Jesus said, let's go over to the other side.","show":"It was evening. Jesus said, “Let’s go over to the other side.”"},
+ {"say":"So Jesus and his friends got into a boat."},
+ {"say":"Jesus lay down on a cushion, and fell fast asleep.","pause":0.9}],
+[{"say":"Then, whoosh! A big wind began to blow.","show":"Then, WHOOSH! A big wind began to blow."},
+ {"say":"Splash! The waves crashed into the boat.","show":"SPLASH! The waves crashed into the boat."},
+ {"say":"The boat was filling up with water. His friends were so scared!","pause":0.5}],
+[{"say":"They woke Jesus up. Teacher! Don't you care?","show":"They woke Jesus up. “Teacher! Don’t you care?”"},
+ {"say":"Jesus woke up. He spoke to the wind and the sea.","pause":0.3},
+ {"say":"Peace! Be still!","show":"“Peace! Be still!”","pause":1.8}],
+[{"say":"The wind stopped. And the sea was calm.","pause":0.5},
+ {"say":"His friends were amazed. Even the wind and the sea obey him!","show":"His friends were amazed. “Even the wind and the sea obey him!”","pause":0.4}],
+[{"say":"When you feel scared, you can talk to Jesus."},
+ {"say":"Can you say it with me? Peace! Be still!","show":"Can you say it with me? “Peace! Be still!”","pause":3.0},
+ {"say":"Great job! See you next time!","pause":1.6}]
+]}
