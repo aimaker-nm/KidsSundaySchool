@@ -1,5 +1,6 @@
 "use client";
 import type { Lesson } from "@kss/types";
+import { splitKeyPoint } from "@/lib/keyPoint";
 import { ageUi } from "./ageUi";
 import { SectionBar, TCard } from "./LessonChrome";
 
@@ -38,12 +39,15 @@ export function TeachingSection({ lesson, age, workbookHref }: { lesson: Lesson;
         <div className="flex flex-col gap-3 min-w-0">
           <TCard tag="Key points" ink={A.ink}>
             <ul>
-              {lesson.keyPoints.map((pt, i) => (
-                <li key={i} className={`flex items-start gap-2.5 ${i > 0 ? "mt-2" : ""}`}>
-                  <span className="w-2 h-2 rounded-full bg-ld-primary flex-shrink-0 mt-[7px]" />
-                  <span className="font-semibold">{pt}</span>
-                </li>
-              ))}
+              {lesson.keyPoints.map((pt, i) => {
+                const { lead, detail } = splitKeyPoint(pt);
+                return (
+                  <li key={i} className={`flex items-start gap-2.5 ${i > 0 ? (detail ? "mt-3" : "mt-2") : ""}`}>
+                    <span className="w-2 h-2 rounded-full bg-ld-primary flex-shrink-0 mt-[7px]" />
+                    <span><span className={detail ? "font-bold" : "font-semibold"}>{lead}</span>{detail && ` ${detail}`}</span>
+                  </li>
+                );
+              })}
             </ul>
           </TCard>
           {lesson.lifeApplication && (

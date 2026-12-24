@@ -1,4 +1,5 @@
 "use client";
+import { splitKeyPoint } from "@/lib/keyPoint";
 import type { Lesson, WorkbookSection, WorkbookSectionKind } from "@kss/types";
 
 /**
@@ -71,7 +72,8 @@ export function resolveWorkbookSections(lesson: Lesson, age: string): WorkbookSe
   const given = (wb.sections ?? []).filter((s) => s && typeof s === "object" && isKnownKind(String((s as any).kind)));
   if (given.length > 0) return given;
 
-  const kp = (lesson.keyPoints ?? []).filter(Boolean);
+  // Labels stay short: only the statement, without the explanation or its full stop.
+  const kp = (lesson.keyPoints ?? []).filter(Boolean).map((k) => splitKeyPoint(k).lead.replace(/\.$/, ""));
   const think = (lesson.teachingExtra?.thinkAboutIt ?? "")
     .split("\n").map((s) => s.replace(/^\d+\.\s*/, "").trim()).filter(Boolean);
   const questions = think.length > 0 ? think : ["What did you learn today?", "How will you live this out this week?"];
